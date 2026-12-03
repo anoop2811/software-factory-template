@@ -41,6 +41,7 @@ func normalizePath(raw string) (string, error) {
 type worktree struct {
 	root    *os.File
 	private []os.FileInfo
+	env     map[string]string
 }
 
 // Inspect Git's normal ignore configuration, with repository identity taken from
@@ -95,7 +96,7 @@ func openWorktree(ctx context.Context, env map[string]string) (*worktree, error)
 		}
 		dirs = append(dirs, path)
 	}
-	tree := &worktree{}
+	tree := &worktree{env: env}
 	for _, path := range dirs[1:] {
 		info, err := os.Stat(path)
 		if err != nil {
@@ -227,7 +228,7 @@ func (p pinnedSource) check(ctx context.Context, tree *worktree) error {
 	return nil
 }
 
-func readSources(ctx context.Context, paths []string) ([]sourceFile, error) {
+func withWorktree(ctx context.Context, run func(*worktree) (preview, error)) (preview, error) {
 	env := configuredcmd.CaptureEnvironment()
 	for key := range env {
 		if strings.HasPrefix(key, "GIT_") && key != "GIT_CONFIG_GLOBAL" && key != "GIT_CONFIG_SYSTEM" && key != "GIT_CONFIG_NOSYSTEM" {
@@ -238,9 +239,13 @@ func readSources(ctx context.Context, paths []string) ([]sourceFile, error) {
 	env["LC_ALL"] = "C"
 	tree, err := openWorktree(ctx, env)
 	if err != nil {
-		return nil, err
+		return preview{}, err
 	}
 	defer func() { _ = tree.root.Close() }()
+	return run(tree)
+}
+
+func (tree *worktree) readSources(ctx context.Context, paths []string) ([]sourceFile, error) {
 	var pinned []pinnedSource
 	defer func() {
 		for _, p := range pinned {
@@ -274,7 +279,7 @@ func readSources(ctx context.Context, paths []string) ([]sourceFile, error) {
 	if err := tree.checkRoot(); err != nil {
 		return nil, err
 	}
-	raw, err := queryGit(ctx, tree.root.Name(), env, args...)
+	raw, err := queryGit(ctx, tree.root.Name(), tree.env, args...)
 	if err != nil {
 		return nil, err
 	}

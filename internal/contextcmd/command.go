@@ -39,6 +39,7 @@ func safeName(s string) string { return strconv.Quote(s) }
 // specs/003-task-context-and-skills.md:371.
 func Run(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 	var files []string
+	var requests []string
 	var maxBytes int
 	var asJSON bool
 	root := &cobra.Command{
@@ -46,21 +47,32 @@ func Run(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 		SilenceErrors: true, SilenceUsage: true, DisableSuggestions: true,
 		Args:              cobra.ArbitraryArgs,
 		CompletionOptions: cobra.CompletionOptions{DisableDefaultCmd: true},
-		RunE:              func(*cobra.Command, []string) error { return invalid("expected context preview --file PATH") },
+		RunE: func(*cobra.Command, []string) error {
+			return invalid("expected context preview --file PATH or --request PATH")
+		},
 	}
 	root.SetOut(stdout)
 	root.SetErr(stderr)
 	root.SetArgs(append([]string{}, args...))
 	cmd := &cobra.Command{
-		Use: "preview --file PATH", Short: "Preview explicit files from this Git worktree",
+		Use: "preview (--file PATH... | --request PATH)", Short: "Preview explicit files or saved selections from this Git worktree",
 		Args: func(_ *cobra.Command, args []string) error {
 			if len(args) != 0 {
-				return invalid("use --file PATH for each selection")
+				return invalid("use --file PATH for each selection or --request PATH")
 			}
 			return nil
 		},
 		RunE: func(cmd *cobra.Command, _ []string) error {
-			p, err := previewFiles(cmd.Context(), files, maxBytes)
+			var p preview
+			var err error
+			switch {
+			case len(requests) == 0:
+				p, err = previewFiles(cmd.Context(), files, maxBytes)
+			case len(requests) == 1 && len(files) == 0 && !cmd.Flags().Changed("max-bytes"):
+				p, err = previewSavedRequest(cmd.Context(), requests[0])
+			default:
+				return invalid("use one --request without --file or --max-bytes")
+			}
 			if err != nil {
 				return err
 			}
@@ -78,6 +90,7 @@ func Run(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 		},
 	}
 	cmd.Flags().StringArrayVar(&files, "file", nil, "Worktree-relative file (repeatable)")
+	cmd.Flags().StringArrayVar(&requests, "request", nil, "Worktree-relative v1 JSON request (one document)")
 	cmd.Flags().IntVar(&maxBytes, "max-bytes", defaultPayloadBytes, "Maximum canonical payload bytes")
 	cmd.Flags().BoolVar(&asJSON, "json", false, "Emit the v1 preview object")
 	root.SetFlagErrorFunc(func(*cobra.Command, error) error {

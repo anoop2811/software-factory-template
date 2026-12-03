@@ -107,6 +107,15 @@ var _ = Describe("Saved file context requests", func() {
 		fileContextRefusal(over)
 		Expect(over.stderr).To(MatchRegexp(`docs/rules\.txt[^;\n]*2[-–]3[^;\n]*\b197\b`))
 		Expect(over.stderr).To(MatchRegexp(`docs/rules\.txt[^;\n]*4[-–]4[^;\n]*\b191\b`))
+		// The file itself fits 25 bytes. Distinct overlapping excerpts require 26
+		// bytes of text alone, before any JSON punctuation or escape sequences.
+		save(`{"version":1,"max_bytes":25,"select":[{"file":"docs/rules.txt","lines":[1,3]},{"file":"docs/rules.txt","lines":[3,4]},{"file":"docs/rules.txt","lines":[1,3]}]}`)
+		overlap := run(requestPath)
+		fileContextRefusal(overlap)
+		Expect(overlap.stderr).To(ContainSubstring("26 excerpt bytes before JSON framing"))
+		Expect(overlap.stderr).To(MatchRegexp(`docs/rules\.txt[^;\n]*1[-–]3[^;\n]*\b14 excerpt bytes\b`))
+		Expect(overlap.stderr).To(MatchRegexp(`docs/rules\.txt[^;\n]*3[-–]4[^;\n]*\b12 excerpt bytes\b`))
+		Expect(overlap.stderr).NotTo(ContainSubstring("finish"))
 		save(request)
 		const edited = "changed first line\r\n\r\nαβ\r\nfinish"
 		writeFixture(filepath.Join(cwd, "rules.txt"), []byte(edited), 0600)

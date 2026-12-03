@@ -69,7 +69,7 @@ func canonical(value any) (jsontext.Value, error) {
 
 func normalizeSelections(req *request) ([]string, error) {
 	if len(req.Select) == 0 || len(req.Select) > selectionLimit {
-		return nil, invalid("select between 1 and %d files", selectionLimit)
+		return nil, invalid("select between 1 and %d files with --file or in the request's select array", selectionLimit)
 	}
 	if req.MaxBytes < 1 || req.MaxBytes > maxPayloadBytes {
 		return nil, invalid("--max-bytes must be between 1 and %d", maxPayloadBytes)
@@ -99,15 +99,13 @@ func previewRequest(ctx context.Context, req request, tree *worktree) (preview, 
 	for _, source := range sources {
 		indexed[source.path] = indexLines(source)
 	}
-	// Size each distinct item before serializing the whole payload. Overlapping
-	// ranges can expand far beyond the raw input budget. Spec 003 FR6.
-	p := preview{Version: 1, PayloadBytes: len(`{"items":[]}`), Omitted: []any{}}
+	p := preview{Version: 1, Omitted: []any{}}
 	type location struct {
 		path  string
 		lines [2]int
 	}
 	seen := make(map[location]bool)
-	var sizes strings.Builder
+	var excerptBytes int
 	for _, sel := range req.Select {
 		if err := ctx.Err(); err != nil {
 			return preview{}, err
@@ -128,39 +126,67 @@ func previewRequest(ctx context.Context, req request, tree *worktree) (preview, 
 		c := citation{Path: sel.File, Lines: lines, SHA256: source.hash}
 		citations := []citation{c}
 		entry := item{"source", "original", citations, text}
-		encoded, err := canonical(entry)
-		if err != nil {
-			return preview{}, err
-		}
 		i := len(p.Payload.Items)
-		if i > 0 {
-			p.PayloadBytes++ // comma between items
-		}
-		p.PayloadBytes += len(encoded)
-		if sizes.Len() < diagnosticLimit {
-			fmt.Fprintf(&sizes, "; %s", safeName(sel.File))
-			if sel.Lines != nil {
-				fmt.Fprintf(&sizes, " lines %d–%d", sel.Lines[0], sel.Lines[1])
-			}
-			fmt.Fprintf(&sizes, " (%d item bytes)", len(encoded))
-		}
+		excerptBytes += len(text)
+		// Each excerpt is a substring of one retained source, including for overlaps.
 		p.Payload.Items = append(p.Payload.Items, entry)
 		p.Included = append(p.Included, included{citations, "explicit", i})
 	}
+	// JSON string escaping never shortens valid UTF-8 text. Refuse obvious
+	// overflows before copying or serializing overlapping excerpts (FR6).
+	if excerptBytes > req.MaxBytes {
+		return preview{}, requiredSizeError(p.Payload.Items, req.MaxBytes, excerptBytes, true)
+	}
+	body, err := canonical(p.Payload)
+	if err != nil {
+		return preview{}, err
+	}
+	p.PayloadBytes = len(body)
 	if p.PayloadBytes > req.MaxBytes {
-		return preview{}, invalid("required payload needs %d bytes, limit %d%s", p.PayloadBytes, req.MaxBytes, sizes.String())
+		return preview{}, requiredSizeError(p.Payload.Items, req.MaxBytes, p.PayloadBytes, false)
 	}
 	envelope, err := canonical(struct {
-		Version      int     `json:"version"`
-		Request      request `json:"request"`
-		Declarations []any   `json:"declarations"`
-		Payload      payload `json:"payload"`
-	}{1, req, []any{}, p.Payload})
+		Version      int             `json:"version"`
+		Request      request         `json:"request"`
+		Declarations []any           `json:"declarations"`
+		Payload      json.RawMessage `json:"payload"`
+	}{1, req, []any{}, json.RawMessage(body)})
 	if err != nil {
 		return preview{}, err
 	}
 	p.Digest = fmt.Sprintf("%x", sha256.Sum256(envelope))
 	return p, nil
+}
+
+func requiredSizeError(items []item, limit, total int, raw bool) error {
+	var detail strings.Builder
+	unit := "item"
+	if raw {
+		unit = "excerpt"
+		fmt.Fprintf(&detail, "required payload exceeds limit %d: %d excerpt bytes before JSON framing", limit, total)
+	} else {
+		fmt.Fprintf(&detail, "required payload needs %d bytes, limit %d", total, limit)
+	}
+	for _, it := range items {
+		if detail.Len() >= diagnosticLimit {
+			break
+		}
+		size := len(it.Text)
+		if !raw {
+			data, err := canonical(it)
+			if err != nil {
+				return err
+			}
+			size = len(data)
+		}
+		c := it.Citations[0]
+		fmt.Fprintf(&detail, "; %s", safeName(c.Path))
+		if c.Lines != nil {
+			fmt.Fprintf(&detail, " lines %d–%d", c.Lines[0], c.Lines[1])
+		}
+		fmt.Fprintf(&detail, " (%d %s bytes)", size, unit)
+	}
+	return invalidRequest(detail.String())
 }
 
 type lineSource struct {

@@ -58,6 +58,8 @@ omits `role` and `lines`.
 The default payload allowance is 32 KiB. Set `--max-bytes` to a value from 1 byte to 1 MiB.
 Up to 128 selections may name at most 1 MiB per file and 4 MiB of distinct source bytes in total.
 The request document has its own 1 MiB limit and uses the same file eligibility rules.
+If the excerpts alone exceed the payload cap, the diagnostic lists excerpt sizes before
+JSON framing. Otherwise an over-cap diagnostic reports the canonical payload size.
 A blocked selection exits 2 with a diagnostic of at most 1 KiB and emits no partial preview.
 An operational read failure exits 1. If Git warns while checking file eligibility, preview stops.
 Check that the repository index and Git ignore files are readable. See [Spec 003](../specs/003-task-context-and-skills.md#8-api-contract)

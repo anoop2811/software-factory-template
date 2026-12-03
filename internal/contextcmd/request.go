@@ -16,11 +16,12 @@ func previewFiles(ctx context.Context, files []string, maxBytes int) (preview, e
 	for _, file := range files {
 		req.Select = append(req.Select, selection{File: file})
 	}
-	if _, err := normalizeSelections(&req); err != nil {
+	paths, err := normalizeSelections(&req, "--max-bytes")
+	if err != nil {
 		return preview{}, err
 	}
 	return withWorktree(ctx, func(tree *worktree) (preview, error) {
-		return previewRequest(ctx, req, tree)
+		return previewSelections(ctx, tree, req, paths)
 	})
 }
 
@@ -38,7 +39,11 @@ func previewSavedRequest(ctx context.Context, file string) (preview, error) {
 		if err != nil {
 			return preview{}, err
 		}
-		return previewRequest(ctx, req, tree)
+		paths, err := normalizeSelections(&req, "request max_bytes")
+		if err != nil {
+			return preview{}, err
+		}
+		return previewSelections(ctx, tree, req, paths)
 	})
 }
 

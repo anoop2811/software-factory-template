@@ -73,6 +73,10 @@ var _ = Describe("Saved file context requests", func() {
 		fileContextRefusal(over)
 		Expect(over.stderr).To(ContainSubstring("206"))
 		Expect(over.stderr).NotTo(ContainSubstring("Refund"))
+		save(withCap(0))
+		zeroCap := run(requestPath)
+		fileContextRefusal(zeroCap)
+		Expect(zeroCap.stderr).To(ContainSubstring("max_bytes"))
 		save(shorthand)
 		fileContextRefusal(run(requestPath, "--file", "docs/refund.txt"))
 		fileContextRefusal(run(requestPath, "--max-bytes", "32768"))
@@ -135,6 +139,12 @@ var _ = Describe("Saved file context requests", func() {
 		const valid = `{"version":1,"select":[{"file":"docs/private.txt"}]}`
 		save(valid)
 		Expect(string(fileContextJSON(run(requestPath)).Payload)).To(ContainSubstring(sentinel))
+		repeated := run(requestPath, "--request", requestPath)
+		fileContextRefusal(repeated)
+		Expect(repeated.stderr).To(ContainSubstring("request"))
+		Expect(repeated.stderr).To(MatchRegexp(`\b(once|one|single)\b`))
+		Expect(repeated.stderr).NotTo(ContainSubstring("--file"))
+		Expect(repeated.stderr).NotTo(ContainSubstring("--max-bytes"))
 		refuse := func(path string) {
 			GinkgoHelper()
 			result := run(path)

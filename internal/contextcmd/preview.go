@@ -67,12 +67,12 @@ func canonical(value any) (jsontext.Value, error) {
 	return jcs, nil
 }
 
-func normalizeSelections(req *request) ([]string, error) {
+func normalizeSelections(req *request, capLabel string) ([]string, error) {
 	if len(req.Select) == 0 || len(req.Select) > selectionLimit {
 		return nil, invalid("select between 1 and %d files with --file or in the request's select array", selectionLimit)
 	}
 	if req.MaxBytes < 1 || req.MaxBytes > maxPayloadBytes {
-		return nil, invalid("--max-bytes must be between 1 and %d", maxPayloadBytes)
+		return nil, invalid("%s must be between 1 and %d", capLabel, maxPayloadBytes)
 	}
 	paths := make([]string, len(req.Select))
 	for i, sel := range req.Select {
@@ -86,11 +86,7 @@ func normalizeSelections(req *request) ([]string, error) {
 	return paths, nil
 }
 
-func previewRequest(ctx context.Context, req request, tree *worktree) (preview, error) {
-	paths, err := normalizeSelections(&req)
-	if err != nil {
-		return preview{}, err
-	}
+func previewSelections(ctx context.Context, tree *worktree, req request, paths []string) (preview, error) {
 	sources, err := tree.readSources(ctx, paths)
 	if err != nil {
 		return preview{}, err

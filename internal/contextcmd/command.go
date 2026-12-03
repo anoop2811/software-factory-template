@@ -68,6 +68,8 @@ func Run(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 			switch {
 			case len(requests) == 0:
 				p, err = previewFiles(cmd.Context(), files, maxBytes)
+			case len(requests) > 1:
+				return invalid("supply --request only once")
 			case len(requests) == 1 && len(files) == 0 && !cmd.Flags().Changed("max-bytes"):
 				p, err = previewSavedRequest(cmd.Context(), requests[0])
 			default:

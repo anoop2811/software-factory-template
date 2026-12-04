@@ -6,12 +6,16 @@ import (
 	"encoding/json"
 	"encoding/json/jsontext"
 	"fmt"
+	"maps"
+	"path/filepath"
+	"slices"
 	"strings"
 )
 
 // specs/003-task-context-and-skills.md:304 defines the two canonical objects.
 type selection struct {
-	File  string  `json:"file"`
+	File  string  `json:"file,omitempty"`
+	Skill string  `json:"skill,omitempty"`
 	Lines *[2]int `json:"lines,omitempty"`
 }
 
@@ -24,9 +28,11 @@ type request struct {
 }
 
 type citation struct {
-	Path   string  `json:"path"`
-	Lines  *[2]int `json:"lines"`
-	SHA256 string  `json:"sha256"`
+	ID     string         `json:"id,omitempty"`
+	Origin *catalogOrigin `json:"origin,omitempty"`
+	Path   string         `json:"path"`
+	Lines  *[2]int        `json:"lines"`
+	SHA256 string         `json:"sha256"`
 }
 
 type item struct {
@@ -67,26 +73,78 @@ func canonical(value any) (jsontext.Value, error) {
 	return jcs, nil
 }
 
-func normalizeSelections(req *request, capLabel string) ([]string, error) {
+func normalizeSelections(req *request, capLabel string) error {
 	if len(req.Select) == 0 || len(req.Select) > selectionLimit {
-		return nil, invalid("select between 1 and %d files with --file or in the request's select array", selectionLimit)
+		return invalid("select between 1 and %d items with --file or in the request's select array", selectionLimit)
 	}
 	if req.MaxBytes < 1 || req.MaxBytes > maxPayloadBytes {
-		return nil, invalid("%s must be between 1 and %d", capLabel, maxPayloadBytes)
+		return invalid("%s must be between 1 and %d", capLabel, maxPayloadBytes)
 	}
-	paths := make([]string, len(req.Select))
 	for i, sel := range req.Select {
+		if sel.Skill != "" {
+			if !validQualifiedID(sel.Skill) {
+				return invalid("selection %d needs a qualified skill ID", i+1)
+			}
+			continue
+		}
 		path, err := normalizePath(sel.File)
 		if err != nil {
-			return nil, err
+			return err
 		}
-		paths[i] = path
 		req.Select[i].File = path
 	}
-	return paths, nil
+	return nil
 }
 
-func previewSelections(ctx context.Context, tree *worktree, req request, paths []string) (preview, error) {
+// Resolve all requested skills and their audiences before opening any body.
+// specs/003-task-context-and-skills.md:193.
+type material struct {
+	path, kind, id string
+	lines          *[2]int
+	origin         *catalogOrigin
+}
+
+func resolveMaterials(req request, entries catalogIndex) ([]material, []catalogEntry, error) {
+	seenSkills := make(map[string]catalogEntry)
+	var selected []material
+	for _, sel := range req.Select {
+		if sel.Skill == "" {
+			selected = append(selected, material{kind: "source", path: sel.File, lines: sel.Lines})
+			continue
+		}
+		if _, ok := seenSkills[sel.Skill]; ok {
+			continue
+		}
+		ent, ok := entries.lookup(sel.Skill)
+		if !ok || ent.Kind != "skill" {
+			return nil, nil, invalid("no skill declared for %s", safeName(sel.Skill))
+		}
+		if len(ent.Roles) > 0 && !slices.Contains(ent.Roles, req.Role) {
+			return nil, nil, invalid("skill %s requires one of these request roles: %s", safeName(sel.Skill), strings.Join(ent.Roles, ", "))
+		}
+		seenSkills[sel.Skill] = ent
+		selected = append(selected, material{kind: "skill", path: filepath.Clean(ent.Path), lines: ent.Lines, id: ent.ID, origin: ent.Origin})
+	}
+	decls := make([]catalogEntry, 0, len(seenSkills))
+	for _, id := range slices.Sorted(maps.Keys(seenSkills)) {
+		decls = append(decls, seenSkills[id])
+	}
+	return selected, decls, nil
+}
+
+func previewSelections(ctx context.Context, tree *worktree, req request) (preview, error) {
+	entries, err := loadCatalogs(ctx, tree, req.Catalogs)
+	if err != nil {
+		return preview{}, err
+	}
+	selected, decls, err := resolveMaterials(req, entries)
+	if err != nil {
+		return preview{}, err
+	}
+	paths := make([]string, len(selected))
+	for i, m := range selected {
+		paths[i] = m.path
+	}
 	sources, err := tree.readSources(ctx, paths)
 	if err != nil {
 		return preview{}, err
@@ -97,36 +155,38 @@ func previewSelections(ctx context.Context, tree *worktree, req request, paths [
 	}
 	p := preview{Version: 1, Omitted: []any{}}
 	type location struct {
-		path  string
-		lines [2]int
+		kind, path string
+		lines      [2]int
 	}
-	seen := make(map[location]bool)
+	seen := make(map[location]int)
 	var excerptBytes int
-	for _, sel := range req.Select {
+	for _, m := range selected {
 		if err := ctx.Err(); err != nil {
 			return preview{}, err
 		}
-		source := indexed[sel.File]
-		text, lines, err := source.excerpt(sel)
+		source := indexed[m.path]
+		text, lines, err := source.excerpt(m.path, m.lines)
 		if err != nil {
 			return preview{}, err
 		}
-		key := location{path: sel.File}
+		key := location{kind: m.kind, path: m.path}
 		if lines != nil {
 			key.lines = *lines
 		}
-		if seen[key] {
+		c := citation{Path: m.path, Lines: lines, SHA256: source.hash, ID: m.id, Origin: m.origin}
+		if index, ok := seen[key]; ok {
+			if m.id != "" { // Distinct skill IDs can cite the same procedure.
+				p.Payload.Items[index].Citations = append(p.Payload.Items[index].Citations, c)
+			}
 			continue
 		}
-		seen[key] = true
-		c := citation{Path: sel.File, Lines: lines, SHA256: source.hash}
-		citations := []citation{c}
-		entry := item{"source", "original", citations, text}
-		i := len(p.Payload.Items)
+		seen[key] = len(p.Payload.Items)
 		excerptBytes += len(text)
 		// Each excerpt is a substring of one retained source, including for overlaps.
-		p.Payload.Items = append(p.Payload.Items, entry)
-		p.Included = append(p.Included, included{citations, "explicit", i})
+		p.Payload.Items = append(p.Payload.Items, item{m.kind, "original", []citation{c}, text})
+	}
+	for i, entry := range p.Payload.Items {
+		p.Included = append(p.Included, included{entry.Citations, "explicit", i})
 	}
 	// JSON string escaping never shortens valid UTF-8 text. Refuse obvious
 	// overflows before copying or serializing overlapping excerpts (FR6).
@@ -144,9 +204,9 @@ func previewSelections(ctx context.Context, tree *worktree, req request, paths [
 	envelope, err := canonical(struct {
 		Version      int             `json:"version"`
 		Request      request         `json:"request"`
-		Declarations []any           `json:"declarations"`
+		Declarations []catalogEntry  `json:"declarations"`
 		Payload      json.RawMessage `json:"payload"`
-	}{1, req, []any{}, json.RawMessage(body)})
+	}{1, req, decls, json.RawMessage(body)})
 	if err != nil {
 		return preview{}, err
 	}
@@ -203,17 +263,17 @@ func indexLines(source sourceFile) lineSource {
 
 // Keep original line endings and allow a final unterminated line.
 // specs/003-task-context-and-skills.md:240.
-func (s lineSource) excerpt(sel selection) (string, *[2]int, error) {
+func (s lineSource) excerpt(path string, lines *[2]int) (string, *[2]int, error) {
 	count := len(s.offsets) - 1
-	if sel.Lines == nil {
+	if lines == nil {
 		if count == 0 {
 			return "", nil, nil
 		}
 		return s.text, &[2]int{1, count}, nil
 	}
-	first, last := sel.Lines[0], sel.Lines[1]
+	first, last := lines[0], lines[1]
 	if first < 1 || last < first || last > count {
-		return "", nil, invalid("line range [%d,%d] is outside %s (%d lines)", first, last, safeName(sel.File), count)
+		return "", nil, invalid("line range [%d,%d] is outside %s (%d lines)", first, last, safeName(path), count)
 	}
-	return s.text[s.offsets[first-1]:s.offsets[last]], sel.Lines, nil
+	return s.text[s.offsets[first-1]:s.offsets[last]], lines, nil
 }

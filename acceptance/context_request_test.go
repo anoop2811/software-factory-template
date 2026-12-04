@@ -135,7 +135,7 @@ var _ = Describe("Saved file context requests", func() {
 	It("refuses malformed requests, invalid ranges and ineligible inputs without exposing their contents", func() {
 		const sentinel = "material-only-in-file"
 		writeFixture(filepath.Join(cwd, "private.txt"), []byte(sentinel+"\n"), 0600)
-		writeFixture(filepath.Join(repo, "catalog.json"), []byte(`{"version":1,"namespace":"fixture","entries":[]}`), 0600)
+		writeFixture(filepath.Join(repo, "catalog.json"), []byte(`{"version":2,"namespace":"fixture","entries":[]}`), 0600)
 		const valid = `{"version":1,"select":[{"file":"docs/private.txt"}]}`
 		save(valid)
 		Expect(string(fileContextJSON(run(requestPath)).Payload)).To(ContainSubstring(sentinel))

@@ -127,14 +127,25 @@ func (p preview) human() ([]byte, error) {
 		if entry.ItemIndex < 0 || entry.ItemIndex >= len(p.Payload.Items) || len(entry.Citations) == 0 {
 			return nil, errors.New("incomplete context preview")
 		}
+		it := p.Payload.Items[entry.ItemIndex]
+		label := "Source evidence"
+		if it.Kind == "skill" {
+			label = "Skill procedure"
+		}
 		for _, c := range entry.Citations {
-			fmt.Fprintf(&out, "\nSource evidence (%s): %s", entry.Reason, safeName(c.Path))
+			fmt.Fprintf(&out, "\n%s (%s): %s", label, entry.Reason, safeName(c.Path))
+			if c.ID != "" {
+				fmt.Fprintf(&out, " [%s]", safeName(c.ID))
+			}
 			if c.Lines != nil {
 				fmt.Fprintf(&out, " lines %d–%d", c.Lines[0], c.Lines[1])
 			}
 			fmt.Fprintf(&out, "\nSHA-256 %s\n", c.SHA256)
+			if c.Origin != nil {
+				fmt.Fprintf(&out, "Declared origin %s revision %s\n", safeName(c.Origin.Ref), safeName(c.Origin.Revision))
+			}
 		}
-		for line := range strings.Lines(p.Payload.Items[entry.ItemIndex].Text) {
+		for line := range strings.Lines(it.Text) {
 			quoted := strconv.Quote(strings.TrimSuffix(line, "\n"))
 			fmt.Fprintf(&out, "  | %s\n", quoted[1:len(quoted)-1])
 		}

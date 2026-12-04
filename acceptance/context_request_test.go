@@ -135,7 +135,7 @@ var _ = Describe("Saved file context requests", func() {
 	It("refuses malformed requests, invalid ranges and ineligible inputs without exposing their contents", func() {
 		const sentinel = "material-only-in-file"
 		writeFixture(filepath.Join(cwd, "private.txt"), []byte(sentinel+"\n"), 0600)
-		writeFixture(filepath.Join(repo, "catalog.json"), []byte(`{"version":1,"namespace":"fixture","entries":[]}`), 0600)
+		writeFixture(filepath.Join(repo, "unsupported-catalog.json"), []byte(`{"version":2,"namespace":"fixture","entries":[]}`), 0600)
 		const valid = `{"version":1,"select":[{"file":"docs/private.txt"}]}`
 		save(valid)
 		Expect(string(fileContextJSON(run(requestPath)).Payload)).To(ContainSubstring(sentinel))
@@ -158,7 +158,7 @@ var _ = Describe("Saved file context requests", func() {
 			`{"version":1,"select":[{"file":"docs/private.txt","unexpected":"material-only-in-file"}]}`,
 			`{"version":1,"Select":[{"file":"docs/private.txt"}]}`,
 			`{"version":1,"role":"unrecognized","select":[{"file":"docs/private.txt"}]}`,
-			`{"version":1,"catalogs":["catalog.json"],"select":[{"file":"docs/private.txt"}]}`,
+			`{"version":1,"catalogs":["unsupported-catalog.json"],"select":[{"file":"docs/private.txt"}]}`,
 			`{"version":1,"select":[]}`,
 			valid + " {}",
 		} {

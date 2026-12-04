@@ -116,8 +116,11 @@ func resolveMaterials(req request, entries catalogIndex) ([]material, []catalogE
 			continue
 		}
 		ent, ok := entries.lookup(sel.Skill)
-		if !ok || ent.Kind != "skill" {
+		if !ok {
 			return nil, nil, invalid("no skill declared for %s", safeName(sel.Skill))
+		}
+		if ent.Kind != "skill" {
+			return nil, nil, invalid("skill selector %s refers to a %s entry", safeName(sel.Skill), ent.Kind)
 		}
 		if len(ent.Roles) > 0 && !slices.Contains(ent.Roles, req.Role) {
 			return nil, nil, invalid("skill %s requires one of these request roles: %s", safeName(sel.Skill), strings.Join(ent.Roles, ", "))

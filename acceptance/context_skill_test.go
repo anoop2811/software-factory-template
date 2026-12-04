@@ -136,6 +136,7 @@ var _ = Describe("Catalog skill preview", func() {
 		refuse(preview("", pickReview), "ops:rehearse")
 		refuse(preview("implementer", pickReview), "ops:rehearse")
 		refuse(preview("unrecognized", pickReview), "ops:rehearse")
+		refuse(preview("reviewer", `{"skill":"ops:ticket"}`), "ops:ticket", "source")
 		refuse(preview("reviewer", `{"file":null,"skill":"ops:rehearse"}`))
 		refuse(preview("reviewer", `{"skill":"ops:rehearse","lines":null}`))
 		refuse(run(request("reviewer", 32768, []string{"catalog.json", "./catalog.json"}, pickReview), true))
@@ -146,7 +147,9 @@ var _ = Describe("Catalog skill preview", func() {
 		other = strings.Replace(other, `"reviewer"`, `"implementer"`, 1)
 		put("catalog.json", skillCatalog("ops", reviewEntry, other))
 		refuse(preview("reviewer", pickReview, `{"skill":"ops:implement"}`), "ops:implement")
-		refuse(preview("reviewer", `{"skill":"ops:REHEARSE"}`), "ops:REHEARSE")
+		missing := preview("reviewer", `{"skill":"ops:REHEARSE"}`)
+		refuse(missing, "ops:REHEARSE")
+		Expect(missing.stderr).To(MatchRegexp(`(?i)no skill declared|not (declared|found)|unknown|undeclared|missing`))
 		put("duplicate.json", skillCatalog("ops", aliasEntry))
 		refuse(run(request("reviewer", 32768, []string{"catalog.json", "duplicate.json"}, pickReview), true))
 		for _, invalid := range []string{

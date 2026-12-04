@@ -71,7 +71,9 @@ for the JSON fields and managed-delivery milestones.
 
 A catalog names procedures that already live in your repository. For example,
 save the following as `team/checkout.json` and put the procedure in
-`handbook/review.md`. Paths start at the worktree root.
+`handbook/review.md`. Paths start at the worktree root. The `path` field names
+a file. Optional `scope` describes a directory, so `.` and a trailing slash are
+valid there. Preview records the declared scope in the digest.
 
 ```json
 {

@@ -9259,3 +9259,18 @@ the first public reader. A blocked selection emits no partial preview.
 The next boundaries are file-only request documents with line ranges, then explicitly selected
 catalog skills with role checks. The 20% milestone requires all three changes and their acceptance
 evidence. Managed harness delivery follows separately.
+
+## Decision 186 (2026-12-03 UTC): preview saved file selections and line ranges
+
+Continue [Spec 003](../specs/003-task-context-and-skills.md#7-data-model) with
+`context preview --request PATH`. Read the versioned JSON document under the same Git
+eligibility, text and file-identity rules as a selected source. Bound the document to
+1 MiB and the selected source files to the existing 4 MiB aggregate. The document owns
+its byte cap. Refuse an explicit CLI cap or file selection alongside it.
+
+Normalize both input forms to one request, preserving selection order, explicit line
+ranges and any declared factory role in the digest. A citation hashes the full file
+even when the selected text covers a single line. Catalogs with entries, named
+selections and search require later slices. Track proposed MCP sync, agentgateway
+and kagent work in the [capability roadmap](FEATURE_ROADMAP.md#mcp-and-tool-follow-ups)
+after the current spec.

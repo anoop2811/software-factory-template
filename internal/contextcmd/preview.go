@@ -1,7 +1,6 @@
 package contextcmd
 
 import (
-	"bytes"
 	"context"
 	"crypto/sha256"
 	"encoding/json"
@@ -12,7 +11,8 @@ import (
 
 // specs/003-task-context-and-skills.md:304 defines the two canonical objects.
 type selection struct {
-	File string `json:"file"`
+	File  string  `json:"file"`
+	Lines *[2]int `json:"lines,omitempty"`
 }
 
 type request struct {
@@ -20,6 +20,7 @@ type request struct {
 	Catalogs []string    `json:"catalogs"`
 	Select   []selection `json:"select"`
 	MaxBytes int         `json:"max_bytes"`
+	Role     string      `json:"role,omitempty"`
 }
 
 type citation struct {
@@ -66,55 +67,79 @@ func canonical(value any) (jsontext.Value, error) {
 	return jcs, nil
 }
 
-func previewFiles(ctx context.Context, files []string, maxBytes int) (preview, error) {
-	if len(files) == 0 || len(files) > selectionLimit {
-		return preview{}, invalid("select between 1 and %d files with --file", selectionLimit)
+func normalizeSelections(req *request, capLabel string) ([]string, error) {
+	if len(req.Select) == 0 || len(req.Select) > selectionLimit {
+		return nil, invalid("select between 1 and %d files with --file or in the request's select array", selectionLimit)
 	}
-	if maxBytes < 1 || maxBytes > maxPayloadBytes {
-		return preview{}, invalid("--max-bytes must be between 1 and %d", maxPayloadBytes)
+	if req.MaxBytes < 1 || req.MaxBytes > maxPayloadBytes {
+		return nil, invalid("%s must be between 1 and %d", capLabel, maxPayloadBytes)
 	}
-	req := request{Version: 1, Catalogs: []string{}, MaxBytes: maxBytes}
-	paths := make([]string, 0, len(files))
-	for _, file := range files {
-		path, err := normalizePath(file)
+	paths := make([]string, len(req.Select))
+	for i, sel := range req.Select {
+		path, err := normalizePath(sel.File)
 		if err != nil {
-			return preview{}, err
+			return nil, err
 		}
-		paths = append(paths, path)
-		req.Select = append(req.Select, selection{File: path})
+		paths[i] = path
+		req.Select[i].File = path
 	}
-	sources, err := readSources(ctx, paths)
+	return paths, nil
+}
+
+func previewSelections(ctx context.Context, tree *worktree, req request, paths []string) (preview, error) {
+	sources, err := tree.readSources(ctx, paths)
 	if err != nil {
 		return preview{}, err
 	}
+	indexed := make(map[string]lineSource, len(sources))
+	for _, source := range sources {
+		indexed[source.path] = indexLines(source)
+	}
 	p := preview{Version: 1, Omitted: []any{}}
-	for i, source := range sources {
-		c := citation{Path: source.path, SHA256: fmt.Sprintf("%x", sha256.Sum256(source.data))}
-		if len(source.data) != 0 {
-			n := bytes.Count(source.data, []byte{'\n'})
-			if source.data[len(source.data)-1] != '\n' {
-				n++
-			}
-			c.Lines = &[2]int{1, n}
+	type location struct {
+		path  string
+		lines [2]int
+	}
+	seen := make(map[location]bool)
+	var excerptBytes int
+	for _, sel := range req.Select {
+		if err := ctx.Err(); err != nil {
+			return preview{}, err
 		}
+		source := indexed[sel.File]
+		text, lines, err := source.excerpt(sel)
+		if err != nil {
+			return preview{}, err
+		}
+		key := location{path: sel.File}
+		if lines != nil {
+			key.lines = *lines
+		}
+		if seen[key] {
+			continue
+		}
+		seen[key] = true
+		c := citation{Path: sel.File, Lines: lines, SHA256: source.hash}
 		citations := []citation{c}
-		p.Payload.Items = append(p.Payload.Items, item{"source", "original", citations, string(source.data)})
+		entry := item{"source", "original", citations, text}
+		i := len(p.Payload.Items)
+		excerptBytes += len(text)
+		// Each excerpt is a substring of one retained source, including for overlaps.
+		p.Payload.Items = append(p.Payload.Items, entry)
 		p.Included = append(p.Included, included{citations, "explicit", i})
+	}
+	// JSON string escaping never shortens valid UTF-8 text. Refuse obvious
+	// overflows before copying or serializing overlapping excerpts (FR6).
+	if excerptBytes > req.MaxBytes {
+		return preview{}, requiredSizeError(p.Payload.Items, req.MaxBytes, excerptBytes, true)
 	}
 	body, err := canonical(p.Payload)
 	if err != nil {
 		return preview{}, err
 	}
 	p.PayloadBytes = len(body)
-	if len(body) > maxBytes {
-		var sizes strings.Builder
-		for _, source := range sources {
-			fmt.Fprintf(&sizes, "; %s (%d source bytes)", safeName(source.path), len(source.data))
-			if sizes.Len() >= diagnosticLimit {
-				break
-			}
-		}
-		return preview{}, invalid("required payload needs %d bytes, limit %d%s", len(body), maxBytes, sizes.String())
+	if p.PayloadBytes > req.MaxBytes {
+		return preview{}, requiredSizeError(p.Payload.Items, req.MaxBytes, p.PayloadBytes, false)
 	}
 	envelope, err := canonical(struct {
 		Version      int             `json:"version"`
@@ -127,4 +152,68 @@ func previewFiles(ctx context.Context, files []string, maxBytes int) (preview, e
 	}
 	p.Digest = fmt.Sprintf("%x", sha256.Sum256(envelope))
 	return p, nil
+}
+
+func requiredSizeError(items []item, limit, total int, raw bool) error {
+	var detail strings.Builder
+	unit := "item"
+	if raw {
+		unit = "excerpt"
+		fmt.Fprintf(&detail, "required payload exceeds limit %d: %d excerpt bytes before JSON framing", limit, total)
+	} else {
+		fmt.Fprintf(&detail, "required payload needs %d bytes, limit %d", total, limit)
+	}
+	for _, it := range items {
+		if detail.Len() >= diagnosticLimit {
+			break
+		}
+		size := len(it.Text)
+		if !raw {
+			data, err := canonical(it)
+			if err != nil {
+				return err
+			}
+			size = len(data)
+		}
+		c := it.Citations[0]
+		fmt.Fprintf(&detail, "; %s", safeName(c.Path))
+		if c.Lines != nil {
+			fmt.Fprintf(&detail, " lines %d–%d", c.Lines[0], c.Lines[1])
+		}
+		fmt.Fprintf(&detail, " (%d %s bytes)", size, unit)
+	}
+	return invalidRequest(detail.String())
+}
+
+type lineSource struct {
+	text string
+	hash string
+	// offsets[0] is the start of the file; offsets[n] is the end of line n.
+	offsets []int
+}
+
+func indexLines(source sourceFile) lineSource {
+	text := string(source.data)
+	offsets := make([]int, 1, strings.Count(text, "\n")+2)
+	for line := range strings.Lines(text) {
+		offsets = append(offsets, offsets[len(offsets)-1]+len(line))
+	}
+	return lineSource{text: text, hash: fmt.Sprintf("%x", sha256.Sum256(source.data)), offsets: offsets}
+}
+
+// Keep original line endings and allow a final unterminated line.
+// specs/003-task-context-and-skills.md:240.
+func (s lineSource) excerpt(sel selection) (string, *[2]int, error) {
+	count := len(s.offsets) - 1
+	if sel.Lines == nil {
+		if count == 0 {
+			return "", nil, nil
+		}
+		return s.text, &[2]int{1, count}, nil
+	}
+	first, last := sel.Lines[0], sel.Lines[1]
+	if first < 1 || last < first || last > count {
+		return "", nil, invalid("line range [%d,%d] is outside %s (%d lines)", first, last, safeName(sel.File), count)
+	}
+	return s.text[s.offsets[first-1]:s.offsets[last]], sel.Lines, nil
 }

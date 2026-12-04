@@ -21,7 +21,7 @@ estimates. Update only from observed acceptance results.
 | P1 | Harness engineering | Capability probes, isolation and evidence tied to tested code | Existing gates, isolated execution, stricter boundaries | Shared scripts and native controls | 0% |
 | P2 — Next | Graph engineering | Executable resumable recipes, typed handoffs and deterministic aggregation. [First proposed pilot](#work-order-pilot) | Serial, bounded parallel, task-specific graphs | One active role; preserve role separation | 0% |
 | P2 | RAG / repository retrieval | Cited fresh code, specs, ADRs and approved external documents | Keyword/symbol, hybrid embeddings, external sources | Local search; incremental optional indexing | 0% |
-| P2 | MCP and tool engineering | Integration catalog, permissions, capabilities and bounded outputs | Off, selected read-only, permitted writes | Selected tools and supported lazy discovery | 0% |
+| P2 | MCP and tool engineering | Integration catalog, permissions, capabilities and bounded outputs. [Planned tool integrations](#mcp-and-tool-follow-ups) | Off, selected read-only, permitted writes | Selected tools and supported lazy discovery | 0% |
 | P2 | Eval-driven model and harness selection | Compare quality, retries, latency and reported cost on realistic tasks | Manual, configuration-triggered, scheduled | Small manual suites; reviewed recommendations | 0% |
 | P3 — Opt-in | Continuous agentic maintenance | Issue reproduction, docs/dependencies and release preparation | Manual, weekly, selected events | Off; bounded runs and duplicate suppression | 0% |
 | P3 — Specialist | Knowledge graphs / GraphRAG | Cross-service and cross-document relationship retrieval | Off, deterministic dependency graph, GraphRAG | Off until measured retrieval value justifies cost | 0% |
@@ -36,6 +36,24 @@ For P0, the five deliverables and acceptance boundary are in [BUDGETS.md](BUDGET
 For P1 Loop engineering, bounded mode is explicit unattended execution with finite
 limits; terminal runs hand off rather than automatically restart. Fresh manual
 checks may resume. See [LOOPS.md](LOOPS.md) for completion scope and evidence.
+
+### MCP and tool follow-ups
+
+Finish [Spec 003](../specs/003-task-context-and-skills.md#12-success-metrics) first.
+The following items are pending, in order.
+
+1. Generate local MCP server settings for Codex, Claude Code and OpenCode from one
+   declaration. Exercise sync with a second server and with that server disabled.
+   Keep existing Playwright setups compatible. These checks need no paid model.
+2. Pilot an opt-in, team-provided [agentgateway endpoint](https://agentgateway.dev/docs/standalone/latest/documentation/configuration/security/mcp-authz/).
+   Bind allowed tools to an authenticated role. Use a local issue-tracker fixture
+   and check each client can read an issue as a reviewer. An attempted update must
+   be denied before the tracker receives it. Report where the policy was enforced.
+   A developer can continue using local tools without running a gateway.
+3. When a team has a Kubernetes use case, try a [kagent deployment example](https://kagent.dev/docs/kagent/latest/skills-and-mcp/about-tools/).
+   Give a read-only diagnostic agent a small tool list and hand its findings to a
+   factory developer for human review. Confirm effective permissions on the chosen
+   harness. Keep cluster setup and operating costs opt-in.
 
 ### Work-order pilot
 

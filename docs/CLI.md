@@ -19,6 +19,7 @@ development builds after v0.2.1.
 ```sh
 factory context preview --file docs/refunds.md --file tests/refunds.feature
 factory context preview --file docs/refunds.md --max-bytes 8192 --json
+factory context preview --request tasks/refund.json --json
 ```
 
 Every path starts at the worktree root, even when you run the command from a subdirectory. Preview
@@ -26,17 +27,43 @@ reads whole files from the working copy, including explicitly selected, non-igno
 The output identifies each excerpt, its line range and SHA-256, and the canonical payload size.
 The digest covers the payload and the request, including selection order and the effective
 `--max-bytes`. Changing the cap changes the digest even when the excerpts are identical.
-Repeating a path includes its text once. Select regular UTF-8 text files with a single hard link.
+Selecting the same path and range more than once includes its text once. Select regular UTF-8 text files with a single hard link.
 Preview refuses symlinks anywhere in the selected path, special files and files containing NUL bytes.
 The command reserves the path components `.git` and `.factory` case-insensitively on every filesystem.
 Inspect the evidence before pasting it into a client. Preview makes zero model calls and creates no factory state.
 
+Save a selection to repeat it from any directory in the worktree. For example,
+`tasks/refund.json` can select two lines of a design note and a complete test file:
+
+```json
+{
+  "version": 1,
+  "select": [
+    {"file": "docs/refunds.md", "lines": [3, 4]},
+    {"file": "tests/refunds.feature"}
+  ],
+  "role": "reviewer",
+  "max_bytes": 8192
+}
+```
+
+Both the request path and its file paths start at the worktree root. Lines start at 1
+and include both ends of the range. The excerpt preserves original line endings and
+its citation hashes the whole file. An optional role identifies the intended reader
+in the digest. For a saved request, set the allowance in the document and supply
+`--request` alone or with `--json`. A document listing the same whole files in the
+same order and using the same cap produces identical output to `--file` when it
+omits `role` and `lines`.
+
 The default payload allowance is 32 KiB. Set `--max-bytes` to a value from 1 byte to 1 MiB.
-Up to 128 selections may name at most 1 MiB per file and 4 MiB of distinct file bytes in total.
+Up to 128 selections may name at most 1 MiB per file and 4 MiB of distinct source bytes in total.
+The request document has its own 1 MiB limit and uses the same file eligibility rules.
+If the excerpts alone exceed the payload cap, the diagnostic lists excerpt sizes before
+JSON framing. Otherwise an over-cap diagnostic reports the canonical payload size.
 A blocked selection exits 2 with a diagnostic of at most 1 KiB and emits no partial preview.
 An operational read failure exits 1. If Git warns while checking file eligibility, preview stops.
 Check that the repository index and Git ignore files are readable. See [Spec 003](../specs/003-task-context-and-skills.md#8-api-contract)
-for the JSON fields and the subsequent request-file, skill and managed-delivery milestones.
+for the JSON fields and the subsequent catalog, skill and managed-delivery milestones.
 
 ## Command map
 

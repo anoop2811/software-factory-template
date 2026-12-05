@@ -8,6 +8,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/anoop2811/software-factory-template/internal/jsonvalue"
+	"github.com/anoop2811/software-factory-template/internal/taskcontext"
 )
 
 const historyLimit = 32 << 20
@@ -126,7 +127,7 @@ func validateRecord(r map[string]any) error {
 	}
 	h, _ := r["harness"].(string)
 	roleName, _ := r["role"].(string)
-	if !harness(h) || !role(roleName) {
+	if !harness(h) || !role(roleName) || !validContextEvidence(r) {
 		return invalid
 	}
 	status, _ := r["status"].(string)
@@ -212,6 +213,25 @@ func validateRecord(r map[string]any) error {
 	}
 	return nil
 }
+
+// Optional on legacy records. Accept evidence only as a complete bounded group
+// attached to a run. specs/003-task-context-and-skills.md:395.
+func validContextEvidence(row map[string]any) bool {
+	digest, hasDigest := row["context_digest"]
+	amount, hasBytes := row["context_payload_bytes"]
+	delivery, hasDelivery := row["context_delivery"]
+	if !hasDigest && !hasBytes && !hasDelivery {
+		return true
+	}
+	hash, _ := digest.(string)
+	count, ok := checkedInteger(amount, false)
+	if !taskcontext.ValidDigest(hash) || !ok || !count.IsInt64() || count.Int64() > taskcontext.MaxPayloadBytes {
+		return false
+	}
+	state, _ := delivery.(string)
+	return state == "unconfirmed" || state == "written" && row["process_pid"] != nil && row["outcome"] != "running"
+}
+
 func validOutcome(s string, running bool) bool {
 	switch s {
 	case "running":

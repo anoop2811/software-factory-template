@@ -116,6 +116,33 @@ existing source and payload limits also apply. This preview supports explicit
 files and named skills. Skill listing, named-source retrieval and search are
 scheduled for the catalog milestone.
 
+### Deliver an approved preview to Codex
+
+In a development build, enable `budget_enabled: true` in the project's
+`factory.yaml`. Run `factory context preview --request tasks/review.json`, read
+the excerpts, and copy the 64-character digest from that preview. Put the work
+you want Codex to do in `task.md`. From the same worktree, replace the
+placeholder below with the digest you inspected and start the run.
+
+```sh
+digest='PASTE_YOUR_REVIEWED_DIGEST_HERE'
+factory budget run --harness codex --role reviewer --session checkout --task release \
+  --prompt-file task.md --context-request tasks/review.json --expect-context "$digest"
+factory budget report --session checkout --json
+```
+
+A changed selection or incompatible role stops the launch before it
+uses an attempt. A successful reservation follows the usual budget limits and
+may consume paid usage. Codex receives its role instructions, your task, fixed
+guidance on interpreting the material, and the approved payload.
+
+Find the run ID in the report. `context_digest` identifies the preview,
+`context_payload_bytes` counts its canonical JSON bytes, and
+`context_delivery: written` means the factory wrote the complete framed input
+to the child's pipe. An incomplete or unobserved write stays `unconfirmed`,
+including when the process exits successfully. Model use of the material is
+unobserved. Claude Code and OpenCode currently use the manual handoff above.
+
 ## Command map
 
 | Command | When to use it | Example and effects |

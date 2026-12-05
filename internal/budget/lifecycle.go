@@ -9,6 +9,7 @@ import (
 	"math"
 	"math/big"
 	"os"
+	"strconv"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -97,6 +98,11 @@ func (l *Ledger) admitObserved(ctx context.Context, r Request, c Config, policy 
 		"started_at": timestamp(), "ended_at": nil, "elapsed_seconds": json.Number("0.0"), "reserved_seconds": floatNumber(math.Min(c.TimeoutSeconds, plan.RemainingSessionSeconds)),
 		"attempt": integerNumber(attempt), "owner_pid": json.Number(new(big.Int).SetInt64(int64(os.Getpid())).String()), "process_pid": nil,
 		"status": "active", "outcome": "running", "exit_code": nil, "tokens": nil, "estimated_usd": nil, "complete": false, "source": "not yet reported", "warnings": stringValues(plan.Warnings),
+	}
+	if r.contextDigest != "" {
+		row["context_digest"] = r.contextDigest
+		row["context_payload_bytes"] = json.Number(strconv.Itoa(r.contextBytes))
+		row["context_delivery"] = "unconfirmed"
 	}
 	history.data["runs"] = append(history.data["runs"].([]any), row)
 	if err := s.write(ctx, history, id, nil); err != nil {
@@ -226,6 +232,9 @@ func (l *Ledger) Finalize(ctx context.Context, id string, completion Completion,
 		outcome = "failed"
 	}
 	row["outcome"], row["elapsed_seconds"], row["complete"], row["source"] = outcome, floatNumber(completion.ElapsedSeconds), complete, completion.Source
+	if _, selected := row["context_digest"]; selected && pid != nil && completion.InputWritten {
+		row["context_delivery"] = "written"
+	}
 	row["exit_code"] = nil
 	if completion.ExitCode != nil {
 		row["exit_code"] = json.Number(new(big.Int).SetInt64(int64(*completion.ExitCode)).String())

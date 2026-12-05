@@ -12,7 +12,7 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"github.com/anoop2811/software-factory-template/internal/configuredcmd"
+	"github.com/anoop2811/software-factory-template/internal/commandenv"
 	"github.com/anoop2811/software-factory-template/internal/fileinput"
 	"github.com/anoop2811/software-factory-template/internal/native"
 	"golang.org/x/sys/unix"
@@ -236,7 +236,7 @@ func (p pinnedSource) check(ctx context.Context, tree *worktree) error {
 }
 
 func withWorktree(ctx context.Context, run func(*worktree) (preview, error)) (preview, error) {
-	env := configuredcmd.CaptureEnvironment()
+	env := commandenv.CaptureEnvironment()
 	for key := range env {
 		if strings.HasPrefix(key, "GIT_") && key != "GIT_CONFIG_GLOBAL" && key != "GIT_CONFIG_SYSTEM" && key != "GIT_CONFIG_NOSYSTEM" {
 			delete(env, key)

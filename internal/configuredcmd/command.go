@@ -7,7 +7,6 @@ import (
 	"io"
 	"os"
 	"os/signal"
-	"strings"
 	"syscall"
 
 	"github.com/anoop2811/software-factory-template/internal/budgetcmd"
@@ -42,12 +41,5 @@ func Run(parent context.Context, kind string, args []string, environment map[str
 // CaptureEnvironment returns a detached snapshot without changing process state.
 // docs/adr/0078-go-public-budget-loop.md:58.
 func CaptureEnvironment() map[string]string {
-	environment := make(map[string]string)
-	for _, entry := range os.Environ() {
-		key, value, found := strings.Cut(entry, "=")
-		if found {
-			environment[key] = value
-		}
-	}
-	return environment
+	return commandenv.CaptureEnvironment()
 }

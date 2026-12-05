@@ -15,4 +15,5 @@ type Execution struct {
 	ElapsedSeconds                      float64
 	Stdout                              []byte
 	ExitConfirmed, OwnershipUnconfirmed bool
+	InputWritten                        bool `json:"-"`
 }

@@ -21,7 +21,6 @@ var _ = Describe("Managed Codex context delivery", func() {
 	const catalog = `{"version":1,"namespace":"team","entries":[{"id":"check","kind":"skill","description":"Review the change","path":"procedure.md","roles":["reviewer"]}]}`
 	var project string
 	var env map[string]string
-	var put func(string, string)
 	var cli func(...string) cliResult
 	var preview func() fileContextEnvelope
 	var run func(string, string, string, ...string) cliResult
@@ -33,11 +32,10 @@ var _ = Describe("Managed Codex context delivery", func() {
 		project, owner, _, env = sourceBudgetNativeFixture()
 		cwd := filepath.Join(project, "nested")
 		Expect(os.Mkdir(cwd, 0700)).To(Succeed())
-		put = func(path, contents string) { writeFixture(filepath.Join(project, path), []byte(contents), 0600) }
-		put(notePath, note)
-		put("procedure.md", skill)
-		put(requestPath, request)
-		put("catalog.json", catalog)
+		writeContextFixture(project, notePath, note)
+		writeContextFixture(project, "procedure.md", skill)
+		writeContextFixture(project, requestPath, request)
+		writeContextFixture(project, "catalog.json", catalog)
 		cli = func(args ...string) cliResult {
 			return handoffNativeExactProcess(cwd, env, "", filepath.Join(owner, "factory"), args...)
 		}
@@ -100,12 +98,12 @@ exec "$PWD/fixture/codex" "$@"
 		record := sourceBudgetRecord(project)
 		activeBytes, err := os.ReadFile(filepath.Join(project, "active-row.json"))
 		Expect(err).NotTo(HaveOccurred())
-		reserved := budgetDecode(activeBytes).(map[string]any)["runs"].([]any)
-		Expect(reserved).To(HaveLen(1))
-		Expect(reserved[0]).To(HaveKeyWithValue("id", record["id"]))
-		Expect(reserved[0]).To(HaveKeyWithValue("status", "active"))
-		Expect(reserved[0]).To(HaveKeyWithValue("context_digest", p.Digest))
-		Expect(reserved[0]).To(HaveKeyWithValue("context_delivery", "unconfirmed"))
+		Expect(budgetDecode(activeBytes)).To(HaveKeyWithValue("runs", ConsistOf(And(
+			HaveKeyWithValue("id", record["id"]),
+			HaveKeyWithValue("status", "active"),
+			HaveKeyWithValue("context_digest", p.Digest),
+			HaveKeyWithValue("context_delivery", "unconfirmed"),
+		))))
 		Expect(string(activeBytes)).NotTo(ContainSubstring("PRIVATE_"))
 		Expect(record).To(HaveKeyWithValue("context_digest", p.Digest))
 		Expect(record["context_payload_bytes"]).To(Equal(json.Number(strconv.Itoa(p.PayloadBytes))))
@@ -113,7 +111,7 @@ exec "$PWD/fixture/codex" "$@"
 		Expect(record).To(HaveKeyWithValue("role", "reviewer"))
 		report := cli("budget", "report", "--session", "billing", "--json")
 		Expect(report.status).To(BeZero(), "%s", report.stderr)
-		Expect(budgetDecode([]byte(report.stdout)).(map[string]any)["runs"]).To(Equal([]any{record}))
+		Expect(budgetDecode([]byte(report.stdout))).To(HaveKeyWithValue("runs", ConsistOf(record)))
 		Expect(result.stdout + report.stdout).NotTo(ContainSubstring("PRIVATE_"))
 		// The probe changed the source, so consent is now stale. The
 		// exhausted one-attempt budget must still be the reported blocker.
@@ -121,7 +119,7 @@ exec "$PWD/fixture/codex" "$@"
 		blocked := run("review", "codex", "reviewer", pair(p)...)
 		Expect(blocked.status).To(Equal(2))
 		Expect(blocked.stderr).To(BeEmpty())
-		Expect(budgetDecode([]byte(blocked.stdout)).(map[string]any)["blockers"]).To(ContainElement("task attempt limit reached"))
+		Expect(budgetDecode([]byte(blocked.stdout))).To(HaveKeyWithValue("blockers", ContainElement("task attempt limit reached")))
 		Expect(controllerCalls(project)).To(HaveLen(2))
 		Expect(sourceBudgetRecord(project)).To(Equal(record))
 		// A damaged row must never become a printable delivery receipt.
@@ -159,14 +157,14 @@ exec "$PWD/fixture/codex" "$@"
 			Expect(out.stdout + out.stderr).NotTo(ContainSubstring("PRIVATE_"))
 			noAdmission()
 		}
-		put(notePath, "PRIVATE_CHANGED")
+		writeContextFixture(project, notePath, "PRIVATE_CHANGED")
 		stale := run("review", "codex", "reviewer", pair(p)...)
 		assertRefused(stale)
 		Expect(stale.stderr).To(MatchRegexp("(?i)preview|digest"))
-		put(notePath, note)
-		put("catalog.json", strings.Replace(catalog, "Review the change", "Audit the change", 1))
+		writeContextFixture(project, notePath, note)
+		writeContextFixture(project, "catalog.json", strings.Replace(catalog, "Review the change", "Audit the change", 1))
 		assertRefused(run("review", "codex", "reviewer", pair(p)...))
-		put("catalog.json", catalog)
+		writeContextFixture(project, "catalog.json", catalog)
 		mismatch := run("review", "codex", "implementer", pair(p)...)
 		assertRefused(mismatch)
 		Expect(mismatch.stderr).To(ContainSubstring("role"))
@@ -184,11 +182,11 @@ exec "$PWD/fixture/codex" "$@"
 		}
 		enabled, err := os.ReadFile(filepath.Join(project, "selected.yaml"))
 		Expect(err).NotTo(HaveOccurred())
-		put("selected.yaml", strings.Replace(string(enabled), "budget_enabled: true", "budget_enabled: false", 1))
+		writeContextFixture(project, "selected.yaml", strings.Replace(string(enabled), "budget_enabled: true", "budget_enabled: false", 1))
 		disabled := run("review", "codex", "reviewer", pair(p)...)
 		assertRefused(disabled)
-		Expect(budgetDecode([]byte(disabled.stdout)).(map[string]any)["blockers"]).NotTo(BeEmpty())
-		put("selected.yaml", string(enabled))
+		Expect(budgetDecode([]byte(disabled.stdout))).To(HaveKeyWithValue("blockers", ContainElement(ContainSubstring("disabled"))))
+		writeContextFixture(project, "selected.yaml", string(enabled))
 		// An ordinary run still emits exactly its previous native input.
 		plain := run("review", "codex", "reviewer")
 		Expect(plain.status).To(BeZero(), "%s", plain.stderr)
@@ -197,13 +195,13 @@ exec "$PWD/fixture/codex" "$@"
 		for _, key := range []string{"context_digest", "context_payload_bytes", "context_delivery"} {
 			Expect(legacy).NotTo(HaveKey(key))
 		}
-		put(requestPath, `{"version":1,"select":[{"file":"notes/PRIVATE_REQUEST.md"}]}`)
+		writeContextFixture(project, requestPath, `{"version":1,"select":[{"file":"notes/PRIVATE_REQUEST.md"}]}`)
 		files := preview()
 		bound := run("extract", "codex", "refactorer", pair(files)...)
 		Expect(bound.status).To(BeZero(), "%s", bound.stderr)
 		events := strings.Split(strings.TrimSpace(bound.stdout), "\n")
 		Expect(events).To(HaveLen(2))
-		row := budgetDecode([]byte(events[1])).(map[string]any)
+		row := budgetDecode([]byte(events[1]))
 		Expect(row).To(HaveKeyWithValue("context_digest", files.Digest))
 		Expect(row).To(HaveKeyWithValue("context_delivery", "written"))
 		Expect(row).To(HaveKeyWithValue("role", "refactorer"))
@@ -217,9 +215,9 @@ exec "$PWD/fixture/codex" "$@"
 	It("checks the combined native input including the Codex role prefix before admitting a run", func() {
 		const roleSize = 64 << 10
 		const inputLimit = 16 << 20
-		put(notePath, strings.Repeat("x", 4096))
-		put(".opencode/agent/reviewer.md", strings.Repeat("R", roleSize))
-		put("prompt file\n.txt", strings.Repeat("t", inputLimit-roleSize-2048))
+		writeContextFixture(project, notePath, strings.Repeat("x", 4096))
+		writeContextFixture(project, ".opencode/agent/reviewer.md", strings.Repeat("R", roleSize))
+		writeContextFixture(project, "prompt file\n.txt", strings.Repeat("t", inputLimit-roleSize-2048))
 		p := preview()
 		result := run("review", "codex", "reviewer", pair(p)...)
 		Expect(result.status).To(Equal(2))
@@ -233,8 +231,8 @@ exec "$PWD/fixture/codex" "$@"
 	It("attributes complete and short writes of the same digest to distinct run IDs despite a zero child exit", func() {
 		// Keep the context itself larger than a pipe so even a proactively
 		// scheduled writer cannot enqueue the entire frame before close.
-		put(notePath, strings.Repeat("z", 768<<10))
-		put(requestPath, strings.Replace(request, `"version":1`, `"version":1,"max_bytes":1048576`, 1))
+		writeContextFixture(project, notePath, strings.Repeat("z", 768<<10))
+		writeContextFixture(project, requestPath, strings.Replace(request, `"version":1`, `"version":1,"max_bytes":1048576`, 1))
 		p := preview()
 		first := run("consumed", "codex", "reviewer", pair(p)...)
 		Expect(first.status).To(BeZero(), "%s", first.stderr)
@@ -278,11 +276,11 @@ exec "$PWD/fixture/codex" "$@"
 		const task = "PAY-42"
 		const implementerPath = "tasks/implement.json"
 		const criterion = "Show the refund date for PAY-42."
-		put(notePath, criterion)
-		put("procedure.md", skill+strings.Repeat("R", 768<<10))
-		put(requestPath, strings.Replace(request, `"version":1`, `"version":1,"max_bytes":1048576`, 1))
-		put(implementerPath, `{"version":1,"role":"implementer","select":[{"file":"notes/PRIVATE_REQUEST.md"}]}`)
-		put("selected.yaml", configuredModels()+"budget_enabled: true\nbudget_max_attempts: 3\n")
+		writeContextFixture(project, notePath, criterion)
+		writeContextFixture(project, "procedure.md", skill+strings.Repeat("R", 768<<10))
+		writeContextFixture(project, requestPath, strings.Replace(request, `"version":1`, `"version":1,"max_bytes":1048576`, 1))
+		writeContextFixture(project, implementerPath, `{"version":1,"role":"implementer","select":[{"file":"notes/PRIVATE_REQUEST.md"}]}`)
+		writeContextFixture(project, "selected.yaml", configuredModels()+"budget_enabled: true\nbudget_max_attempts: 3\n")
 		writeFixture(filepath.Join(project, "bin/native-probe"), nativeDriver, 0700)
 		env["CONTROLLER_FIXTURE_PROBE"] = filepath.Join(project, "bin/native-probe")
 		implementation := fileContextJSON(cli("context", "preview", "--request", implementerPath, "--json"))
@@ -294,8 +292,10 @@ exec "$PWD/fixture/codex" "$@"
 			GinkgoHelper()
 			events := strings.Split(strings.TrimSpace(result.stdout), "\n")
 			Expect(events).To(HaveLen(2), "expected plan and durable receipt, exit %d: %s", result.status, result.stderr)
-			row := budgetDecode([]byte(events[1])).(map[string]any)
-			id := row["id"].(string)
+			row, ok := budgetDecode([]byte(events[1])).(map[string]any)
+			Expect(ok).To(BeTrue(), "expected a JSON run object")
+			id, ok := row["id"].(string)
+			Expect(ok).To(BeTrue(), "expected a string run ID")
 			Expect(id).NotTo(BeEmpty())
 			Expect(ids).NotTo(HaveKey(id), "each invocation needs its own receipt")
 			ids[id] = true
@@ -321,9 +321,14 @@ exec "$PWD/fixture/codex" "$@"
 		Expect(third["exit_code"]).To(Equal(json.Number("0")))
 		report := cli("budget", "report", "--session", "billing", "--json")
 		Expect(report.status).To(BeZero(), "%s", report.stderr)
-		Expect(budgetDecode([]byte(report.stdout)).(map[string]any)["runs"]).To(ConsistOf(first, second, third))
+		Expect(budgetDecode([]byte(report.stdout))).To(HaveKeyWithValue("runs", ConsistOf(first, second, third)))
 	})
 })
+
+func writeContextFixture(project, path, contents string) {
+	GinkgoHelper()
+	writeFixture(filepath.Join(project, path), []byte(contents), 0600)
+}
 
 // Exit zero with a complete native event after closing the input pipe.
 // per specs/003-task-context-and-skills.md:54

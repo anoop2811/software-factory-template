@@ -13,3 +13,13 @@ JSON bytes, permission semantics and all adversarial cases. The identical
 diagnostic changed from one finding to zero; sync36 and doctor2 cases passed.
 That diagnostic result does not replace native hosted qualification or establish
 an exact reproduction of the pinned hosted analyzer.
+
+A later fixture assigned a two-string writer to a function variable. The macOS
+job and the long-lived local checkout flagged three other two-string helpers.
+A clean local checkout passed. Calling the fixture writer directly cleared
+all three findings in the checkout that reproduced them, with the same linter
+and configuration. Preserve the reproducing environment when checking a fix.
+
+Provenance: [PR 197 macOS qualification](https://github.com/anoop2811/software-factory-template/actions/runs/47549962017)
+and local `golangci-lint run --config packs/go/.golangci.yml ./...`,
+observed 2026-12-05 before and after the fixture change.

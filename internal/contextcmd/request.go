@@ -86,8 +86,11 @@ func resolveSavedRequest(ctx context.Context, file, root, role string) (preview,
 			return preview{}, err
 		}
 		p, err := previewSelections(ctx, tree, req)
+		if err != nil {
+			return preview{}, err
+		}
 		p.worktreeIdentity = identity
-		return p, err
+		return p, nil
 	})
 }
 

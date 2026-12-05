@@ -126,6 +126,7 @@ exec "$PWD/fixture/codex" "$@"
 		for _, damage := range []func(map[string]any){
 			func(r map[string]any) { delete(r, "context_digest") },
 			func(r map[string]any) { r["context_digest"] = "PRIVATE_FORGED" },
+			func(r map[string]any) { r["context_payload_bytes"] = 0 },
 			func(r map[string]any) { r["context_payload_bytes"] = -1 },
 			func(r map[string]any) { r["context_delivery"] = "PRIVATE_FORGED" },
 			func(r map[string]any) { r["process_pid"] = nil },

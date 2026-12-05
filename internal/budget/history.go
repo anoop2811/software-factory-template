@@ -229,7 +229,7 @@ func validContextEvidence(row map[string]any) bool {
 		return false
 	}
 	state, _ := delivery.(string)
-	return state == "unconfirmed" || state == "written" && row["process_pid"] != nil && row["outcome"] != "running"
+	return state == "unconfirmed" || (state == "written" && row["process_pid"] != nil && row["outcome"] != "running")
 }
 
 func validOutcome(s string, running bool) bool {

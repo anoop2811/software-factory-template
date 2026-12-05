@@ -15,5 +15,7 @@ type Execution struct {
 	ElapsedSeconds                      float64
 	Stdout                              []byte
 	ExitConfirmed, OwnershipUnconfirmed bool
-	InputWritten                        bool `json:"-"`
+	// InputWritten is an in-process observation of the native pipe. The budget
+	// ledger publishes the per-run delivery evidence. specs/003-task-context-and-skills.md:398.
+	InputWritten bool `json:"-"`
 }

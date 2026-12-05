@@ -115,11 +115,13 @@ exec "$PWD/fixture/codex" "$@"
 		Expect(report.status).To(BeZero(), "%s", report.stderr)
 		Expect(budgetDecode([]byte(report.stdout)).(map[string]any)["runs"]).To(Equal([]any{record}))
 		Expect(result.stdout + report.stdout).NotTo(ContainSubstring("PRIVATE_"))
-		// This fixture allows one attempt per task. Restoring the approved
-		// bytes leaves that budget exhausted.
-		put(notePath, note)
+		// The probe changed the source, so consent is now stale. The
+		// exhausted one-attempt budget must still be the reported blocker.
+		Expect(preview().Digest).NotTo(Equal(p.Digest))
 		blocked := run("review", "codex", "reviewer", pair(p)...)
 		Expect(blocked.status).To(Equal(2))
+		Expect(blocked.stderr).To(BeEmpty())
+		Expect(budgetDecode([]byte(blocked.stdout)).(map[string]any)["blockers"]).To(ContainElement("task attempt limit reached"))
 		Expect(controllerCalls(project)).To(HaveLen(2))
 		Expect(sourceBudgetRecord(project)).To(Equal(record))
 		// A damaged row must never become a printable delivery receipt.
@@ -146,6 +148,7 @@ exec "$PWD/fixture/codex" "$@"
 	})
 
 	// per specs/003-task-context-and-skills.md:47
+	// per specs/003-task-context-and-skills.md:194
 	// per specs/003-task-context-and-skills.md:196
 	// per specs/003-task-context-and-skills.md:370
 	It("refuses stale approval, wrong roles, unsupported harnesses and unpaired flags before reservation", func() {
@@ -194,6 +197,20 @@ exec "$PWD/fixture/codex" "$@"
 		for _, key := range []string{"context_digest", "context_payload_bytes", "context_delivery"} {
 			Expect(legacy).NotTo(HaveKey(key))
 		}
+		put(requestPath, `{"version":1,"select":[{"file":"notes/PRIVATE_REQUEST.md"}]}`)
+		files := preview()
+		bound := run("extract", "codex", "refactorer", pair(files)...)
+		Expect(bound.status).To(BeZero(), "%s", bound.stderr)
+		events := strings.Split(strings.TrimSpace(bound.stdout), "\n")
+		Expect(events).To(HaveLen(2))
+		row := budgetDecode([]byte(events[1])).(map[string]any)
+		Expect(row).To(HaveKeyWithValue("context_digest", files.Digest))
+		Expect(row).To(HaveKeyWithValue("context_delivery", "written"))
+		Expect(row).To(HaveKeyWithValue("role", "refactorer"))
+		calls := controllerCalls(project)
+		Expect(calls).To(HaveLen(4))
+		Expect(calls[3]["role"]).To(Equal("refactorer"))
+		Expect(calls[3]["stdin"]).To(ContainSubstring(string(files.Payload)))
 	})
 
 	// per specs/003-task-context-and-skills.md:48

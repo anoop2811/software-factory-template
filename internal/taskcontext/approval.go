@@ -22,4 +22,4 @@ type Approval struct {
 	Worktree os.FileInfo `json:"-"`
 }
 
-func ValidDigest(value string) bool { return len(value) == 64 && digestPattern.MatchString(value) }
+func ValidDigest(value string) bool { return digestPattern.MatchString(value) }

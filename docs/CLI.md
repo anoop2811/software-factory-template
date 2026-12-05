@@ -118,7 +118,7 @@ scheduled for the catalog milestone.
 
 ### Deliver an approved preview to Codex
 
-In a development build, enable `budget_enabled: true` in the project's
+With a factory binary built from this source after v0.2.1, enable `budget_enabled: true` in the project's
 `factory.yaml`. Run `factory context preview --request tasks/review.json`, read
 the excerpts, and copy the 64-character digest from that preview. Put the work
 you want Codex to do in `task.md`. From the same worktree, replace the
@@ -131,8 +131,10 @@ factory budget run --harness codex --role reviewer --session checkout --task rel
 factory budget report --session checkout --json
 ```
 
-A changed selection or incompatible role stops the launch before it
-uses an attempt. A successful reservation follows the usual budget limits and
+A request with a `role` requires that exact budget role. A file-only request
+can omit `role` and be used by any budget role. A restricted skill always
+requires an eligible role in the request. A changed selection or incompatible
+role stops the launch before it uses an attempt. A successful reservation follows the usual budget limits and
 may consume paid usage. Codex receives its role instructions, your task, fixed
 guidance on interpreting the material, and the approved payload.
 

@@ -133,7 +133,11 @@ func (runner *Runner) Run(ctx context.Context, request Request, config Config, i
 	}()
 	if approvedRoot != nil {
 		current, err := os.Stat(runner.ledger.root)
-		if err != nil || !os.SameFile(approvedRoot, current) || guard.Check(ctx) != nil {
+		if err != nil {
+			result.ExitCode = 1
+			return result, errors.New("cannot inspect the approved context worktree")
+		}
+		if !os.SameFile(approvedRoot, current) || guard.Check(ctx) != nil {
 			return result, errors.New("approved context worktree changed; preview the request again")
 		}
 	}

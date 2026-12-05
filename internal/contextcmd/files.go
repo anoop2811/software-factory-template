@@ -23,14 +23,21 @@ type sourceFile struct {
 	data []byte
 }
 
-func normalizePath(raw string) (string, error) {
+func validateRelativePath(raw string) error {
 	if raw == "" || filepath.IsAbs(raw) || !utf8.ValidString(raw) || strings.IndexByte(raw, 0) >= 0 {
-		return "", invalid("invalid worktree-relative file %s", safeName(raw))
+		return invalid("invalid worktree-relative path %s", safeName(raw))
 	}
 	for part := range strings.SplitSeq(raw, "/") {
 		if part == ".." || strings.EqualFold(part, ".git") || strings.EqualFold(part, ".factory") {
-			return "", invalid("traversal or private path %s", safeName(raw))
+			return invalid("traversal or private path %s", safeName(raw))
 		}
+	}
+	return nil
+}
+
+func normalizePath(raw string) (string, error) {
+	if err := validateRelativePath(raw); err != nil {
+		return "", err
 	}
 	if filepath.Clean(raw) == "." || strings.HasSuffix(raw, "/") || strings.HasSuffix(raw, "/.") {
 		return "", invalid("expected a file path: %s", safeName(raw))

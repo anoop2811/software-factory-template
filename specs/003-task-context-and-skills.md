@@ -1,8 +1,8 @@
 # Task context and on-demand skills
 
-**Spec 003 · Approved for incremental implementation · Updated 2026-11-26**
+**Spec 003 · Approved for incremental implementation · Updated 2026-12-04**
 
-Direction from Anoop Gopalakrishnan. Draft by Codex. Decision 183. Implementation progress 0%.
+Direction from Anoop Gopalakrishnan. Draft by Codex. Decision 183. Offline preview earns 20% when Decision 187 merges with passing checks (§12).
 
 ## 1. Overview
 

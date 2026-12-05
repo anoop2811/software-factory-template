@@ -9274,3 +9274,23 @@ even when the selected text covers a single line. Catalogs with entries, named
 selections and search require later slices. Track proposed MCP sync, agentgateway
 and kagent work in the [capability roadmap](FEATURE_ROADMAP.md#mcp-and-tool-follow-ups)
 after the current spec.
+
+## Decision 187 (2026-12-04 UTC): preview explicitly selected catalog skills
+
+Complete the first [Spec 003 acceptance milestone](../specs/003-task-context-and-skills.md#12-success-metrics)
+through the existing saved-request command. Resolve each `skill` by its case-sensitive
+qualified ID. Check the declared audience against the request role before opening
+selected bodies. Read only explicitly selected files and procedures, preserving front
+matter, literal commands and original line endings. Manual handoff uses the printed
+citations and distinguishes source evidence from procedures subject to the user's task.
+
+Read up to 128 explicitly named local catalogs with at most 1,024 entries across them.
+Use the same Git eligibility and file-identity checks as for selected sources. Allow
+1 MiB per catalog and 4 MiB in total for catalog files, separately from source bytes.
+Validate declaration shape and uniqueness across the loaded catalogs. The consent
+digest binds each selected declaration once, with its qualified ID, sorted by ID.
+Keep separate payload items for source evidence and procedure text, and merge
+citations for skill aliases selecting the same path and range.
+
+The next milestone binds delivery to a Codex budget run. Skill discovery, catalog
+generation, named source selection and search belong to the later catalog milestone.

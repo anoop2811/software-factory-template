@@ -16,12 +16,11 @@ func previewFiles(ctx context.Context, files []string, maxBytes int) (preview, e
 	for _, file := range files {
 		req.Select = append(req.Select, selection{File: file})
 	}
-	paths, err := normalizeSelections(&req, "--max-bytes")
-	if err != nil {
+	if err := normalizeSelections(&req, "--max-bytes"); err != nil {
 		return preview{}, err
 	}
 	return withWorktree(ctx, func(tree *worktree) (preview, error) {
-		return previewSelections(ctx, tree, req, paths)
+		return previewSelections(ctx, tree, req)
 	})
 }
 
@@ -39,11 +38,10 @@ func previewSavedRequest(ctx context.Context, file string) (preview, error) {
 		if err != nil {
 			return preview{}, err
 		}
-		paths, err := normalizeSelections(&req, "request max_bytes")
-		if err != nil {
+		if err := normalizeSelections(&req, "request max_bytes"); err != nil {
 			return preview{}, err
 		}
-		return previewSelections(ctx, tree, req, paths)
+		return previewSelections(ctx, tree, req)
 	})
 }
 
@@ -59,27 +57,64 @@ func decodeRequest(data []byte) (request, error) {
 	}
 	doc.MaxBytes = defaultPayloadBytes
 	if err := json.Unmarshal(data, &doc, json.RejectUnknownMembers(true)); err != nil {
-		return request{}, invalid("invalid v1 file request: check JSON syntax, fields and types")
+		return request{}, invalid("invalid v1 context request: check JSON syntax, fields and types")
 	}
 	if doc.Version != 1 {
 		return request{}, invalid("expected request version 1")
 	}
-	if doc.Catalogs != nil {
-		var empty [0]string
-		if doc.Catalogs.Kind() != '[' || json.Unmarshal(doc.Catalogs, &empty) != nil {
-			return request{}, invalid("a file-only request requires catalogs to be empty or omitted")
-		}
+	catalogs, err := decodeCatalogPaths(doc.Catalogs)
+	if err != nil {
+		return request{}, err
 	}
-	req := request{Version: 1, Catalogs: []string{}, MaxBytes: doc.MaxBytes}
-	if doc.Role != nil && (json.Unmarshal(doc.Role, &req.Role) != nil || !budget.ValidRole(req.Role)) {
-		return request{}, invalid("expected a recognized factory role")
-	}
+	req := request{Version: 1, Catalogs: catalogs, MaxBytes: doc.MaxBytes}
 	selections, err := decodeSelections(doc.Select)
 	if err != nil {
 		return request{}, err
 	}
 	req.Select = selections
+	if doc.Role != nil && (json.Unmarshal(doc.Role, &req.Role) != nil || !budget.ValidRole(req.Role)) {
+		for _, sel := range req.Select {
+			if validQualifiedID(sel.Skill) {
+				return request{}, invalid("expected a recognized factory role for skill %s", safeName(sel.Skill))
+			}
+		}
+		return request{}, invalid("expected a recognized factory role")
+	}
 	return req, nil
+}
+
+// Normalize catalog paths in declaration order. Spec 003 binds this ordered
+// list to the request even when only a subset of its entries is selected.
+// specs/003-task-context-and-skills.md:306.
+func decodeCatalogPaths(data jsontext.Value) ([]string, error) {
+	paths := []string{}
+	if data == nil {
+		return paths, nil
+	}
+	dec := jsontext.NewDecoder(bytes.NewReader(data))
+	if t, err := dec.ReadToken(); err != nil || t.Kind() != '[' {
+		return nil, invalid("expected catalogs to be an array of worktree-relative paths")
+	}
+	seen := map[string]bool{}
+	for dec.PeekKind() != ']' {
+		if len(paths) >= selectionLimit {
+			return nil, invalid("select at most %d catalogs", selectionLimit)
+		}
+		t, err := dec.ReadToken()
+		if err != nil || t.Kind() != '"' {
+			return nil, invalid("expected a catalog path at position %d", len(paths)+1)
+		}
+		path, err := normalizePath(t.String())
+		if err != nil {
+			return nil, err
+		}
+		if seen[path] {
+			return nil, invalid("duplicate catalog path %s", safeName(path))
+		}
+		seen[path] = true
+		paths = append(paths, path)
+	}
+	return paths, nil
 }
 
 // Decode one selection at a time so a request cannot allocate a slice larger
@@ -88,32 +123,53 @@ func decodeSelections(data jsontext.Value) ([]selection, error) {
 	dec := jsontext.NewDecoder(bytes.NewReader(data))
 	start, err := dec.ReadToken()
 	if err != nil || start.Kind() != '[' {
-		return nil, invalid("expected a select array of file selections")
+		return nil, invalid("expected a select array of file or skill selections")
 	}
 	var selections []selection
 	for dec.PeekKind() != ']' {
 		if len(selections) >= selectionLimit {
-			return nil, invalid("select at most %d file entries", selectionLimit)
+			return nil, invalid("select at most %d entries", selectionLimit)
 		}
-		var entry struct {
-			File  string         `json:"file"`
-			Lines jsontext.Value `json:"lines"`
-		}
-		if err := json.UnmarshalDecode(dec, &entry, json.RejectUnknownMembers(true)); err != nil || entry.File == "" {
-			return nil, invalid("selection %d requires a file and optional lines", len(selections)+1)
-		}
-		sel := selection{File: entry.File}
-		if entry.Lines != nil {
-			var lines [2]int
-			if json.Unmarshal(entry.Lines, &lines) != nil || lines[0] < 1 || lines[1] < lines[0] {
-				return nil, invalid("selection %d needs two ordered positive line numbers", len(selections)+1)
-			}
-			sel.Lines = &lines
+		sel, err := decodeSelection(dec, len(selections)+1)
+		if err != nil {
+			return nil, err
 		}
 		selections = append(selections, sel)
 	}
 	if len(selections) == 0 {
-		return nil, invalid("select at least one file")
+		return nil, invalid("select at least one file or skill")
 	}
 	return selections, nil
+}
+
+func decodeSelection(dec *jsontext.Decoder, index int) (selection, error) {
+	var entry struct {
+		File  jsontext.Value `json:"file"`
+		Skill jsontext.Value `json:"skill"`
+		Lines jsontext.Value `json:"lines"`
+	}
+	if err := json.UnmarshalDecode(dec, &entry, json.RejectUnknownMembers(true)); err != nil {
+		return selection{}, invalid("invalid file or skill selection %d: check fields and types", index)
+	}
+	var sel selection
+	if entry.Skill != nil {
+		if entry.File != nil || entry.Lines != nil {
+			return selection{}, invalid("selection %d combines skill with file or lines", index)
+		}
+		if json.Unmarshal(entry.Skill, &sel.Skill) != nil || sel.Skill == "" {
+			return selection{}, invalid("selection %d requires a qualified skill ID", index)
+		}
+		return sel, nil
+	}
+	if json.Unmarshal(entry.File, &sel.File) != nil || sel.File == "" {
+		return selection{}, invalid("selection %d requires a file path", index)
+	}
+	if entry.Lines != nil {
+		var lines [2]int
+		if json.Unmarshal(entry.Lines, &lines) != nil || lines[0] < 1 || lines[1] < lines[0] {
+			return selection{}, invalid("selection %d needs two ordered positive line numbers", index)
+		}
+		sel.Lines = &lines
+	}
+	return sel, nil
 }

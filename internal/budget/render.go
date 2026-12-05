@@ -66,6 +66,7 @@ func RenderReport(ctx context.Context, writer io.Writer, report ReportData, json
 			return err
 		}
 		fmt.Fprintf(&text, "%v %v/%v %v %v estimated USD %s\n", record.data["id"], record.data["session"], record.data["task"], record.data["harness"], record.data["outcome"], display)
+		renderContext(&text, record)
 	}
 	return writeEvent(ctx, writer, []byte(text.String()))
 }
@@ -86,6 +87,7 @@ func RenderRecord(ctx context.Context, writer io.Writer, record Record, jsonOutp
 	}
 	var text strings.Builder
 	fmt.Fprintf(&text, "Run %v: %v; elapsed %.3fs; estimated USD %s\n", record.data["id"], record.data["outcome"], elapsed, cost)
+	renderContext(&text, record)
 	warnings, ok := record.data["warnings"].([]any)
 	if !ok {
 		return errors.New("invalid budget record presentation")
@@ -94,6 +96,12 @@ func RenderRecord(ctx context.Context, writer io.Writer, record Record, jsonOutp
 		fmt.Fprintf(&text, "WARNING: %v\n", warning)
 	}
 	return writeEvent(ctx, writer, []byte(text.String()))
+}
+
+func renderContext(text *strings.Builder, record Record) {
+	if digest, ok := record.data["context_digest"]; ok {
+		fmt.Fprintf(text, "  Context for %v: %v, %v payload bytes, SHA-256 %v\n", record.data["role"], record.data["context_delivery"], record.data["context_payload_bytes"], digest)
+	}
 }
 
 func costText(value any) (string, error) {

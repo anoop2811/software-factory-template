@@ -9294,3 +9294,22 @@ citations for skill aliases selecting the same path and range.
 
 The next milestone binds delivery to a Codex budget run. Skill discovery, catalog
 generation, named source selection and search belong to the later catalog milestone.
+
+## Decision 188 (2026-12-05 UTC): bind a budgeted Codex run to an approved context preview
+
+Accept `--context-request` and `--expect-context` together on `budget run`.
+The [40% milestone](../specs/003-task-context-and-skills.md#12-success-metrics)
+covers Codex. Use the ordinary preview reader in the same physical worktree as
+the budget run. After read-only budget admission, match the requested role and
+preview digest before native preflight or reservation. Retain the canonical
+payload in memory, append it once after the task and fixed evidence guidance,
+and pass the complete task through the existing native role framing and byte limit.
+Recheck the checkout identity across native preflight, admission and PID
+publication before releasing stdin.
+
+On reservation, add only `context_digest`, `context_payload_bytes` and
+`context_delivery` to that run's ledger row. Start at `unconfirmed`. Finalization
+may record `written` only on observing a successful write of the complete native
+input to the child's pipe. An exited child, including one returning success,
+does not establish a complete write. An interrupted parent leaves conservative
+evidence. Existing runs without context retain their input and record format.

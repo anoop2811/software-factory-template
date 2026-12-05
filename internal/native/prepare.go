@@ -16,6 +16,9 @@ import (
 
 const fileLimit = 1 << 20
 const outputLimit = 16 << 20
+
+var ErrPromptTooLarge = errors.New("native prompt exceeds its limit")
+
 const codexMatcher = "^(apply_patch|Edit|Write)$"
 const codexCommand = `FACTORY_AGENT_ROLE=implementer "$(git rev-parse --show-toplevel)/scripts/hooks/test-edit-denial.sh"`
 
@@ -25,6 +28,9 @@ func Prepare(request Request, environment map[string]string) (Plan, error) {
 	plan := Plan{Harness: request.Harness, Role: request.Role, Root: request.Root, Stdin: request.Prompt}
 	if !validRole(request.Role) || !validHarness(request.Harness) || request.Root == "" {
 		return Plan{}, errors.New("invalid native request")
+	}
+	if len(request.Prompt) > outputLimit {
+		return Plan{}, ErrPromptTooLarge
 	}
 	for _, value := range []string{request.Root, request.Model, request.Prompt} {
 		if !scalar(value) || len(value) > outputLimit {
@@ -70,7 +76,7 @@ func Prepare(request Request, environment map[string]string) (Plan, error) {
 		plan.Argv = append(plan.Argv, "-")
 	}
 	if len(plan.Stdin) > outputLimit {
-		return Plan{}, errors.New("native prompt exceeds its limit")
+		return Plan{}, ErrPromptTooLarge
 	}
 	return plan, nil
 }

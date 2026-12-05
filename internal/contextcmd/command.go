@@ -12,13 +12,14 @@ import (
 	"unicode/utf8"
 
 	"github.com/anoop2811/software-factory-template/internal/output"
+	"github.com/anoop2811/software-factory-template/internal/taskcontext"
 	"github.com/spf13/cobra"
 )
 
 // Decision 185. specs/003-task-context-and-skills.md:465.
 const (
 	defaultPayloadBytes = 32 << 10
-	maxPayloadBytes     = 1 << 20
+	maxPayloadBytes     = taskcontext.MaxPayloadBytes
 	fileLimit           = 1 << 20
 	totalLimit          = 4 << 20
 	selectionLimit      = 128

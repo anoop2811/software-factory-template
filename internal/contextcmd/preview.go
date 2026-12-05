@@ -7,6 +7,7 @@ import (
 	"encoding/json/jsontext"
 	"fmt"
 	"maps"
+	"os"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -59,6 +60,9 @@ type preview struct {
 	PayloadBytes int        `json:"payload_bytes"`
 	Included     []included `json:"included"`
 	Omitted      []any      `json:"omitted"`
+
+	canonicalPayload jsontext.Value
+	worktreeIdentity os.FileInfo
 }
 
 func canonical(value any) (jsontext.Value, error) {
@@ -214,6 +218,7 @@ func previewSelections(ctx context.Context, tree *worktree, req request) (previe
 		return preview{}, err
 	}
 	p.Digest = fmt.Sprintf("%x", sha256.Sum256(envelope))
+	p.canonicalPayload = body
 	return p, nil
 }
 

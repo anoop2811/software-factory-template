@@ -5,8 +5,11 @@ import (
 	"context"
 	"encoding/json/jsontext"
 	json "encoding/json/v2"
+	"errors"
+	"os"
 
 	"github.com/anoop2811/software-factory-template/internal/budget"
+	"github.com/anoop2811/software-factory-template/internal/taskcontext"
 )
 
 // Decision 186. Both input forms use the normalized request from
@@ -25,11 +28,49 @@ func previewFiles(ctx context.Context, files []string, maxBytes int) (preview, e
 }
 
 func previewSavedRequest(ctx context.Context, file string) (preview, error) {
+	return resolveSavedRequest(ctx, file, "", "")
+}
+
+// Bind rereads a saved request once and gives the runner the very bytes hashed
+// by preview. No selected path is reopened after consent. specs/003-task-context-and-skills.md:106.
+func Bind(ctx context.Context, root, file, expected, role string) (taskcontext.Approval, error) {
+	p, err := resolveSavedRequest(ctx, file, root, role)
+	if err != nil {
+		var bad invalidRequest
+		if errors.As(err, &bad) {
+			// Catalogs and paths may contain private metadata. The explicit preview
+			// owns detailed diagnostics; a managed run needs only an actionable reason.
+			return taskcontext.Approval{}, errors.New("context request refused for this checkout or role; preview the request again")
+		}
+		return taskcontext.Approval{}, taskcontext.ErrRead
+	}
+	if p.Digest != expected {
+		return taskcontext.Approval{}, errors.New("context digest changed; preview the request again")
+	}
+	return taskcontext.Approval{Digest: p.Digest, Payload: string(p.canonicalPayload), Worktree: p.worktreeIdentity}, nil
+}
+
+func resolveSavedRequest(ctx context.Context, file, root, role string) (preview, error) {
 	path, err := normalizePath(file)
 	if err != nil {
 		return preview{}, err
 	}
 	return withWorktree(ctx, func(tree *worktree) (preview, error) {
+		var identity os.FileInfo
+		if root != "" {
+			expected, err := os.Stat(root)
+			if err != nil {
+				return preview{}, err
+			}
+			actual, err := tree.root.Stat()
+			if err != nil {
+				return preview{}, err
+			}
+			if !os.SameFile(expected, actual) {
+				return preview{}, invalid("context and budget worktrees differ")
+			}
+			identity = actual
+		}
 		sources, err := tree.readSources(ctx, []string{path})
 		if err != nil {
 			return preview{}, err
@@ -38,10 +79,18 @@ func previewSavedRequest(ctx context.Context, file string) (preview, error) {
 		if err != nil {
 			return preview{}, err
 		}
+		if role != "" && req.Role != "" && req.Role != role {
+			return preview{}, invalid("request role differs from the budget role")
+		}
 		if err := normalizeSelections(&req, "request max_bytes"); err != nil {
 			return preview{}, err
 		}
-		return previewSelections(ctx, tree, req)
+		p, err := previewSelections(ctx, tree, req)
+		if err != nil {
+			return preview{}, err
+		}
+		p.worktreeIdentity = identity
+		return p, nil
 	})
 }
 

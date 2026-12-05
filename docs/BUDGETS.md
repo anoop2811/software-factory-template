@@ -57,6 +57,9 @@ Commands (flags use separate values or `--flag=value`):
   `--prompt-file PATH`. Exactly one invocation; no automatic retry, repair,
   model escalation, or task verification. Run again explicitly for another
   attempt. Print the plan before starting and record the result afterwards.
+  The source CLI after v0.2.1 also accepts a paired `--context-request PATH` and
+  `--expect-context DIGEST` on Codex runs. The budget report ties the delivery
+  outcome to its run ID. See [the CLI walkthrough](CLI.md#deliver-an-approved-preview-to-codex).
 - `factory budget report [--session ID] [--json]`: list metadata and totals;
   absent history reports no runs without creating files. Unknown cost is never
   converted to zero or included in a supposedly complete total.

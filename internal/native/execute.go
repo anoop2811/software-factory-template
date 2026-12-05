@@ -264,6 +264,7 @@ func supervise(parent context.Context, plan Plan, allowance time.Duration, onSpa
 		close(errorDone)
 	}
 	inputDone := make(chan struct{})
+	var inputWritten bool
 	var waitErr error
 	reaped := false
 	callbackErr := errors.Join(returned, onSpawn(ctx, result.ProcessPID))
@@ -283,7 +284,8 @@ func supervise(parent context.Context, plan Plan, allowance time.Duration, onSpa
 		if options.inherited == nil {
 			go func() {
 				defer close(inputDone)
-				_, _ = io.Copy(pipes.inputW, strings.NewReader(plan.Stdin))
+				n, err := io.Copy(pipes.inputW, strings.NewReader(plan.Stdin))
+				inputWritten = err == nil && n == int64(len(plan.Stdin))
 				_ = pipes.inputW.Close()
 			}()
 		} else {
@@ -368,6 +370,13 @@ func supervise(parent context.Context, plan Plan, allowance time.Duration, onSpa
 		}
 	}
 	result.Stdout = captured.snapshot()
+	// Closing inputDone publishes the writer's observation. A pending writer
+	// or an inherited stream supplies no proof. specs/003-task-context-and-skills.md:398.
+	select {
+	case <-inputDone:
+		result.InputWritten = inputWritten
+	default:
+	}
 	finalCapture := captured.status()
 	if finalCapture.err != nil {
 		returned = errors.New("invalid native capability response")

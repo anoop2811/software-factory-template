@@ -12,7 +12,9 @@ import (
 	"time"
 
 	"github.com/anoop2811/software-factory-template/internal/budget"
+	"github.com/anoop2811/software-factory-template/internal/contextcmd"
 	"github.com/anoop2811/software-factory-template/internal/output"
+	"github.com/anoop2811/software-factory-template/internal/taskcontext"
 	"github.com/spf13/cobra"
 )
 
@@ -33,6 +35,7 @@ func Run(ctx context.Context, args []string, environment map[string]string, stdo
 	}
 	var request budget.Request
 	var prompt, maxCost string
+	var contextPaths, contextDigests []string
 	var jsonOutput bool
 	command := &cobra.Command{Use: operation, SilenceErrors: true, SilenceUsage: true, DisableSuggestions: true, Args: cobra.NoArgs}
 	command.CompletionOptions.DisableDefaultCmd = true
@@ -55,6 +58,8 @@ func Run(ctx context.Context, args []string, environment map[string]string, stdo
 		flags.StringVar(&maxCost, "max-cost-usd", "", "Requested strict USD ceiling")
 	}
 	if operation == "run" {
+		flags.StringArrayVar(&contextPaths, "context-request", nil, "Worktree-relative context request to deliver to Codex")
+		flags.StringArrayVar(&contextDigests, "expect-context", nil, "Approved SHA-256 from context preview")
 		if err := stringOption(command, &prompt, "prompt-file", "", "Prompt file path", true); err != nil {
 			return fail("cannot configure budget command", 2)
 		}
@@ -112,10 +117,19 @@ func Run(ctx context.Context, args []string, environment map[string]string, stdo
 			}
 			return nil
 		}
-		result, runErr := budget.NewRunner(root).Run(cmd.Context(), request, configuration, budget.RunInput{
+		input := budget.RunInput{
 			PromptFile: prompt, Environment: environment, WantResponse: !jsonOutput,
 			OnPlan: func(plan budget.Plan) error { return budget.RenderPlan(cmd.Context(), stdout, plan, jsonOutput) },
-		})
+		}
+		if len(contextPaths) != 0 || len(contextDigests) != 0 {
+			if len(contextPaths) != 1 || contextPaths[0] == "" || len(contextDigests) != 1 || !taskcontext.ValidDigest(contextDigests[0]) {
+				return errors.New("supply one --context-request and one --expect-context with the lowercase preview digest")
+			}
+			input.BindContext = func(ctx context.Context) (taskcontext.Approval, error) {
+				return contextcmd.Bind(ctx, root, contextPaths[0], contextDigests[0], request.Role)
+			}
+		}
+		result, runErr := budget.NewRunner(root).Run(cmd.Context(), request, configuration, input)
 		status = result.ExitCode
 		// Final durable metadata survives parent cancellation, with bounded work.
 		// docs/adr/0071-go-budget-command-candidate.md:127.

@@ -10,14 +10,12 @@ import (
 	"strings"
 
 	"github.com/anoop2811/software-factory-template/internal/budget"
+	"github.com/anoop2811/software-factory-template/internal/taskcontext"
 )
 
 const catalogEntryLimit = 1024
 
-var (
-	catalogID   = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._-]*$`)
-	catalogHash = regexp.MustCompile(`^[0-9a-f]{64}$`)
-)
+var catalogID = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._-]*$`)
 
 type catalogOrigin struct {
 	Ref      string `json:"ref"`
@@ -160,7 +158,7 @@ func (e catalogEntry) validate(summary jsontext.Value) error {
 	if e.Origin != nil && (e.Origin.Ref == "" || e.Origin.Revision == "") {
 		return errors.New("origin requires ref and revision")
 	}
-	if e.RangeSHA256 != nil && (e.Kind != "source" || e.Lines == nil || !catalogHash.MatchString(*e.RangeSHA256)) {
+	if e.RangeSHA256 != nil && (e.Kind != "source" || e.Lines == nil || !taskcontext.ValidDigest(*e.RangeSHA256)) {
 		return errors.New("invalid source range pin")
 	}
 	if e.Roles != nil {
@@ -199,7 +197,7 @@ func validSummaryDeclaration(raw jsontext.Value) bool {
 		return false
 	}
 	binding := summary.For
-	if !validQualifiedID(binding.ID) || !catalogHash.MatchString(binding.SHA) || binding.Origin == nil || binding.Lines == nil {
+	if !validQualifiedID(binding.ID) || !taskcontext.ValidDigest(binding.SHA) || binding.Origin == nil || binding.Lines == nil {
 		return false
 	}
 	if _, err := normalizePath(summary.Path); err != nil {

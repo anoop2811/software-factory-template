@@ -19,6 +19,8 @@ type Config struct {
 type Request struct {
 	Session, Task, Harness, Role, Model string
 	MaxCostUSD                          *string
+	contextDigest                       string
+	contextBytes                        int
 }
 type History struct{ data map[string]any }
 type Record struct{ data map[string]any }
@@ -61,6 +63,7 @@ type Completion struct {
 	Tokens                              map[string]*big.Int
 	EstimatedUSD                        *json.Number
 	Complete, Failed                    bool
+	InputWritten                        bool
 	Source                              string
 }
 type PublicationError struct {

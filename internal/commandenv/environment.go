@@ -4,6 +4,7 @@ package commandenv
 import (
 	"context"
 	"errors"
+	"os"
 	"strings"
 
 	"github.com/anoop2811/software-factory-template/internal/config"
@@ -11,6 +12,17 @@ import (
 )
 
 type setting struct{ key, fallback string }
+
+// CaptureEnvironment returns a detached snapshot of the process environment.
+func CaptureEnvironment() map[string]string {
+	environment := make(map[string]string)
+	for _, entry := range os.Environ() {
+		if key, value, found := strings.Cut(entry, "="); found {
+			environment[key] = value
+		}
+	}
+	return environment
+}
 
 func environmentError() error { return errors.New("cannot prepare command environment") }
 

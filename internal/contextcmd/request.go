@@ -144,7 +144,6 @@ func decodeCatalogPaths(data jsontext.Value) ([]string, error) {
 	if t, err := dec.ReadToken(); err != nil || t.Kind() != '[' {
 		return nil, invalid("expected catalogs to be an array of worktree-relative paths")
 	}
-	seen := map[string]bool{}
 	for dec.PeekKind() != ']' {
 		if len(paths) >= selectionLimit {
 			return nil, invalid("select at most %d catalogs", selectionLimit)
@@ -153,7 +152,15 @@ func decodeCatalogPaths(data jsontext.Value) ([]string, error) {
 		if err != nil || t.Kind() != '"' {
 			return nil, invalid("expected a catalog path at position %d", len(paths)+1)
 		}
-		path, err := normalizePath(t.String())
+		paths = append(paths, t.String())
+	}
+	return normalizeCatalogPaths(paths)
+}
+
+func normalizeCatalogPaths(paths []string) ([]string, error) {
+	seen := make(map[string]bool, len(paths))
+	for i, raw := range paths {
+		path, err := normalizePath(raw)
 		if err != nil {
 			return nil, err
 		}
@@ -161,7 +168,7 @@ func decodeCatalogPaths(data jsontext.Value) ([]string, error) {
 			return nil, invalid("duplicate catalog path %s", safeName(path))
 		}
 		seen[path] = true
-		paths = append(paths, path)
+		paths[i] = path
 	}
 	return paths, nil
 }

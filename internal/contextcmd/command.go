@@ -49,7 +49,7 @@ func Run(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 		Args:              cobra.ArbitraryArgs,
 		CompletionOptions: cobra.CompletionOptions{DisableDefaultCmd: true},
 		RunE: func(*cobra.Command, []string) error {
-			return invalid("expected context preview --file PATH or --request PATH")
+			return invalid("expected context preview, skills or validate")
 		},
 	}
 	root.SetOut(stdout)
@@ -97,9 +97,10 @@ func Run(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 	cmd.Flags().IntVar(&maxBytes, "max-bytes", defaultPayloadBytes, "Maximum canonical payload bytes")
 	cmd.Flags().BoolVar(&asJSON, "json", false, "Emit the v1 preview object")
 	root.SetFlagErrorFunc(func(*cobra.Command, error) error {
-		return invalid("invalid option or value; see context preview --help")
+		return invalid("invalid option or value; see context --help")
 	})
-	root.AddCommand(cmd)
+	root.AddCommand(cmd, catalogCommand("skills", "List skill metadata", listSkills),
+		catalogCommand("validate", "Check catalog declarations and source bindings", validateCatalogs))
 	err := root.ExecuteContext(ctx)
 	if err == nil {
 		return 0

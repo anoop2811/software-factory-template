@@ -235,7 +235,7 @@ func (p pinnedSource) check(ctx context.Context, tree *worktree) error {
 	return nil
 }
 
-func withWorktree(ctx context.Context, run func(*worktree) (preview, error)) (preview, error) {
+func withWorktree[T any](ctx context.Context, run func(*worktree) (T, error)) (T, error) {
 	env := commandenv.CaptureEnvironment()
 	for key := range env {
 		if strings.HasPrefix(key, "GIT_") && key != "GIT_CONFIG_GLOBAL" && key != "GIT_CONFIG_SYSTEM" && key != "GIT_CONFIG_NOSYSTEM" {
@@ -246,13 +246,18 @@ func withWorktree(ctx context.Context, run func(*worktree) (preview, error)) (pr
 	env["LC_ALL"] = "C"
 	tree, err := openWorktree(ctx, env)
 	if err != nil {
-		return preview{}, err
+		var zero T
+		return zero, err
 	}
 	defer func() { _ = tree.root.Close() }()
 	return run(tree)
 }
 
 func (tree *worktree) readSources(ctx context.Context, paths []string) ([]sourceFile, error) {
+	return tree.readSourceBatch(ctx, paths, totalLimit)
+}
+
+func (tree *worktree) readSourceBatch(ctx context.Context, paths []string, remaining int64) ([]sourceFile, error) {
 	var pinned []pinnedSource
 	defer func() {
 		for _, p := range pinned {
@@ -278,7 +283,7 @@ func (tree *worktree) readSources(ctx context.Context, paths []string) ([]source
 		}
 		pinned = append(pinned, pinnedSource{name, f, stat})
 		total += stat.Size
-		if total > totalLimit {
+		if total > remaining {
 			return nil, invalid("total read limit (%d) exceeded by %s", totalLimit, safeName(name))
 		}
 		args = append(args, name)

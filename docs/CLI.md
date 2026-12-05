@@ -86,6 +86,26 @@ valid there. Preview records the declared scope in the digest.
 }
 ```
 
+Inspect a catalog from the same development build:
+
+```sh
+factory context skills --catalog team/checkout.json
+factory context validate --catalog team/checkout.json
+```
+
+Use `--catalog` again to inspect another team's catalog in the same command.
+`skills` lists qualified IDs, descriptions, scopes, body paths and allowed roles.
+It reads only the declarations, so you can discover a procedure before opening
+its instructions. The default scope is the worktree root and the default audience
+is all roles. The printable listing has a 4 MiB limit.
+
+Use `validate` after editing a catalog or updating a source export. It checks
+declarations and namespace uniqueness, reads each distinct source file once,
+checks line ranges, and compares each `range_sha256` with the exact excerpt
+bytes, including line endings. A stale pin names the affected ID and exits 2.
+Source files share a 4 MiB allowance across all catalogs. To check the contents
+or range of a skill, select it in a preview with an eligible role.
+
 Save a request such as `tasks/review.json`:
 
 ```json
@@ -113,7 +133,7 @@ identifies the selection you inspected; it does not confirm delivery.
 A request can name up to 128 local catalogs containing 1,024 entries in total.
 Each catalog has a 1 MiB limit and together they can use up to 4 MiB. The
 existing source and payload limits also apply. This preview supports explicit
-files and named skills. Skill listing, named-source retrieval and search are
+files and named skills. Named-source retrieval and search are
 scheduled for the catalog milestone.
 
 ### Deliver an approved preview to Codex

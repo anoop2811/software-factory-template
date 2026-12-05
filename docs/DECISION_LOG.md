@@ -9313,3 +9313,24 @@ may record `written` only on observing a successful write of the complete native
 input to the child's pipe. An exited child, including one returning success,
 does not establish a complete write. An interrupted parent leaves conservative
 evidence. Existing runs without context retain their input and record format.
+
+## Decision 189 (2026-12-05 UTC): inspect local catalogs before selecting context
+
+Add two offline commands from [Spec 003 §8](../specs/003-task-context-and-skills.md#8-api-contract).
+Both take one or more explicit, repeatable `--catalog` paths. Use the preview
+decoder and its shared limits, duplicate checks and worktree rules. Publish
+output only once all inputs for that operation have passed.
+
+`context skills` prints qualified IDs in bytewise order, with description,
+scope (default `.`), declared body path and allowed roles (default all). Read
+only catalog metadata. Bound the complete printable listing at 4 MiB, including
+escaped characters and repeated namespace prefixes. An empty listing succeeds.
+
+`context validate` checks every declaration and reads each distinct source
+file under the existing per-file and 4 MiB total source limits. Check inclusive
+ranges and compare any pin to the SHA-256 of the exact excerpt, preserving line
+endings. Keep the number of simultaneously open files bounded for large catalogs.
+Skill instructions load only on explicit selection. Summary bindings are checked
+when summary selection is implemented. Report a stale pin by qualified ID.
+Neither command reserves a budget or contacts a harness. Catalog inspection is
+one part of the 60% milestone. Merged implementation stands at 40%.

@@ -192,15 +192,18 @@ Omit the request scope to search the entire worktree. Omit `select` for a
 search-only request.
 
 The factory matches whole words in qualified source IDs, descriptions and
-tags using Unicode simple case folding. More distinct matching words rank
-higher. Ties use ascending qualified ID. Search reads tracked working-copy
+tags using Unicode simple case folding. A word in the namespace can match
+every source in that catalog. More distinct matching words rank higher. Ties
+use ascending qualified ID. Search reads tracked working-copy
 sources, so edits are visible before commit. Required selections can also
 include eligible untracked files. Skill procedures require explicit selection.
 
 Inspect `included` for the source citations, their selection reasons and the
 rank of each search admission. Required items come first. If two sources cite
 the same excerpt, their citations share one payload item. An explicitly selected
-ID keeps its explicit reason. The `omitted` array identifies each skipped
+ID keeps its explicit reason. Ranks are positions among all matches before
+packing. An explicit match occupies a position and appears only in its
+explicit record, so subsequent search ranks can have gaps. The `omitted` array identifies each skipped
 match by ID and rank. The reasons are `byte_limit` (the whole excerpt or added
 citation would exceed the payload cap), `read_limit` (the remaining source-read
 allowance is too small), `stale_range` (the pinned excerpt changed) and
@@ -211,9 +214,10 @@ Narrow queries that match more than 64 sources or whose qualified result IDs
 exceed 4 MiB combined. Required and optional source reads share a separate
 4 MiB allowance across distinct paths. Search makes zero model calls. With no
 matches, JSON preview returns `search_status: "no_matches"`. If every match is
-omitted, it returns `"no_admitted_matches"` with the omission records. A managed
-run requires at least one payload item. Changing the query requires a new
-preview digest, even when the admitted excerpts happen to stay the same.
+omitted, it returns `"no_admitted_matches"` with the omission records. A match
+already present as required evidence counts as admitted. A managed run requires
+at least one payload item. Changing the query, its effective scope or the
+ordered selections changes the digest, even if the excerpts stay the same.
 
 ### Generate a source catalog from existing Markdown
 

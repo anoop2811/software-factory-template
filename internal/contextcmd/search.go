@@ -10,7 +10,10 @@ import (
 )
 
 // Decision 192. Ranking and request identity follow specs/003-task-context-and-skills.md:86.
-const searchCandidateLimit = 64
+const (
+	searchCandidateLimit = 64
+	searchIDByteLimit    = 4 << 20
+)
 
 type searchRequest struct {
 	Query string `json:"query"`
@@ -90,7 +93,7 @@ func (search searchRequest) rank(ctx context.Context, index catalogIndex) ([]mat
 				return nil, invalid("search matches more than %d sources; narrow the query or scope", searchCandidateLimit)
 			}
 			idBytes += len(namespace) + 1 + len(entry.ID)
-			if idBytes > totalLimit {
+			if idBytes > searchIDByteLimit {
 				// Count remaining matches without expanding their IDs. Count
 				// refusal takes precedence regardless of catalog map order.
 				continue
@@ -99,8 +102,8 @@ func (search searchRequest) rank(ctx context.Context, index catalogIndex) ([]mat
 			matches = append(matches, match{entry, score})
 		}
 	}
-	if idBytes > totalLimit {
-		return nil, invalid("search result IDs exceed %d bytes; narrow the query or scope", totalLimit)
+	if idBytes > searchIDByteLimit {
+		return nil, invalid("search result IDs exceed %d bytes; narrow the query or scope", searchIDByteLimit)
 	}
 	slices.SortFunc(matches, func(a, b match) int {
 		if a.score != b.score {

@@ -257,6 +257,28 @@ func (tree *worktree) readSources(ctx context.Context, paths []string) ([]source
 	return tree.readSourceBatch(ctx, paths, totalLimit)
 }
 
+// Callers supply distinct paths. Keep only one batch of descriptors open
+// while charging the read allowance across the complete operation.
+func (tree *worktree) visitSources(ctx context.Context, paths []string, visit func(sourceFile) error) error {
+	remaining := int64(totalLimit)
+	for batch := range slices.Chunk(paths, 32) {
+		files, err := tree.readSourceBatch(ctx, batch, remaining)
+		if err != nil {
+			return err
+		}
+		for _, file := range files {
+			remaining -= int64(len(file.data))
+			if err := ctx.Err(); err != nil {
+				return err
+			}
+			if err := visit(file); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
+}
+
 func (tree *worktree) readSourceBatch(ctx context.Context, paths []string, remaining int64) ([]sourceFile, error) {
 	var pinned []pinnedSource
 	defer func() {

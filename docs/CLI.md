@@ -168,6 +168,48 @@ in request order and include the text once. Each citation counts toward the
 payload cap. Sources currently deliver their original text. Search and summary
 selection are later milestones.
 
+### Generate a source catalog from existing Markdown
+
+Use a development build after v0.2.1 to make sections of a handbook, decision
+log or set of design notes available to context requests. From the factory
+repository root, this example indexes level-2 headings in the decision log.
+It preserves an existing catalog if generation fails.
+
+```sh
+(
+  set -e
+  tmp=$(mktemp ./decisions.json.XXXXXX)
+  trap 'rm -f "$tmp"' EXIT
+  factory context catalog markdown --namespace decisions --level 2 -- docs/DECISION_LOG.md > "$tmp"
+  factory context validate --catalog "$tmp"
+  mv "$tmp" decisions.json
+)
+```
+
+For several files, pass their paths after `--`. For example, use
+`factory context catalog markdown --namespace lessons --level 1 -- memory/lessons/*.md`
+to print one catalog covering the factory's lesson files. Each entry describes a
+section by its original heading. In a saved request, include the generated catalog
+in `catalogs` and select `{"source":"decisions:h-…"}` using the full `id` from the
+entry. The generator, validator and preview run locally without model calls.
+
+Choose an ATX heading level from 1 (`#`) to 6 (`######`). A section includes
+subheadings, ending at the next top-level heading of equal or higher rank.
+Headings inside code blocks, quotes and list items do not create entries.
+Each selected title must be nonempty and unique within its file. Moving a
+section within the file preserves its ID. Renaming the file or title changes
+the ID. Regenerate after edits to refresh line numbers and excerpt hashes.
+If two headings must keep the same title, write a catalog by hand and assign
+each section its own ID. Use LF or CRLF for heading boundaries. A bare CR
+inside a section is preserved, but a heading after a bare CR can start midway
+through a catalog line. The generator reports that boundary so you can convert
+the file's line endings.
+
+One invocation accepts up to 1,024 distinct paths, 1 MiB per file, 4 MiB of
+source text in total, and produces up to 1,024 entries in a 1 MiB catalog.
+Use separate namespaces for catalogs you want to load together. Files without
+matching headings contribute no entries.
+
 ### Deliver an approved preview to Codex
 
 With a factory binary built from this source after v0.2.1, enable `budget_enabled: true` in the project's

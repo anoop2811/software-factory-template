@@ -179,10 +179,10 @@ Example catalog at `team/payments.context.json`, produced by hand or by a team's
 across loaded catalogs. IDs are unique within it. Omitting `lines` selects the whole file and omitting
 `scope` means `.`. Optional `tags` is an array of strings. An optional `origin` requires both fields shown above and
 is never dereferenced. A source’s optional `summary` contains a local `path` and a `for` object supplied
-when the summary is produced. `for` records the qualified `id`, original `path`, resolved `lines` (inclusive range, null only for an
-empty file, as in a citation), full-file `sha256`, and the original `origin` object or null. Require equality with the
-current source identity before using a summary. Skills cannot define summaries. Unknown fields in a v1
-request or catalog are errors to catch misspelled selectors.
+when the summary is produced. Its binding includes the qualified `id`, original `path`, resolved `lines`,
+full-file `sha256` and original `origin` object or null. Lines form an inclusive range, null only for an empty
+file. Line numbers are positive integers up to 2^53−1. Check the current source identity before using a summary.
+Skills cannot define summaries. Reject unknown v1 request and catalog fields to catch misspelled selectors.
 
 A catalog source with explicit `lines` can supply `range_sha256`, the lowercase hex SHA-256 of those
 exact raw bytes, including their original line endings. An edit outside the range that preserves its

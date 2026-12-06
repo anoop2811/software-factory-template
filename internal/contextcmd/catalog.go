@@ -35,6 +35,7 @@ type catalogEntry struct {
 	Roles       []string       `json:"roles,omitzero"`
 	Origin      *catalogOrigin `json:"origin,omitempty"`
 	RangeSHA256 *string        `json:"range_sha256,omitempty"`
+	Summary     jsontext.Value `json:"summary,omitzero"`
 }
 
 func validQualifiedID(id string) bool {
@@ -117,21 +118,17 @@ func readCatalogEntries(ctx context.Context, namespace string, raw jsontext.Valu
 		if len(entries) >= remaining {
 			return invalid("at most %d entries can be loaded across catalogs", catalogEntryLimit)
 		}
-		var wire struct {
-			catalogEntry
-			Summary jsontext.Value `json:"summary"`
-		}
-		if err := json.UnmarshalDecode(d, &wire, json.RejectUnknownMembers(true), rejectCatalogNull); err != nil {
+		var entry catalogEntry
+		if err := json.UnmarshalDecode(d, &entry, json.RejectUnknownMembers(true), rejectCatalogNull); err != nil {
 			return invalid("invalid entry in catalog %s: check fields and types", safeName(namespace))
 		}
-		entry := wire.catalogEntry
 		if !catalogID.MatchString(entry.ID) {
 			return invalid("invalid local entry ID in catalog %s", safeName(namespace))
 		}
 		if _, exists := entries[entry.ID]; exists {
 			return invalid("duplicate catalog entry %s", safeName(namespace+":"+entry.ID))
 		}
-		if err := entry.validate(wire.Summary); err != nil {
+		if err := entry.validate(); err != nil {
 			return invalid("invalid catalog entry %s: %s", safeName(namespace+":"+entry.ID), err)
 		}
 		entries[entry.ID] = entry
@@ -139,7 +136,7 @@ func readCatalogEntries(ctx context.Context, namespace string, raw jsontext.Valu
 	return nil
 }
 
-func (e catalogEntry) validate(summary jsontext.Value) error {
+func (e catalogEntry) validate() error {
 	if e.Description == "" || e.Kind != "skill" && e.Kind != "source" {
 		return errors.New("expected a description and kind skill or source")
 	}
@@ -170,7 +167,7 @@ func (e catalogEntry) validate(summary jsontext.Value) error {
 			seen[role] = true
 		}
 	}
-	if summary != nil && (e.Kind != "source" || !validSummaryDeclaration(summary)) {
+	if e.Summary != nil && (e.Kind != "source" || !validSummaryDeclaration(e.Summary)) {
 		return errors.New("invalid source summary declaration")
 	}
 	return nil
@@ -204,8 +201,11 @@ func validSummaryDeclaration(raw jsontext.Value) bool {
 		return false
 	}
 	if binding.Lines.Kind() != 'n' {
-		var lines [2]int
-		if json.Unmarshal(binding.Lines, &lines, rejectCatalogNull) != nil || lines[0] < 1 || lines[1] < lines[0] {
+		// Summary ranges enter the canonical consent document before the
+		// referenced summary is selected. Preserve exact I-JSON integers.
+		const maxExactJSONInteger = 1<<53 - 1
+		var lines [2]int64
+		if json.Unmarshal(binding.Lines, &lines, rejectCatalogNull) != nil || lines[0] < 1 || lines[1] < lines[0] || lines[1] > maxExactJSONInteger {
 			return false
 		}
 	}

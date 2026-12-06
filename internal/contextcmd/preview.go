@@ -15,9 +15,10 @@ import (
 
 // specs/003-task-context-and-skills.md:304 defines the two canonical objects.
 type selection struct {
-	File  string  `json:"file,omitempty"`
-	Skill string  `json:"skill,omitempty"`
-	Lines *[2]int `json:"lines,omitempty"`
+	File   string  `json:"file,omitempty"`
+	Skill  string  `json:"skill,omitempty"`
+	Source string  `json:"source,omitempty"`
+	Lines  *[2]int `json:"lines,omitempty"`
 }
 
 type request struct {
@@ -85,10 +86,7 @@ func normalizeSelections(req *request, capLabel string) error {
 		return invalid("%s must be between 1 and %d", capLabel, maxPayloadBytes)
 	}
 	for i, sel := range req.Select {
-		if sel.Skill != "" {
-			if !validQualifiedID(sel.Skill) {
-				return invalid("selection %d needs a qualified skill ID", i+1)
-			}
+		if sel.Skill != "" || sel.Source != "" {
 			continue
 		}
 		path, err := normalizePath(sel.File)
@@ -100,41 +98,40 @@ func normalizeSelections(req *request, capLabel string) error {
 	return nil
 }
 
-// Resolve all requested skills and their audiences before opening any body.
-// specs/003-task-context-and-skills.md:193.
-type material struct {
-	path, kind, id string
-	lines          *[2]int
-	origin         *catalogOrigin
-}
-
-func resolveMaterials(req request, entries catalogIndex) ([]material, []catalogEntry, error) {
-	seenSkills := make(map[string]catalogEntry)
-	var selected []material
+// Resolve named declarations and skill audiences before reading selected bodies.
+// specs/003-task-context-and-skills.md:66 and specs/003-task-context-and-skills.md:193.
+func resolveMaterials(req request, entries catalogIndex) ([]catalogEntry, []catalogEntry, error) {
+	used := make(map[string]catalogEntry)
+	var selected []catalogEntry
 	for _, sel := range req.Select {
-		if sel.Skill == "" {
-			selected = append(selected, material{kind: "source", path: sel.File, lines: sel.Lines})
+		if sel.File != "" {
+			selected = append(selected, catalogEntry{Kind: "source", Path: sel.File, Lines: sel.Lines})
 			continue
 		}
-		if _, ok := seenSkills[sel.Skill]; ok {
-			continue
+		kind, id := "source", sel.Source
+		if sel.Skill != "" {
+			kind, id = "skill", sel.Skill
 		}
-		ent, ok := entries.lookup(sel.Skill)
+		entry, ok := entries.lookup(id)
 		if !ok {
-			return nil, nil, invalid("no skill declared for %s", safeName(sel.Skill))
+			return nil, nil, invalid("no %s declared for %s", kind, safeName(id))
 		}
-		if ent.Kind != "skill" {
-			return nil, nil, invalid("skill selector %s refers to a %s entry", safeName(sel.Skill), ent.Kind)
+		if entry.Kind != kind {
+			return nil, nil, invalid("%s selector %s refers to a %s entry", kind, safeName(id), entry.Kind)
 		}
-		if len(ent.Roles) > 0 && !slices.Contains(ent.Roles, req.Role) {
-			return nil, nil, invalid("skill %s requires one of these request roles: %s", safeName(sel.Skill), strings.Join(ent.Roles, ", "))
+		if _, repeated := used[id]; repeated {
+			continue
 		}
-		seenSkills[sel.Skill] = ent
-		selected = append(selected, material{kind: "skill", path: filepath.Clean(ent.Path), lines: ent.Lines, id: ent.ID, origin: ent.Origin})
+		if len(entry.Roles) > 0 && !slices.Contains(entry.Roles, req.Role) {
+			return nil, nil, invalid("skill %s requires one of these request roles: %s", safeName(id), strings.Join(entry.Roles, ", "))
+		}
+		used[id] = entry // Bind the producer's spelling even when the path is cleaned for lookup.
+		entry.Path = filepath.Clean(entry.Path)
+		selected = append(selected, entry)
 	}
-	decls := make([]catalogEntry, 0, len(seenSkills))
-	for _, id := range slices.Sorted(maps.Keys(seenSkills)) {
-		decls = append(decls, seenSkills[id])
+	decls := make([]catalogEntry, 0, len(used))
+	for _, id := range slices.Sorted(maps.Keys(used)) {
+		decls = append(decls, used[id])
 	}
 	return selected, decls, nil
 }
@@ -150,7 +147,7 @@ func previewSelections(ctx context.Context, tree *worktree, req request) (previe
 	}
 	paths := make([]string, len(selected))
 	for i, m := range selected {
-		paths[i] = m.path
+		paths[i] = m.Path
 	}
 	sources, err := tree.readSources(ctx, paths)
 	if err != nil {
@@ -171,18 +168,21 @@ func previewSelections(ctx context.Context, tree *worktree, req request) (previe
 		if err := ctx.Err(); err != nil {
 			return preview{}, err
 		}
-		source := indexed[m.path]
-		text, lines, err := source.excerpt(m.path, m.lines)
+		source := indexed[m.Path]
+		text, lines, err := source.excerpt(m)
 		if err != nil {
+			if namespace, id, named := strings.Cut(m.ID, ":"); named {
+				return preview{}, fmt.Errorf("%s: %w", diagnosticID(namespace, id), err)
+			}
 			return preview{}, err
 		}
-		key := location{kind: m.kind, path: m.path}
+		key := location{kind: m.Kind, path: m.Path}
 		if lines != nil {
 			key.lines = *lines
 		}
-		c := citation{Path: m.path, Lines: lines, SHA256: source.hash, ID: m.id, Origin: m.origin}
+		c := citation{Path: m.Path, Lines: lines, SHA256: source.hash, ID: m.ID, Origin: m.Origin}
 		if index, ok := seen[key]; ok {
-			if m.id != "" { // Distinct skill IDs can cite the same procedure.
+			if !slices.ContainsFunc(p.Payload.Items[index].Citations, func(old citation) bool { return old.ID == c.ID }) {
 				p.Payload.Items[index].Citations = append(p.Payload.Items[index].Citations, c)
 			}
 			continue
@@ -190,7 +190,7 @@ func previewSelections(ctx context.Context, tree *worktree, req request) (previe
 		seen[key] = len(p.Payload.Items)
 		excerptBytes += len(text)
 		// Each excerpt is a substring of one retained source, including for overlaps.
-		p.Payload.Items = append(p.Payload.Items, item{m.kind, "original", []citation{c}, text})
+		p.Payload.Items = append(p.Payload.Items, item{m.Kind, "original", []citation{c}, text})
 	}
 	for i, entry := range p.Payload.Items {
 		p.Included = append(p.Included, included{entry.Citations, "explicit", i})
@@ -256,6 +256,8 @@ func requiredSizeError(items []item, limit, total int, raw bool) error {
 type lineSource struct {
 	text string
 	hash string
+	// A source alias can supply its own pin for a previously hashed range.
+	rangeHashes map[[2]int]string
 	// offsets[0] is the start of the file; offsets[n] is the end of line n.
 	offsets []int
 }
@@ -266,12 +268,13 @@ func indexLines(source sourceFile) lineSource {
 	for line := range strings.Lines(text) {
 		offsets = append(offsets, offsets[len(offsets)-1]+len(line))
 	}
-	return lineSource{text: text, hash: fmt.Sprintf("%x", sha256.Sum256(source.data)), offsets: offsets}
+	return lineSource{text: text, hash: fmt.Sprintf("%x", sha256.Sum256(source.data)), offsets: offsets, rangeHashes: make(map[[2]int]string)}
 }
 
 // Keep original line endings and allow a final unterminated line.
 // specs/003-task-context-and-skills.md:240.
-func (s lineSource) excerpt(path string, lines *[2]int) (string, *[2]int, error) {
+func (s lineSource) excerpt(entry catalogEntry) (string, *[2]int, error) {
+	lines := entry.Lines
 	count := len(s.offsets) - 1
 	if lines == nil {
 		if count == 0 {
@@ -281,7 +284,18 @@ func (s lineSource) excerpt(path string, lines *[2]int) (string, *[2]int, error)
 	}
 	first, last := lines[0], lines[1]
 	if first < 1 || last < first || last > count {
-		return "", nil, invalid("line range [%d,%d] is outside %s (%d lines)", first, last, safeName(path), count)
+		return "", nil, invalid("line range [%d,%d] is outside %s (%d lines)", first, last, safeName(entry.Path), count)
 	}
-	return s.text[s.offsets[first-1]:s.offsets[last]], lines, nil
+	text := s.text[s.offsets[first-1]:s.offsets[last]]
+	if entry.RangeSHA256 != nil {
+		digest, ok := s.rangeHashes[*lines]
+		if !ok {
+			digest = fmt.Sprintf("%x", sha256.Sum256([]byte(text)))
+			s.rangeHashes[*lines] = digest
+		}
+		if digest != *entry.RangeSHA256 {
+			return "", nil, invalid("stale range pin")
+		}
+	}
+	return text, lines, nil
 }

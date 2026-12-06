@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"cmp"
 	"context"
-	"crypto/sha256"
 	"fmt"
 	"maps"
 	"path/filepath"
@@ -127,38 +126,23 @@ func validateCatalogs(ctx context.Context, tree *worktree, index catalogIndex) (
 
 func validateBindings(ctx context.Context, file sourceFile, bindings []catalogBinding) error {
 	source := indexLines(file)
-	digests := make(map[[2]int]string)
 	for _, binding := range bindings {
 		if err := ctx.Err(); err != nil {
 			return err
 		}
-		e := binding.entry
-		text, _, err := source.excerpt(file.path, e.Lines)
-		if err != nil {
-			return fmt.Errorf("%s: %w", binding.diagnosticID(), err)
-		}
-		if e.RangeSHA256 == nil {
-			continue
-		}
-		// The catalog decoder permits pins only on explicit source ranges.
-		lines := *e.Lines
-		digest, ok := digests[lines]
-		if !ok {
-			digest = fmt.Sprintf("%x", sha256.Sum256([]byte(text)))
-			digests[lines] = digest
-		}
-		if digest != *e.RangeSHA256 {
-			return invalid("stale range pin for %s", binding.diagnosticID())
+		entry := binding.entry
+		if _, _, err := source.excerpt(entry); err != nil {
+			return fmt.Errorf("%s: %w", diagnosticID(strings.TrimSuffix(binding.prefix, ":"), entry.ID), err)
 		}
 	}
 	return nil
 }
 
-func (binding catalogBinding) diagnosticID() string {
+func diagnosticID(namespace, id string) string {
 	// Reserve room for the diagnostic prefix. A legal ID can be larger than
 	// that budget; its namespace and local ID contain only ASCII.
-	if len(binding.prefix)+len(binding.entry.ID) <= diagnosticLimit-64 {
-		return binding.prefix + binding.entry.ID
+	if len(namespace)+1+len(id) <= diagnosticLimit-64 {
+		return namespace + ":" + id
 	}
 	shorten := func(part string) string {
 		const edge = diagnosticLimit / 8
@@ -167,5 +151,5 @@ func (binding catalogBinding) diagnosticID() string {
 		}
 		return part
 	}
-	return shorten(strings.TrimSuffix(binding.prefix, ":")) + ":" + shorten(binding.entry.ID)
+	return shorten(namespace) + ":" + shorten(id)
 }

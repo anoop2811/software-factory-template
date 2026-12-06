@@ -165,8 +165,55 @@ Codex run. To use changed material, inspect it and approve the new digest.
 
 Multiple selectors for the same source range preserve each distinct citation
 in request order and include the text once. Each citation counts toward the
-payload cap. Sources currently deliver their original text. Search and summary
-selection are later milestones.
+payload cap. Sources currently deliver their original text. Summary selection
+is a later milestone.
+
+### Find relevant context in a monorepo
+
+In a development build after v0.2.1, add `search` to a saved request. For
+example, the payments team can require a shared policy file and use the rest
+of its 8 KiB allowance for matching catalog entries:
+
+```json
+{
+  "version": 1,
+  "catalogs": ["team/payments.json"],
+  "select": [{"file": "shared/policy.md"}],
+  "search": {"query": "refund approval", "scope": "services/payments"},
+  "max_bytes": 8192
+}
+```
+
+Save this as `tasks/refund.json` and run `factory context preview --request
+tasks/refund.json --json`. A catalog entry's `scope` identifies the directory
+that consumes it. A payments rule can point to a file under `shared/`. The
+query includes entries scoped to `services/payments` or its descendants.
+Omit the request scope to search the entire worktree. Omit `select` for a
+search-only request.
+
+The factory matches whole words in qualified source IDs, descriptions and
+tags using Unicode simple case folding. More distinct matching words rank
+higher. Ties use ascending qualified ID. Search reads tracked working-copy
+sources, so edits are visible before commit. Required selections can also
+include eligible untracked files. Skill procedures require explicit selection.
+
+Inspect `included` for the source citations, their selection reasons and the
+rank of each search admission. Required items come first. If two sources cite
+the same excerpt, their citations share one payload item. An explicitly selected
+ID keeps its explicit reason. The `omitted` array identifies each skipped
+match by ID and rank. The reasons are `byte_limit` (the whole excerpt or added
+citation would exceed the payload cap), `read_limit` (the remaining source-read
+allowance is too small), `stale_range` (the pinned excerpt changed) and
+`ineligible` (for example, an untracked file). A smaller, lower-ranked match
+can still fit.
+
+Narrow queries that match more than 64 sources or whose qualified result IDs
+exceed 4 MiB combined. Required and optional source reads share a separate
+4 MiB allowance across distinct paths. Search makes zero model calls. With no
+matches, JSON preview returns `search_status: "no_matches"`. If every match is
+omitted, it returns `"no_admitted_matches"` with the omission records. A managed
+run requires at least one payload item. Changing the query requires a new
+preview digest, even when the admitted excerpts happen to stay the same.
 
 ### Generate a source catalog from existing Markdown
 

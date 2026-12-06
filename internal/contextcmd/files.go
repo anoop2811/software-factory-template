@@ -254,7 +254,8 @@ func withWorktree[T any](ctx context.Context, run func(*worktree) (T, error)) (T
 }
 
 func (tree *worktree) readSources(ctx context.Context, paths []string) ([]sourceFile, error) {
-	return tree.readSourceBatch(ctx, paths, totalLimit)
+	remaining := int64(totalLimit)
+	return tree.readSourceBatch(ctx, paths, &remaining, false)
 }
 
 // Callers supply distinct paths. Keep only one batch of descriptors open
@@ -262,12 +263,11 @@ func (tree *worktree) readSources(ctx context.Context, paths []string) ([]source
 func (tree *worktree) visitSources(ctx context.Context, paths []string, visit func(sourceFile) error) error {
 	remaining := int64(totalLimit)
 	for batch := range slices.Chunk(paths, 32) {
-		files, err := tree.readSourceBatch(ctx, batch, remaining)
+		files, err := tree.readSourceBatch(ctx, batch, &remaining, false)
 		if err != nil {
 			return err
 		}
 		for _, file := range files {
-			remaining -= int64(len(file.data))
 			if err := ctx.Err(); err != nil {
 				return err
 			}
@@ -279,7 +279,32 @@ func (tree *worktree) visitSources(ctx context.Context, paths []string, visit fu
 	return nil
 }
 
-func (tree *worktree) readSourceBatch(ctx context.Context, paths []string, remaining int64) ([]sourceFile, error) {
+var errSearchReadLimit = errors.New("optional source exceeds remaining read allowance")
+
+func (tree *worktree) listedPaths(ctx context.Context, paths []string, trackedOnly bool) (map[string]bool, error) {
+	if err := tree.checkRoot(); err != nil {
+		return nil, err
+	}
+	args := []string{"ls-files", "--cached"}
+	if !trackedOnly {
+		args = append(args, "--others", "--exclude-standard")
+	}
+	args = append(args, "--deduplicate", "-z", "--")
+	raw, err := queryGit(ctx, tree.root.Name(), tree.env, append(args, paths...)...)
+	if err != nil {
+		return nil, err
+	}
+	eligible := make(map[string]bool)
+	for name := range strings.SplitSeq(string(raw), "\x00") {
+		eligible[name] = true
+	}
+	return eligible, tree.checkRoot()
+}
+
+func (tree *worktree) readSourceBatch(ctx context.Context, paths []string, remaining *int64, trackedOnly bool) ([]sourceFile, error) {
+	if len(paths) == 0 {
+		return nil, nil
+	}
 	var pinned []pinnedSource
 	defer func() {
 		for _, p := range pinned {
@@ -288,7 +313,7 @@ func (tree *worktree) readSourceBatch(ctx context.Context, paths []string, remai
 	}()
 	seen := make(map[string]bool)
 	total := int64(0)
-	args := []string{"ls-files", "--cached", "--others", "--exclude-standard", "--deduplicate", "-z", "--"}
+	var names []string
 	for _, name := range paths {
 		if seen[name] {
 			continue
@@ -296,6 +321,18 @@ func (tree *worktree) readSourceBatch(ctx context.Context, paths []string, remai
 		seen[name] = true
 		f, err := tree.open(ctx, name)
 		if err != nil {
+			// A Git-untracked name cannot supply optional material. Even if
+			// its permissions deny the open, omit it and continue ranking.
+			var invalidPath invalidRequest
+			if trackedOnly && ctx.Err() == nil && !errors.As(err, &invalidPath) {
+				listed, gitErr := tree.listedPaths(ctx, []string{name}, true)
+				if gitErr != nil {
+					return nil, gitErr
+				}
+				if !listed[name] {
+					return nil, invalid("ineligible file %s", safeName(name))
+				}
+			}
 			return nil, err
 		}
 		stat, err := sourceStat(f, name)
@@ -304,22 +341,15 @@ func (tree *worktree) readSourceBatch(ctx context.Context, paths []string, remai
 			return nil, err
 		}
 		pinned = append(pinned, pinnedSource{name, f, stat})
-		if stat.Size > remaining-total {
-			return nil, invalid("total read limit (%d bytes) exceeded: %d bytes remain before %s", totalLimit, remaining-total, safeName(name))
+		if !trackedOnly && stat.Size > *remaining-total {
+			return nil, invalid("total read limit (%d bytes) exceeded: %d bytes remain before %s", totalLimit, *remaining-total, safeName(name))
 		}
 		total += stat.Size
-		args = append(args, name)
+		names = append(names, name)
 	}
-	if err := tree.checkRoot(); err != nil {
-		return nil, err
-	}
-	raw, err := queryGit(ctx, tree.root.Name(), tree.env, args...)
+	eligible, err := tree.listedPaths(ctx, names, trackedOnly)
 	if err != nil {
 		return nil, err
-	}
-	eligible := make(map[string]bool)
-	for name := range strings.SplitSeq(string(raw), "\x00") {
-		eligible[name] = true
 	}
 	var sources []sourceFile
 	for _, p := range pinned {
@@ -329,6 +359,10 @@ func (tree *worktree) readSourceBatch(ctx context.Context, paths []string, remai
 		if err := p.check(ctx, tree); err != nil {
 			return nil, err
 		}
+		if p.stat.Size > *remaining {
+			return nil, errSearchReadLimit
+		}
+		*remaining -= p.stat.Size // Charge even when the bytes turn out to be ineligible text.
 		data, readErr := fileinput.ReadFile(ctx, p.file, max(1, p.stat.Size))
 		if err := p.check(ctx, tree); err != nil {
 			return nil, err

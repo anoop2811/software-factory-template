@@ -2,6 +2,7 @@ package contextcmd
 
 import (
 	"bytes"
+	"cmp"
 	"context"
 	"crypto/sha256"
 	"encoding/json"
@@ -23,11 +24,12 @@ type selection struct {
 }
 
 type request struct {
-	Version  int         `json:"version"`
-	Catalogs []string    `json:"catalogs"`
-	Select   []selection `json:"select"`
-	MaxBytes int         `json:"max_bytes"`
-	Role     string      `json:"role,omitempty"`
+	Version  int            `json:"version"`
+	Catalogs []string       `json:"catalogs"`
+	Select   []selection    `json:"select"`
+	MaxBytes int            `json:"max_bytes"`
+	Role     string         `json:"role,omitempty"`
+	Search   *searchRequest `json:"search,omitempty"`
 }
 
 type citation struct {
@@ -45,6 +47,24 @@ type item struct {
 	Text           string     `json:"text"`
 }
 
+type location struct {
+	kind, path string
+	lines      [2]int
+}
+
+func (s lineSource) material(m catalogEntry) (item, location, error) {
+	text, lines, err := s.excerpt(m)
+	if err != nil {
+		return item{}, location{}, err
+	}
+	key := location{kind: m.Kind, path: filepath.Clean(m.Path)}
+	if lines != nil {
+		key.lines = *lines
+	}
+	c := citation{Path: key.path, Lines: lines, SHA256: s.hash, ID: m.ID, Origin: m.Origin}
+	return item{m.Kind, "original", []citation{c}, text}, key, nil
+}
+
 type payload struct {
 	Items []item `json:"items"`
 }
@@ -53,6 +73,7 @@ type included struct {
 	Citations []citation `json:"citations"`
 	Reason    string     `json:"reason"`
 	ItemIndex int        `json:"item_index"`
+	Rank      int        `json:"rank,omitempty"`
 }
 
 type preview struct {
@@ -61,7 +82,8 @@ type preview struct {
 	Payload      payload    `json:"payload"`
 	PayloadBytes int        `json:"payload_bytes"`
 	Included     []included `json:"included"`
-	Omitted      []any      `json:"omitted"`
+	Omitted      []omission `json:"omitted"`
+	SearchStatus string     `json:"search_status,omitempty"`
 
 	canonicalPayload jsontext.Value
 	worktreeIdentity os.FileInfo
@@ -80,7 +102,7 @@ func canonical(value any) (jsontext.Value, error) {
 }
 
 func normalizeSelections(req *request, capLabel string) error {
-	if len(req.Select) == 0 || len(req.Select) > selectionLimit {
+	if (len(req.Select) == 0 && req.Search == nil) || len(req.Select) > selectionLimit {
 		return invalid("select between 1 and %d items with --file or in the request's select array", selectionLimit)
 	}
 	if req.MaxBytes < 1 || req.MaxBytes > maxPayloadBytes {
@@ -146,11 +168,19 @@ func previewSelections(ctx context.Context, tree *worktree, req request) (previe
 	if err != nil {
 		return preview{}, err
 	}
+	var matches []match
+	if req.Search != nil {
+		matches, err = req.Search.rank(ctx, entries)
+		if err != nil {
+			return preview{}, err
+		}
+	}
 	paths := make([]string, len(selected))
 	for i, m := range selected {
 		paths[i] = m.Path
 	}
-	sources, err := tree.readSources(ctx, paths)
+	remaining := int64(totalLimit)
+	sources, err := tree.readSourceBatch(ctx, paths, &remaining, false)
 	if err != nil {
 		return preview{}, err
 	}
@@ -158,11 +188,7 @@ func previewSelections(ctx context.Context, tree *worktree, req request) (previe
 	for _, source := range sources {
 		indexed[source.path] = indexLines(source)
 	}
-	p := preview{Version: 1, Omitted: []any{}}
-	type location struct {
-		kind, path string
-		lines      [2]int
-	}
+	p := preview{Version: 1, Payload: payload{Items: []item{}}, Included: []included{}, Omitted: []omission{}}
 	seen := make(map[location]int)
 	var excerptBytes int
 	for _, m := range selected {
@@ -170,18 +196,14 @@ func previewSelections(ctx context.Context, tree *worktree, req request) (previe
 			return preview{}, err
 		}
 		source := indexed[m.Path]
-		text, lines, err := source.excerpt(m)
+		it, key, err := source.material(m)
 		if err != nil {
 			if namespace, id, named := strings.Cut(m.ID, ":"); named {
 				return preview{}, fmt.Errorf("%s: %w", diagnosticID(namespace, id), err)
 			}
 			return preview{}, err
 		}
-		key := location{kind: m.Kind, path: m.Path}
-		if lines != nil {
-			key.lines = *lines
-		}
-		c := citation{Path: m.Path, Lines: lines, SHA256: source.hash, ID: m.ID, Origin: m.Origin}
+		c := it.Citations[0]
 		if index, ok := seen[key]; ok {
 			if !slices.ContainsFunc(p.Payload.Items[index].Citations, func(old citation) bool { return old.ID == c.ID }) {
 				p.Payload.Items[index].Citations = append(p.Payload.Items[index].Citations, c)
@@ -189,12 +211,12 @@ func previewSelections(ctx context.Context, tree *worktree, req request) (previe
 			continue
 		}
 		seen[key] = len(p.Payload.Items)
-		excerptBytes += len(text)
+		excerptBytes += len(it.Text)
 		// Each excerpt is a substring of one retained source, including for overlaps.
-		p.Payload.Items = append(p.Payload.Items, item{m.Kind, "original", []citation{c}, text})
+		p.Payload.Items = append(p.Payload.Items, it)
 	}
 	for i, entry := range p.Payload.Items {
-		p.Included = append(p.Included, included{entry.Citations, "explicit", i})
+		p.Included = append(p.Included, included{Citations: entry.Citations, Reason: "explicit", ItemIndex: i})
 	}
 	// JSON string escaping never shortens valid UTF-8 text. Refuse obvious
 	// overflows before copying or serializing overlapping excerpts (FR6).
@@ -208,6 +230,24 @@ func previewSelections(ctx context.Context, tree *worktree, req request) (previe
 	p.PayloadBytes = len(body)
 	if p.PayloadBytes > req.MaxBytes {
 		return preview{}, requiredSizeError(p.Payload.Items, req.MaxBytes, p.PayloadBytes, false)
+	}
+	if req.Search != nil {
+		reader := searchReader{tree: tree, sources: indexed, remaining: remaining, checked: make(map[string]string)}
+		added, err := p.packSearch(ctx, &reader, matches, seen, decls, req.MaxBytes)
+		if err != nil {
+			return preview{}, err
+		}
+		if len(added) > 0 {
+			decls = append(decls, added...)
+			slices.SortFunc(decls, func(a, b catalogEntry) int { return cmp.Compare(a.ID, b.ID) })
+			body, err = canonical(p.Payload)
+			if err != nil {
+				return preview{}, err
+			}
+		}
+		if len(body) != p.PayloadBytes {
+			return preview{}, fmt.Errorf("context search payload size mismatch")
+		}
 	}
 	envelope, err := canonical(struct {
 		Version      int             `json:"version"`

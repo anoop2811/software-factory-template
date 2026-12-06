@@ -24,9 +24,11 @@ type fileContextEnvelope struct {
 	Included     []struct {
 		Reason    string
 		ItemIndex int `json:"item_index"`
+		Rank      int
 		Citations []json.RawMessage
 	}
-	Omitted []json.RawMessage
+	Omitted      []json.RawMessage
+	SearchStatus string `json:"search_status"`
 }
 
 const refundContextDigest = "328b03ac859bc1c82a7ced94101057820f98ffa00b695520c12986eee954e988"

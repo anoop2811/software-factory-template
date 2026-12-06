@@ -7,6 +7,7 @@ import (
 	json "encoding/json/v2"
 	"errors"
 	"os"
+	"path/filepath"
 
 	"github.com/anoop2811/software-factory-template/internal/budget"
 	"github.com/anoop2811/software-factory-template/internal/taskcontext"
@@ -46,6 +47,9 @@ func Bind(ctx context.Context, root, file, expected, role string) (taskcontext.A
 	}
 	if p.Digest != expected {
 		return taskcontext.Approval{}, errors.New("context digest changed; preview the request again")
+	}
+	if len(p.Payload.Items) == 0 {
+		return taskcontext.Approval{}, errors.New("context search selected no material; revise and preview the request before running")
 	}
 	return taskcontext.Approval{Digest: p.Digest, Payload: string(p.canonicalPayload), Worktree: p.worktreeIdentity}, nil
 }
@@ -101,6 +105,7 @@ func decodeRequest(data []byte) (request, error) {
 		Version  int            `json:"version"`
 		Catalogs jsontext.Value `json:"catalogs"`
 		Select   jsontext.Value `json:"select"`
+		Search   jsontext.Value `json:"search"`
 		Role     jsontext.Value `json:"role"`
 		MaxBytes int            `json:"max_bytes"`
 	}
@@ -116,6 +121,15 @@ func decodeRequest(data []byte) (request, error) {
 		return request{}, err
 	}
 	req := request{Version: 1, Catalogs: catalogs, MaxBytes: doc.MaxBytes}
+	if doc.Search != nil {
+		search := searchRequest{Scope: "."}
+		if err := json.Unmarshal(doc.Search, &search, json.RejectUnknownMembers(true), rejectCatalogNull); err != nil ||
+			validateRelativePath(search.Scope) != nil || !hasSearchWord(search.Query) {
+			return request{}, invalid("search requires a query with a letter or digit and an eligible worktree-relative scope")
+		}
+		search.Scope = filepath.Clean(search.Scope)
+		req.Search = &search
+	}
 	selections, err := decodeSelections(doc.Select)
 	if err != nil {
 		return request{}, err
@@ -176,12 +190,15 @@ func normalizeDistinctPaths(paths []string, kind string) ([]string, error) {
 // Decode one selection at a time so a request cannot allocate a slice larger
 // than the published selection limit. Each lines value has exactly two integers.
 func decodeSelections(data jsontext.Value) ([]selection, error) {
+	selections := []selection{}
+	if data == nil {
+		return selections, nil
+	}
 	dec := jsontext.NewDecoder(bytes.NewReader(data))
 	start, err := dec.ReadToken()
 	if err != nil || start.Kind() != '[' {
 		return nil, invalid("expected a select array of file, source or skill selections")
 	}
-	var selections []selection
 	for dec.PeekKind() != ']' {
 		if len(selections) >= selectionLimit {
 			return nil, invalid("select at most %d entries", selectionLimit)
@@ -191,9 +208,6 @@ func decodeSelections(data jsontext.Value) ([]selection, error) {
 			return nil, err
 		}
 		selections = append(selections, sel)
-	}
-	if len(selections) == 0 {
-		return nil, invalid("select at least one file, source or skill")
 	}
 	return selections, nil
 }

@@ -125,6 +125,13 @@ func Run(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 func (p preview) human() ([]byte, error) {
 	var out bytes.Buffer
 	fmt.Fprintf(&out, "Context preview · %d payload bytes · %d omitted\nDigest %s\n", p.PayloadBytes, len(p.Omitted), p.Digest)
+	switch p.SearchStatus {
+	case "no_matches":
+		out.WriteString("No catalog sources matched this query and scope.\n")
+	case "no_admitted_matches":
+		out.WriteString("No search matches were admitted.\n")
+	}
+	shown := make(map[int]bool)
 	for _, entry := range p.Included {
 		if entry.ItemIndex < 0 || entry.ItemIndex >= len(p.Payload.Items) || len(entry.Citations) == 0 {
 			return nil, errors.New("incomplete context preview")
@@ -136,6 +143,9 @@ func (p preview) human() ([]byte, error) {
 		}
 		for _, c := range entry.Citations {
 			fmt.Fprintf(&out, "\n%s (%s): %s", label, entry.Reason, safeName(c.Path))
+			if entry.Rank != 0 {
+				fmt.Fprintf(&out, " (rank %d)", entry.Rank)
+			}
 			if c.ID != "" {
 				fmt.Fprintf(&out, " [%s]", safeName(c.ID))
 			}
@@ -147,10 +157,17 @@ func (p preview) human() ([]byte, error) {
 				fmt.Fprintf(&out, "Declared origin %s revision %s\n", safeName(c.Origin.Ref), safeName(c.Origin.Revision))
 			}
 		}
+		if shown[entry.ItemIndex] {
+			continue
+		}
+		shown[entry.ItemIndex] = true
 		for line := range strings.Lines(it.Text) {
 			quoted := strconv.Quote(strings.TrimSuffix(line, "\n"))
 			fmt.Fprintf(&out, "  | %s\n", quoted[1:len(quoted)-1])
 		}
+	}
+	for _, omitted := range p.Omitted {
+		fmt.Fprintf(&out, "Omitted %s (rank %d): %s\n", safeName(omitted.ID), omitted.Rank, omitted.Reason)
 	}
 	return out.Bytes(), nil
 }

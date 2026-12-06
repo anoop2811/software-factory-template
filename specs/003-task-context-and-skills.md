@@ -2,7 +2,7 @@
 
 **Spec 003 · Approved for incremental implementation · Updated 2026-12-05**
 
-Direction from Anoop Gopalakrishnan. Draft by Codex. Decision 183. Offline preview is merged (20%). Codex delivery earns 40% when Decision 188 merges with passing checks (§12).
+Direction from Anoop Gopalakrishnan. Draft by Codex. Decision 183. Offline preview and Codex delivery are merged (40%, Decision 188). Catalog inspection is part of the 60% milestone (§12).
 
 ## 1. Overview
 

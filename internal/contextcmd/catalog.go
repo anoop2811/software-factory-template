@@ -79,9 +79,6 @@ func loadCatalogs(ctx context.Context, tree *worktree, paths []string) (catalogI
 	if err != nil {
 		return nil, err
 	}
-	if len(files) != len(paths) {
-		return nil, invalid("a catalog path was supplied more than once")
-	}
 	remaining := catalogEntryLimit
 	for _, file := range files {
 		var doc struct {

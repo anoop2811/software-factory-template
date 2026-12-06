@@ -9357,3 +9357,24 @@ the default. Requesting a summary waits for the separately specified summary
 milestone. Read only selected bodies. The existing Codex budget run reuses this
 preview and checks consent before reservation. Search and live tracker access
 are outside this change.
+
+## Decision 191 (2026-12-06 UTC): generate source catalogs from Markdown headings
+
+Let teams index existing Markdown by passing a namespace, a heading level and
+explicit worktree-relative paths. Follow [Spec 003 §7](../specs/003-task-context-and-skills.md#markdown-catalog-producer).
+Use [goldmark v2.1.16](https://github.com/yuin/goldmark/releases/tag/v2.1.16),
+released November 11 under the [MIT license](https://github.com/yuin/goldmark/blob/v2.1.16/LICENSE),
+to recognize CommonMark block structure. Use original bytes for titles and
+range hashes. A root ATX or Setext heading of equal or higher rank closes a
+section. Only an ATX heading at the requested level creates an entry. A selected
+empty title fails because a v1 catalog requires a nonempty description.
+
+Reuse the context reader's file eligibility, 1 MiB per-file limit and 4 MiB
+aggregate limit. Accept up to 1,024 distinct explicit paths and 1,024 entries.
+Reject duplicate normalized paths. Emit the complete canonical catalog only
+after it fits the reader's 1 MiB limit and every source passes. On duplicate
+titles report both lines so the author can rename one heading or write a v1
+catalog by hand with distinct IDs. Keep the existing duplicate-path diagnostic
+for catalog validation and saved requests. The files and the catalog stay local.
+Ranked retrieval and the measurement of query results belong to the next part
+of the 60% milestone.

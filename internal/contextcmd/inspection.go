@@ -24,7 +24,7 @@ func catalogCommand(name, description string, inspect func(context.Context, *wor
 			if len(args) != 0 || len(paths) == 0 || len(paths) > selectionLimit {
 				return invalid("supply between 1 and %d catalogs using repeated --catalog PATH", selectionLimit)
 			}
-			normalized, err := normalizeCatalogPaths(paths)
+			normalized, err := normalizeDistinctPaths(paths, "catalog")
 			if err != nil {
 				return err
 			}
@@ -106,20 +106,11 @@ func validateCatalogs(ctx context.Context, tree *worktree, index catalogIndex) (
 		byPath[path] = append(byPath[path], source)
 	}
 
-	// A catalog set can bind 1,024 distinct paths. Keep only one batch of
-	// descriptors open and charge aliases once across the whole inspection.
-	remaining := int64(totalLimit)
-	for paths := range slices.Chunk(slices.Sorted(maps.Keys(byPath)), 32) {
-		files, err := tree.readSourceBatch(ctx, paths, remaining)
-		if err != nil {
-			return nil, err
-		}
-		for _, file := range files {
-			remaining -= int64(len(file.data))
-			if err := validateBindings(ctx, file, byPath[file.path]); err != nil {
-				return nil, err
-			}
-		}
+	err := tree.visitSources(ctx, slices.Sorted(maps.Keys(byPath)), func(file sourceFile) error {
+		return validateBindings(ctx, file, byPath[file.path])
+	})
+	if err != nil {
+		return nil, err
 	}
 	return fmt.Appendf(nil, "Validated %d catalog(s), %d source binding(s).\n", len(index), len(bindings)), nil
 }

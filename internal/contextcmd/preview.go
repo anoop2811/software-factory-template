@@ -1,6 +1,7 @@
 package contextcmd
 
 import (
+	"bytes"
 	"context"
 	"crypto/sha256"
 	"encoding/json"
@@ -263,12 +264,15 @@ type lineSource struct {
 }
 
 func indexLines(source sourceFile) lineSource {
-	text := string(source.data)
-	offsets := make([]int, 1, strings.Count(text, "\n")+2)
-	for line := range strings.Lines(text) {
+	return lineSource{text: string(source.data), hash: fmt.Sprintf("%x", sha256.Sum256(source.data)), offsets: lineOffsets(source.data), rangeHashes: make(map[[2]int]string)}
+}
+
+func lineOffsets(data []byte) []int {
+	offsets := make([]int, 1, bytes.Count(data, []byte{'\n'})+2)
+	for line := range bytes.Lines(data) {
 		offsets = append(offsets, offsets[len(offsets)-1]+len(line))
 	}
-	return lineSource{text: text, hash: fmt.Sprintf("%x", sha256.Sum256(source.data)), offsets: offsets, rangeHashes: make(map[[2]int]string)}
+	return offsets
 }
 
 // Keep original line endings and allow a final unterminated line.

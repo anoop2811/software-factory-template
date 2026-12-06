@@ -49,7 +49,7 @@ func Run(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 		Args:              cobra.ArbitraryArgs,
 		CompletionOptions: cobra.CompletionOptions{DisableDefaultCmd: true},
 		RunE: func(*cobra.Command, []string) error {
-			return invalid("expected context preview, skills or validate")
+			return invalid("expected context preview, skills, validate or catalog")
 		},
 	}
 	root.SetOut(stdout)
@@ -99,7 +99,7 @@ func Run(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 	root.SetFlagErrorFunc(func(*cobra.Command, error) error {
 		return invalid("invalid option or value; see context --help")
 	})
-	root.AddCommand(cmd, catalogCommand("skills", "List skill metadata", listSkills),
+	root.AddCommand(cmd, catalogProducerCommand(), catalogCommand("skills", "List skill metadata", listSkills),
 		catalogCommand("validate", "Check catalog declarations and source bindings", validateCatalogs))
 	err := root.ExecuteContext(ctx)
 	if err == nil {

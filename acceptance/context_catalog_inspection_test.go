@@ -59,9 +59,14 @@ var _ = Describe("Local context catalog inspection", func() {
 		Expect(list.stdout).To(MatchRegexp(`(?i)\\u202e`))
 		Expect(inspect("skills", "other.json", "team.json")).To(Equal(list))
 		writeContextFixture(repo, "sources.json", skillCatalog("sourceonly", sourceEntry))
-		empty := inspect("skills", "sources.json")
-		Expect(empty.status).To(BeZero(), "%s", empty.stderr)
-		Expect(empty.stdout).NotTo(ContainSubstring("sourceonly:ticket"))
+		Expect(inspect("skills", "sources.json")).To(Equal(cliResult{"No skills declared.\n", "", 0}))
+
+		writeContextFixture(repo, "empty.json", skillCatalog("empty"))
+		// other.json declares only a skill whose procedure file is absent.
+		check := inspect("validate", "empty.json", "other.json")
+		Expect(check.status).To(BeZero(), "%s", check.stderr)
+		Expect(check.stdout).To(MatchRegexp(`\b2 catalog.*\b0 source binding`))
+		Expect(check.stderr).To(BeEmpty())
 	})
 
 	// per specs/003-task-context-and-skills.md:52
@@ -117,11 +122,13 @@ var _ = Describe("Local context catalog inspection", func() {
 				skillCatalog("ops", aliasEntry),
 				skillCatalog("other", aliasEntry, aliasEntry),
 				skillCatalog("other", strings.Replace(aliasEntry, `"path"`, `"PRIVATE_TYPO"`, 1)),
+				skillCatalog("other", strings.Replace(reviewEntry, `"reviewer"`, `"reviewer\u001b[31m"`, 1)),
 			} {
 				writeContextFixture(repo, "second.json", invalidCatalog)
 				bad := inspect(command, "first.json", "second.json")
 				fileContextRefusal(bad)
 				Expect(bad.stderr).NotTo(ContainSubstring("PRIVATE_TYPO"))
+				Expect(bad.stderr).NotTo(ContainSubstring("\x1b"))
 			}
 		}
 		writeContextFixture(repo, ".gitignore", "ignored.txt\n")

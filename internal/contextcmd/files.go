@@ -282,10 +282,10 @@ func (tree *worktree) readSourceBatch(ctx context.Context, paths []string, remai
 			return nil, err
 		}
 		pinned = append(pinned, pinnedSource{name, f, stat})
-		total += stat.Size
-		if total > remaining {
-			return nil, invalid("total read limit (%d) exceeded by %s", totalLimit, safeName(name))
+		if stat.Size > remaining-total {
+			return nil, invalid("total read limit (%d bytes) exceeded: %d bytes remain before %s", totalLimit, remaining-total, safeName(name))
 		}
+		total += stat.Size
 		args = append(args, name)
 	}
 	if err := tree.checkRoot(); err != nil {

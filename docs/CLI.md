@@ -97,7 +97,8 @@ Use `--catalog` again to inspect another team's catalog in the same command.
 `skills` lists qualified IDs, descriptions, scopes, body paths and allowed roles.
 It reads only the declarations, so you can discover a procedure before opening
 its instructions. The default scope is the worktree root and the default audience
-is all roles. The printable listing has a 4 MiB limit.
+is all roles. The printable listing has a 4 MiB limit. A catalog set with zero
+skills prints `No skills declared.` and exits successfully.
 
 Use `validate` after editing a catalog or updating a source export. It checks
 declarations and namespace uniqueness, reads each distinct source file once,

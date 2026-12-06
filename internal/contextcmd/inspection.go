@@ -24,7 +24,7 @@ func catalogCommand(name, description string, inspect func(context.Context, *wor
 			if len(args) != 0 || len(paths) == 0 || len(paths) > selectionLimit {
 				return invalid("supply between 1 and %d catalogs using repeated --catalog PATH", selectionLimit)
 			}
-			normalized, err := normalizeDistinctPaths(paths)
+			normalized, err := normalizeDistinctPaths(paths, "catalog")
 			if err != nil {
 				return err
 			}

@@ -199,6 +199,11 @@ Headings inside code blocks, quotes and list items do not create entries.
 Each selected title must be nonempty and unique within its file. Moving a
 section within the file preserves its ID. Renaming the file or title changes
 the ID. Regenerate after edits to refresh line numbers and excerpt hashes.
+If two headings must keep the same title, write a catalog by hand and assign
+each section its own ID. Use LF or CRLF for heading boundaries. A bare CR
+inside a section is preserved, but a heading after a bare CR can start midway
+through a catalog line. The generator reports that boundary so you can convert
+the file's line endings.
 
 One invocation accepts up to 1,024 distinct paths, 1 MiB per file, 4 MiB of
 source text in total, and produces up to 1,024 entries in a 1 MiB catalog.

@@ -9373,6 +9373,8 @@ Reuse the context reader's file eligibility, 1 MiB per-file limit and 4 MiB
 aggregate limit. Accept up to 1,024 distinct explicit paths and 1,024 entries.
 Reject duplicate normalized paths. Emit the complete canonical catalog only
 after it fits the reader's 1 MiB limit and every source passes. On duplicate
-titles report both lines so the author can rename one heading or supply explicit
-catalog IDs. The files and the catalog stay local. Ranked retrieval and the
-measurement of query results belong to the next part of the 60% milestone.
+titles report both lines so the author can rename one heading or write a v1
+catalog by hand with distinct IDs. Keep the existing duplicate-path diagnostic
+for catalog validation and saved requests. The files and the catalog stay local.
+Ranked retrieval and the measurement of query results belong to the next part
+of the 60% milestone.

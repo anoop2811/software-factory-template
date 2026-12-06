@@ -154,10 +154,10 @@ func decodeCatalogPaths(data jsontext.Value) ([]string, error) {
 		}
 		paths = append(paths, t.String())
 	}
-	return normalizeDistinctPaths(paths)
+	return normalizeDistinctPaths(paths, "catalog")
 }
 
-func normalizeDistinctPaths(paths []string) ([]string, error) {
+func normalizeDistinctPaths(paths []string, kind string) ([]string, error) {
 	seen := make(map[string]bool, len(paths))
 	for i, raw := range paths {
 		path, err := normalizePath(raw)
@@ -165,7 +165,7 @@ func normalizeDistinctPaths(paths []string) ([]string, error) {
 			return nil, err
 		}
 		if seen[path] {
-			return nil, invalid("duplicate input path %s", safeName(path))
+			return nil, invalid("duplicate %s path %s", kind, safeName(path))
 		}
 		seen[path] = true
 		paths[i] = path

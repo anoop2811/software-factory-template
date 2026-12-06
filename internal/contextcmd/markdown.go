@@ -7,7 +7,6 @@ import (
 	"crypto/sha256"
 	"fmt"
 	"slices"
-	"sort"
 
 	"github.com/anoop2811/software-factory-template/internal/output"
 	"github.com/spf13/cobra"
@@ -32,7 +31,7 @@ func catalogProducerCommand() *cobra.Command {
 			if len(args) == 0 || len(args) > catalogEntryLimit {
 				return invalid("supply between 1 and %d worktree-relative Markdown paths", catalogEntryLimit)
 			}
-			paths, err := normalizeDistinctPaths(args)
+			paths, err := normalizeDistinctPaths(args, "input")
 			if err != nil {
 				return err
 			}
@@ -102,7 +101,8 @@ func appendMarkdownSections(ctx context.Context, md parser.Parser, file sourceFi
 		if !selected && active == nil {
 			continue
 		}
-		first := sort.Search(len(offsets), func(i int) bool { return offsets[i] > h.Pos() })
+		// offsets[n] is the end of line n. Find the first end after this byte.
+		first, _ := slices.BinarySearch(offsets, h.Pos()+1)
 		if bytes.IndexByte(source[offsets[first-1]:h.Pos()], '\n') >= 0 {
 			return invalid("heading boundary inside line %d of %s; use LF or CRLF for distinct catalog lines", first, safeName(file.path))
 		}
@@ -118,7 +118,7 @@ func appendMarkdownSections(ctx context.Context, md parser.Parser, file sourceFi
 			return invalid("empty heading at line %d of %s; give the section a title", first, safeName(file.path))
 		}
 		if previous, duplicate := seen[title]; duplicate {
-			return invalid("duplicate heading at lines %d and %d in %s; rename one heading or supply explicit catalog IDs", previous, first, safeName(file.path))
+			return invalid("duplicate heading at lines %d and %d in %s; rename one heading or give each a distinct ID in a hand-authored catalog", previous, first, safeName(file.path))
 		}
 		if len(*entries) >= catalogEntryLimit {
 			return invalid("generated catalog exceeds %d entries", catalogEntryLimit)

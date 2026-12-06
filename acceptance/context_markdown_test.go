@@ -63,6 +63,14 @@ var _ = Describe("Markdown context catalog generation", func() {
 		Expect(string(selected.Included[0].Citations[0])).To(ContainSubstring("team:" + secondID))
 		Expect(string(selected.Payload)).To(ContainSubstring(`keep\r\n### Child\r\n\r\n`))
 		Expect(string(selected.Payload)).NotTo(ContainSubstring("unselected"))
+		// per specs/003-task-context-and-skills.md:367
+		writeContextFixture(repo, "duplicate.json", `{"version":1,"catalogs":["catalog.json","./catalog.json"],"select":[{"file":"docs/pay.md"}]}`)
+		duplicateValidate := cli("context", "validate", "--catalog", "catalog.json", "--catalog", "./catalog.json")
+		duplicatePreview := cli("context", "preview", "--request", "duplicate.json", "--json")
+		for _, duplicate := range []cliResult{duplicateValidate, duplicatePreview} {
+			fileContextRefusal(duplicate)
+			Expect(duplicate.stderr).To(ContainSubstring(`duplicate catalog path "catalog.json"`))
+		}
 		writeContextFixture(repo, path, strings.Replace(content, "keep", "edit", 1))
 		fileContextRefusal(cli("context", "validate", "--catalog", "catalog.json"))
 		fileContextRefusal(preview())
@@ -148,15 +156,13 @@ var _ = Describe("Markdown context catalog generation", func() {
 		writeContextFixture(repo, repeated, "## "+longTitle+" ###\nSECRET_BODY\n\n## "+longTitle+"\n")
 		duplicate := generate("a.md", repeated)
 		fileContextRefusal(duplicate)
-		Expect(duplicate.stderr).To(ContainSubstring(repeated))
-		Expect(duplicate.stderr).To(MatchRegexp(`\b1\b`))
-		Expect(duplicate.stderr).To(MatchRegexp(`\b4\b`))
+		Expect(duplicate.stderr).To(ContainSubstring(`duplicate heading at lines 1 and 4 in "bad.md"`))
+		Expect(duplicate.stderr).To(ContainSubstring("hand-authored catalog"))
 		Expect(duplicate.stderr).NotTo(ContainSubstring("SECRET_BODY"))
 		writeContextFixture(repo, "blank.md", "## ##\n")
 		blank := generate("a.md", "blank.md")
 		fileContextRefusal(blank)
-		Expect(blank.stderr).To(ContainSubstring("blank.md"))
-		Expect(blank.stderr).To(MatchRegexp(`\b1\b`))
+		Expect(blank.stderr).To(ContainSubstring(`empty heading at line 1 of "blank.md"`))
 		// per specs/003-task-context-and-skills.md:241
 		// A bare CR in a body is preserved; a heading following a bare CR
 		// inside an LF-delimited line cannot begin a v1 source range.
@@ -164,6 +170,9 @@ var _ = Describe("Markdown context catalog generation", func() {
 		mixed := generate("mixed.md")
 		Expect(mixed.status).To(BeZero(), "%s", mixed.stderr)
 		Expect(mixed.stdout).To(ContainSubstring("bc60801ecdb2ea26463b16d56451e554d25410cd44818dad96ff7daa105a278d"))
+		writeContextFixture(repo, "mixed.json", mixed.stdout)
+		check := cli("context", "validate", "--catalog", "mixed.json")
+		Expect(check.status).To(BeZero(), "%s", check.stderr)
 		writeContextFixture(repo, "mixed.md", "## Mixed\r\nbody\r# End\n")
 		fileContextRefusal(generate("mixed.md"))
 		writeContextFixture(repo, ".gitignore", "secret.md\n")

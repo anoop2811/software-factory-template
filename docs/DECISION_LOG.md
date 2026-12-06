@@ -9334,3 +9334,26 @@ Skill instructions load only on explicit selection. Summary bindings are checked
 when summary selection is implemented. Report a stale pin by qualified ID.
 Neither command reserves a budget or contacts a harness. Catalog inspection is
 one part of the 60% milestone. Merged implementation stands at 40%.
+
+## Decision 190 (2026-12-06 UTC): preview original sources by qualified catalog ID
+
+Accept `{"source":"namespace:id"}` in a saved context request. Resolve the
+original source from the explicitly named local catalogs. A named source takes
+its path and inclusive range from its declaration. Verify its optional range
+pin against the exact excerpt bytes through the same rule as catalog validation.
+Return the qualified ID, worktree path, resolved range, full-file SHA-256 and
+any declared upstream reference and revision with the excerpt as source evidence.
+
+Follow [Spec 003 §7](../specs/003-task-context-and-skills.md#7-data-model).
+Keep request and citation order, retain the direct-file citation and each
+distinct named citation when they select the same source extent, and apply the
+payload cap after accounting for those citations. Bind the complete selected
+declaration, including any supplied summary metadata, into the preview digest.
+Require deferred summary line numbers to fit the exact integer range for
+[I-JSON interchange](https://www.rfc-editor.org/rfc/rfc7493#section-2.2) so
+canonicalization cannot round distinct line numbers to the same digest input.
+The original is the default. An explicit `use_summary: false` normalizes to
+the default. Requesting a summary waits for the separately specified summary
+milestone. Read only selected bodies. The existing Codex budget run reuses this
+preview and checks consent before reservation. Search and live tracker access
+are outside this change.

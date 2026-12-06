@@ -133,9 +133,40 @@ identifies the selection you inspected; it does not confirm delivery.
 
 A request can name up to 128 local catalogs containing 1,024 entries in total.
 Each catalog has a 1 MiB limit and together they can use up to 4 MiB. The
-existing source and payload limits also apply. This preview supports explicit
-files and named skills. Named-source retrieval and search are
-scheduled for the catalog milestone.
+existing source and payload limits also apply.
+
+### Select an excerpt by its catalog ID
+
+A team can export a ticket once and refer to it by name in multiple tasks.
+For example, put the ticket title on line 1 of `exports/refund.txt` and its
+acceptance criterion on line 2. Save this catalog as `team/jira.json`:
+
+```json
+{"version":1,"namespace":"jira","entries":[
+  {"id":"PAY-42","kind":"source","description":"Refund acceptance criterion",
+   "path":"exports/refund.txt","lines":[2,2],
+   "origin":{"ref":"acme-jira:PAY-42","revision":"r18"}}
+]}
+```
+
+Save the following as `tasks/refund-source.json` and run
+`factory context preview --request tasks/refund-source.json`:
+
+```json
+{"version":1,"catalogs":["team/jira.json"],"select":[{"source":"jira:PAY-42"}]}
+```
+
+The preview shows line 2 as source evidence, with its qualified ID, local path,
+line range, whole-file hash and the revision declared by the exporter. It reads
+the export locally. To detect an edit that silently moves the criterion, add
+`range_sha256` to the declaration with the SHA-256 of the exact line bytes,
+including the original line ending. A stale pin blocks preview and a budgeted
+Codex run. To use changed material, inspect it and approve the new digest.
+
+Multiple selectors for the same source range preserve each distinct citation
+in request order and include the text once. Each citation counts toward the
+payload cap. Sources currently deliver their original text. Search and summary
+selection are later milestones.
 
 ### Deliver an approved preview to Codex
 

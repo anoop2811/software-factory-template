@@ -179,7 +179,7 @@ func decodeSelections(data jsontext.Value) ([]selection, error) {
 	dec := jsontext.NewDecoder(bytes.NewReader(data))
 	start, err := dec.ReadToken()
 	if err != nil || start.Kind() != '[' {
-		return nil, invalid("expected a select array of file or skill selections")
+		return nil, invalid("expected a select array of file, source or skill selections")
 	}
 	var selections []selection
 	for dec.PeekKind() != ']' {
@@ -193,26 +193,35 @@ func decodeSelections(data jsontext.Value) ([]selection, error) {
 		selections = append(selections, sel)
 	}
 	if len(selections) == 0 {
-		return nil, invalid("select at least one file or skill")
+		return nil, invalid("select at least one file, source or skill")
 	}
 	return selections, nil
 }
 
 func decodeSelection(dec *jsontext.Decoder, index int) (selection, error) {
 	var entry struct {
-		File  jsontext.Value `json:"file"`
-		Skill jsontext.Value `json:"skill"`
-		Lines jsontext.Value `json:"lines"`
+		File       jsontext.Value `json:"file"`
+		Skill      jsontext.Value `json:"skill"`
+		Source     jsontext.Value `json:"source"`
+		Lines      jsontext.Value `json:"lines"`
+		UseSummary jsontext.Value `json:"use_summary"`
 	}
 	if err := json.UnmarshalDecode(dec, &entry, json.RejectUnknownMembers(true)); err != nil {
-		return selection{}, invalid("invalid file or skill selection %d: check fields and types", index)
+		return selection{}, invalid("invalid selection %d: check fields and types", index)
 	}
 	var sel selection
-	if entry.Skill != nil {
-		if entry.File != nil || entry.Lines != nil {
-			return selection{}, invalid("selection %d combines skill with file or lines", index)
+	if entry.UseSummary != nil && (entry.Source == nil || entry.UseSummary.Kind() != 'f') {
+		return selection{}, invalid("selection %d supports only original sources; omit use_summary or set it to false on a source", index)
+	}
+	if entry.Source != nil || entry.Skill != nil {
+		if entry.File != nil || entry.Lines != nil || (entry.Source != nil && entry.Skill != nil) {
+			return selection{}, invalid("selection %d must name exactly one file, source or skill; only a file accepts lines", index)
 		}
-		if json.Unmarshal(entry.Skill, &sel.Skill) != nil || sel.Skill == "" {
+		if entry.Source != nil {
+			if json.Unmarshal(entry.Source, &sel.Source) != nil || !validQualifiedID(sel.Source) {
+				return selection{}, invalid("selection %d requires a qualified source ID", index)
+			}
+		} else if json.Unmarshal(entry.Skill, &sel.Skill) != nil || !validQualifiedID(sel.Skill) {
 			return selection{}, invalid("selection %d requires a qualified skill ID", index)
 		}
 		return sel, nil

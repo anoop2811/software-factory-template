@@ -9378,3 +9378,23 @@ catalog by hand with distinct IDs. Keep the existing duplicate-path diagnostic
 for catalog validation and saved requests. The files and the catalog stay local.
 Ranked retrieval and the measurement of query results belong to the next part
 of the 60% milestone.
+
+## Decision 192 (2026-12-06 UTC): search scoped local catalog sources in saved requests
+
+Implement [Spec 003 FR5 and FR6](../specs/003-task-context-and-skills.md#fr5)
+at the existing preview and consent boundaries. Rank in-scope sources by the
+number of distinct query words matched in their qualified ID, description and
+tags. Break ties by qualified ID. Use Unicode letters and digits and simple
+case folding. Match the consuming directory by path component. The default
+scope is the worktree root. Preserve the exact query in the consent digest.
+
+Admit required material first. Inspect at most 64 matching source declarations
+per request, including explicit matches. Refuse broader queries before reading
+candidate bodies, and bound the total qualified candidate ID bytes to 4 MiB.
+Use tracked files for optional material, preserving the existing explicit-file
+policy. Charge source reads once per path against the existing 4 MiB allowance.
+Show each optional admission or omission with its rank, qualified ID and reason.
+An explicitly selected ID keeps its existing representation and reason.
+Retain additional citations only when they fit the exact canonical payload cap.
+Report an empty search in preview and block empty managed delivery before reservation.
+Local search requires no service or model calls.

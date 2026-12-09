@@ -121,14 +121,24 @@ var _ = Describe("Markdown context catalog generation", func() {
 		writeContextFixture(repo, "task.json", `{"version":1,"catalogs":["catalog.json"],"select":[{"source":"team:`+a.ID+`"}]}`)
 		preview := func() cliResult { return cli("context", "preview", "--request", "task.json", "--json") }
 		validate := func() cliResult { return cli("context", "validate", "--catalog", "catalog.json") }
+		imageGit(repo, "add", "a.md")
+		writeContextFixture(repo, "search.json", `{"version":1,"catalogs":["catalog.json"],"search":{"query":"shared"}}`)
+		search := func() fileContextEnvelope {
+			return fileContextJSON(cli("context", "preview", "--request", "search.json", "--json"))
+		}
 		writeContextFixture(repo, "a.md", body+"#\nedited outside\n")
 		Expect(validate().status).To(BeZero())
-		Expect(string(fileContextJSON(preview()).Payload)).To(ContainSubstring(`"lines":[1,2]`))
+		originalPreview := fileContextJSON(preview())
+		Expect(string(originalPreview.Payload)).To(ContainSubstring(`"lines":[1,2]`))
+		Expect(search().Payload).To(Equal(originalPreview.Payload))
 		writeContextFixture(repo, "a.md", "# Outer\n\n"+body+"#\nedited outside\n")
 		for _, refusal := range []cliResult{validate(), preview()} {
 			fileContextRefusal(refusal)
 			Expect(refusal.stderr).To(ContainSubstring("team:" + a.ID))
 		}
+		omitted := search()
+		Expect(searchItems(omitted).Items).To(BeEmpty())
+		Expect(searchOmissions(omitted)).To(Equal(map[string]string{"team:" + a.ID: "stale_range"}))
 		regenerated := generate("a.md")
 		moved := collect(regenerated)["a.md"]
 		Expect(moved.ID).To(Equal(a.ID))
@@ -138,6 +148,7 @@ var _ = Describe("Markdown context catalog generation", func() {
 		Expect(validate().status).To(BeZero())
 		replayed := string(fileContextJSON(preview()).Payload)
 		Expect(replayed).To(ContainSubstring(`"lines":[3,4]`))
+		Expect(string(search().Payload)).To(Equal(replayed))
 		Expect(replayed).To(ContainSubstring(`"text":"## Shared ##\nbody\n"`))
 		writeContextFixture(repo, "renamed.md", "# Outer\n\n"+body)
 		renamed := collect(generate("renamed.md"))["renamed.md"]

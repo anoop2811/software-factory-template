@@ -1,0 +1,6 @@
+{
+  "version": 1,
+  "select": [
+    { "file": "schemas/context/v1/examples/refunds.md", "source": "payments:approval" }
+  ]
+}

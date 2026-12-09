@@ -67,6 +67,46 @@ An operational read failure exits 1. If Git warns while checking file eligibilit
 Check that the repository index and Git ignore files are readable. See [Spec 003](../specs/003-task-context-and-skills.md#8-api-contract)
 for the JSON fields and managed-delivery milestones.
 
+### Validate a context export before using it
+
+Teams can generate a v1 request and catalog in any language. In a factory
+source checkout, use the [request schema](../schemas/context/v1/request.schema.json)
+for a task and the [catalog schema](../schemas/context/v1/catalog.schema.json)
+for its source and skill declarations. Each Draft 2020-12 schema is a
+standalone file. Configure your editor or validator with the local schema
+path. The factory rejects unknown fields in the exported data, including
+instance-level `$schema` annotations.
+
+For example, with the optional `jv` validator installed, run these commands
+from the checkout root:
+
+```sh
+jv schemas/context/v1/catalog.schema.json schemas/context/v1/examples/valid/catalog-payments.json
+jv schemas/context/v1/request.schema.json schemas/context/v1/examples/valid/request-review.json
+```
+
+Both checks run offline. Substitute your export for the second argument.
+The [rejected examples](../schemas/context/v1/examples/invalid) show a selector
+that combines two kinds and a range pin that omits the line numbers.
+
+Next, run the factory against the worktree that contains the declared paths.
+With a development binary built after v0.2.1, try the shipped example:
+
+```sh
+factory context validate --catalog schemas/context/v1/examples/valid/catalog-payments.json
+factory context preview --request schemas/context/v1/examples/valid/request-review.json
+```
+
+The preview shows the refund threshold as source evidence and the review
+procedure as a skill for the reviewer role. The CLI checks the files, range
+order and content hashes, resolves qualified IDs, and enforces role and byte
+limits. Emit integer fields as plain JSON integers. A schema validator sees
+parsed values and may accept equivalent number spellings or miss duplicate
+object keys rejected by the CLI. Search requires at least one Unicode letter
+or digit. The v1 schema also describes `use_summary: true` for producers
+targeting the full contract. This build delivers original excerpts and
+refuses explicit summary requests.
+
 ### Include a procedure for a particular role
 
 A catalog names procedures that already live in your repository. For example,

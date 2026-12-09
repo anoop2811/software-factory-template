@@ -1,0 +1,24 @@
+{
+  "version": 1,
+  "namespace": "payments",
+  "entries": [
+    {
+      "id": "approval",
+      "kind": "source",
+      "description": "Approval threshold for refunds",
+      "path": "schemas/context/v1/examples/refunds.md",
+      "lines": [3, 3],
+      "range_sha256": "9e392dd113f0fbc189b8debc36c385c8ca8666f9bd175968e5aeed22a014fa8a",
+      "scope": "services/payments",
+      "tags": ["refunds", "approval"]
+    },
+    {
+      "id": "review",
+      "kind": "skill",
+      "description": "Review a refund approval",
+      "path": "schemas/context/v1/examples/refunds.md",
+      "lines": [7, 7],
+      "roles": ["reviewer"]
+    }
+  ]
+}

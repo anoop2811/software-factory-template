@@ -98,9 +98,14 @@ factory context preview --request schemas/context/v1/examples/valid/request-revi
 ```
 
 The preview shows the refund threshold as source evidence and the review
-procedure as a skill for the reviewer role. The CLI checks the files, range
-order and content hashes, resolves qualified IDs, and enforces role and byte
-limits. Emit integer fields as plain JSON integers. A schema validator sees
+procedure as a skill for the reviewer role. The CLI checks that entry IDs are
+unique within each catalog and namespaces are unique across loaded catalogs.
+It checks files, range order, optional pins, role compatibility and the payload
+cap. Each request or catalog document has a 1 MiB input limit measured in
+bytes, including its JSON syntax. Paths use `/` as the separator on supported
+Linux and macOS hosts. A backslash is part of a filename on those hosts.
+
+Emit integer fields as plain JSON integers. A schema validator sees
 parsed values and may accept equivalent number spellings or miss duplicate
 object keys rejected by the CLI. Search requires at least one Unicode letter
 or digit. The v1 schema also describes `use_summary: true` for producers

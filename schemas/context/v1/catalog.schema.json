@@ -10,6 +10,7 @@
     "entries": {
       "type": "array",
       "maxItems": 1024,
+      "description": "Each local ID must be unique within this catalog. The factory checks IDs across the entries.",
       "items": { "$ref": "#/$defs/entry" }
     }
   },

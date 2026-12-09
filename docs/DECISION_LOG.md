@@ -9409,7 +9409,7 @@ load just the schema it needs. The schemas describe the v1 interchange,
 including summary declarations. The current CLI can deliver original sources;
 requesting a summary remains a later milestone.
 
-Check field names, types, selector variants, structural limits and declarations
+Check field names, types, selector variants, array counts and numeric limits
 offline. Use the factory CLI for worktree eligibility, ordered ranges, resolved
 IDs, content pins, role compatibility and canonical payload size. Exercise a
 real request and catalog together as well as structurally invalid examples.

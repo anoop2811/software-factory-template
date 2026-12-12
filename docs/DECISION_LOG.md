@@ -9416,3 +9416,10 @@ real request and catalog together as well as structurally invalid examples.
 Use the [Apache-2.0 Go validator v6.0.3](https://github.com/santhosh-tekuri/jsonschema/releases/tag/v6.0.3)
 (released August 6, 2026) in the factory's acceptance suite. The production
 binary and generated projects need no schema-validation dependency.
+
+## Decision 195 (2026-12-12 UTC): patch current builds while preserving historical compiler evidence
+
+Build current factory artifacts with Go 1.27.5 and use x/net v0.64.0 in the
+review client. Migration qualification retains the original Go 1.27.3 and
+1.27.4 compilers for their respective predecessors. The advisory, affected
+jobs and compiler checks are recorded in [ADR 0157](adr/0157-go-compiler-security-patch.md).

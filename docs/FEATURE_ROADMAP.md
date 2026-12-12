@@ -16,7 +16,7 @@ estimates. Update only from observed acceptance results.
 |---|---|---|---|---|---|
 | P0 — First | Budgeting and observability | Run plan, enforced invocation limits, truthful usage metadata and reports | Task/session limits; estimate warning or stop; JSON export | No model calls for reporting; unknown usage stays unknown | 100% — shipped in v0.2.0, deterministic acceptance (Decision 46) |
 | P1 | Loop engineering | Bounded implement/test/review/repair, progress detection and checkpoints | Manual, bounded repair, explicitly unattended | Manual first; limited opt-in attempts | 100% — shipped in v0.2.0, deterministic acceptance (Decision 47) |
-| P1 | Context engineering and Skills | [Task-specific context and on-demand procedures](../specs/003-task-context-and-skills.md) | Explicit files, local retrieval, optional summaries | Local selection and bounded context | 40% merged (offline preview and Codex delivery, Decision 188). Catalog inspection (#198), named-source preview (#199), Markdown generation (#200) and scoped search (#201) are merged. Producer schemas and tracker examples belong to the 60% milestone |
+| P1 | Context engineering and Skills | [Task-specific context and on-demand procedures](../specs/003-task-context-and-skills.md) | Explicit files, local retrieval, optional summaries | Local selection and bounded context | 40% merged (offline preview and Codex delivery, Decision 188). Catalog inspection (#198), named-source preview (#199), Markdown generation (#200) and scoped search (#201) are merged. Producer schemas (#202) are merged. Decision 194 provides the first Aha! Feature–Jira Epic example. The story-level Aha!–Jira example, Linear and factory dogfooding are pending for 60% |
 | P1 | Memory engineering | Scoped records, provenance, freshness, supersession and handoffs using [Spec 003 for retrieval](../specs/003-task-context-and-skills.md#memory-handoff) | Off, session, project, explicitly shared team | Local files and lexical search | 0% |
 | P1 | Harness engineering | Capability probes, isolation and evidence tied to tested code | Existing gates, isolated execution, stricter boundaries | Shared scripts and native controls | 0% |
 | P2 — Next | Graph engineering | Executable resumable recipes, typed handoffs and deterministic aggregation. [First proposed pilot](#work-order-pilot) | Serial, bounded parallel, task-specific graphs | One active role; preserve role separation | 0% |
@@ -80,3 +80,15 @@ Report remote CI for the published revision separately, and preserve required hu
 
 Pilot one real factory issue against the current manual handoff process. Record manual handoffs,
 model calls and whether a reviewer could decide from the evidence without requesting missing proof.
+
+### Optional BMAD follow-ups
+
+1. During the work-order pilot, try BMAD's [initiative slicing exercise](https://docs.bmad-method.org/plan/write-and-slice-the-initiative/)
+   on one real issue. Ask what behavior a developer can verify when the PR lands. If there are
+   two independent outcomes, split them before implementation. Record whether the reviewer
+   could accept each PR independently and how many planning turns it took.
+2. After the Aha!–Jira and Linear examples, try a read-only handoff from one approved local
+   [BMAD story](https://docs.bmad-method.org/reference/map-your-tracker/). Export its original
+   requirement ID, acceptance criterion and source revision through the v1 schemas. Check that
+   preview includes all three, excludes sibling stories and uses zero model calls. Keep BMAD
+   optional and use the factory's existing budget, role controls and review for execution.

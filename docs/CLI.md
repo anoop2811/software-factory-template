@@ -112,6 +112,10 @@ or digit. The v1 schema also describes `use_summary: true` for producers
 targeting the full contract. This build delivers original excerpts and
 refuses explicit summary requests.
 
+The [offline Aha!–Jira example](../examples/context/tracker-export/README.md) builds a request
+for one assigned Jira story from a local snapshot. Run it to see the story, its epic, the linked
+product requirement and the initiative objective with their upstream revisions.
+
 ### Include a procedure for a particular role
 
 A catalog names procedures that already live in your repository. For example,

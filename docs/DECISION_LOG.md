@@ -9417,6 +9417,21 @@ Use the [Apache-2.0 Go validator v6.0.3](https://github.com/santhosh-tekuri/json
 (released August 6, 2026) in the factory's acceptance suite. The production
 binary and generated projects need no schema-validation dependency.
 
+
+## Decision 194 (2026-12-12 UTC): export a linked Aha! feature and Jira epic offline
+
+Implement the first [AC9 work-item profile](../specs/003-task-context-and-skills.md#work-item-mappings)
+as a standalone Go example in the source distribution. The team supplies a local snapshot,
+an ordered single-link mapping and the assigned ticket ID. Each mapping step names the
+source instance, catalog namespace, native type and selected text field. Follow explicit
+record links and preserve the upstream revision in each citation. Emit one pinned excerpt
+per selected record, two ordinary catalogs and a request. Publish into a fresh
+`exports/` directory and refuse an existing destination. Keep tracker dependencies
+and credentials outside the factory CLI.
+
+Track BMAD planning and a read-only story handoff as optional follow-ups to the current
+tracker examples. Evaluate them against existing scope, budget and provenance controls.
+
 ## Decision 195 (2026-12-12 UTC): patch current builds while preserving historical compiler evidence
 
 Build current factory artifacts with Go 1.27.5 and use x/net v0.64.0 in the

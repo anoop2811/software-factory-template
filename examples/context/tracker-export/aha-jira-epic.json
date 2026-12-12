@@ -1,0 +1,6 @@
+[
+  {"instance":"acme-jira","namespace":"jira","type":"Story","field":"acceptance"},
+  {"instance":"acme-jira","namespace":"jira","type":"Epic","field":"scope","via":"parent"},
+  {"instance":"acme-aha","namespace":"aha","type":"Feature","field":"requirement","via":"counterpart"},
+  {"instance":"acme-aha","namespace":"aha","type":"Initiative","field":"objective","via":"initiative"}
+]

@@ -38,7 +38,7 @@ jobs:
           fetch-depth: 0
       - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
         with:
-          go-version: '1.27.4'
+          go-version: '1.27.5'
           cache: true
           cache-dependency-path: |
             go.sum
@@ -62,7 +62,7 @@ jobs:
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ runner.temp }}/factory-quality-tools
-          key: factory-quality-v2-${{ runner.os }}-${{ runner.arch }}-go1.27.4-golangci-v2.14.0-govuln-v1.7.0-${{ hashFiles('tools/security/go.mod', 'tools/security/go.sum') }}
+          key: factory-quality-v2-${{ runner.os }}-${{ runner.arch }}-go1.27.5-golangci-v2.14.0-govuln-v1.7.0-${{ hashFiles('tools/security/go.mod', 'tools/security/go.sum') }}
       - name: Add pinned quality tools to PATH
         run: echo "$RUNNER_TEMP/factory-quality-tools" >> "$GITHUB_PATH"
       - name: Install pinned quality tools
@@ -84,7 +84,7 @@ jobs:
             acceptance/qualification.test
             .factory/qualification/prepared-v1/ginkgo
             .factory/qualification/prepared-v1/receipt.json
-          key: factory-prepared-v1-${{ github.run_id }}-${{ github.sha }}-${{ runner.os }}-${{ runner.arch }}-go1.27.4-race-${{ hashFiles('go.mod', 'go.sum') }}
+          key: factory-prepared-v1-${{ github.run_id }}-${{ github.sha }}-${{ runner.os }}-${{ runner.arch }}-go1.27.5-race-${{ hashFiles('go.mod', 'go.sum') }}
       - name: Retain preparation evidence
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -152,9 +152,29 @@ jobs:
             *) echo "Historical Go compiler must have an absolute path" >&2; exit 1 ;;
           esac
           printf 'FACTORY_HISTORICAL_GO=%s\n' "$historical_go" >> "$GITHUB_ENV"
-      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+      # docs/adr/0157-go-compiler-security-patch.md:11
+      - name: Set up the review predecessor compiler
+        if: matrix.group == 'ci-migration'
+        uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        env:
+          GOTOOLCHAIN: local
+          GOENV: 'off'
         with:
           go-version: '1.27.4'
+          cache: false
+      - name: Retain the review predecessor compiler path
+        if: matrix.group == 'ci-migration'
+        shell: bash
+        run: |
+          historical_go="$(command -v go)"
+          case "$historical_go" in
+            /*) ;;
+            *) echo "Historical Go compiler must have an absolute path" >&2; exit 1 ;;
+          esac
+          printf 'FACTORY_REVIEW_PREDECESSOR_GO=%s\n' "$historical_go" >> "$GITHUB_ENV"
+      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        with:
+          go-version: '1.27.5'
           cache: true
           cache-dependency-path: |
             go.sum
@@ -181,7 +201,7 @@ jobs:
             acceptance/qualification.test
             .factory/qualification/prepared-v1/ginkgo
             .factory/qualification/prepared-v1/receipt.json
-          key: factory-prepared-v1-${{ github.run_id }}-${{ github.sha }}-${{ runner.os }}-${{ runner.arch }}-go1.27.4-race-${{ hashFiles('go.mod', 'go.sum') }}
+          key: factory-prepared-v1-${{ github.run_id }}-${{ github.sha }}-${{ runner.os }}-${{ runner.arch }}-go1.27.5-race-${{ hashFiles('go.mod', 'go.sum') }}
           fail-on-cache-miss: true
       - name: Require exact prepared suite cache
         env:

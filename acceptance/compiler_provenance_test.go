@@ -114,7 +114,7 @@ var _ = Describe("Compiler provenance across artifact readers", Ordered, Continu
 			DescribeTable("accepts canonical compiler provenance without equating it to the reader pin", func(compiler string) {
 				setCompiler(compiler)
 				check(true, "")
-			}, Entry("historical patch", "go1.27.3"), Entry("current patch", "go1.27.4"), Entry("future grammar control", "go1.28.0"), Entry("zero components", "go1.0.0"), Entry("maximum component width", "go1.999999999.999999999"))
+			}, Entry("historical patch", "go1.27.3"), Entry("current patch", "go1.27.5"), Entry("future grammar control", "go1.28.0"), Entry("zero components", "go1.0.0"), Entry("maximum component width", "go1.999999999.999999999"))
 
 			// per docs/adr/0149-compiler-provenance-and-security-patches.md:277
 			// per docs/adr/0149-compiler-provenance-and-security-patches.md:37

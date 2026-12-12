@@ -42,11 +42,21 @@ var slug = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._-]*$`)
 func readJSON(path string, value any) error {
 	f, err := os.OpenInRoot(filepath.Dir(path), filepath.Base(path))
 	if err != nil {
+		if pathErr, ok := errors.AsType[*os.PathError](err); ok {
+			return fmt.Errorf("cannot open input: %w", pathErr.Err)
+		}
 		return errors.New("cannot open input")
 	}
 	defer f.Close()
 	if err := json.UnmarshalRead(f, value, json.RejectUnknownMembers(true)); err != nil {
-		return errors.New("invalid input JSON or record shape")
+		// Decoder messages can quote private fields and values. Return only the offset.
+		if syntax, ok := errors.AsType[*jsontext.SyntacticError](err); ok {
+			return fmt.Errorf("invalid JSON near byte %d", syntax.ByteOffset)
+		}
+		if shape, ok := errors.AsType[*json.SemanticError](err); ok {
+			return fmt.Errorf("invalid record shape near byte %d", shape.ByteOffset)
+		}
+		return errors.New("cannot decode input")
 	}
 	return nil
 }
@@ -103,8 +113,11 @@ func build(profile []step, records []record, ticket string) (export, error) {
 		}
 		if previous != nil {
 			targets := previous.Links[s.Via]
-			if len(targets) != 1 || targets[0].Instance != s.Instance || !slug.MatchString(targets[0].ID) {
-				return nil, fmt.Errorf("%s:%s needs one %q link to %s", previous.Instance, previous.ID, s.Via, s.Instance)
+			if len(targets) != 1 {
+				return nil, fmt.Errorf("%s:%s expected one %q link to %s, found %d", previous.Instance, previous.ID, s.Via, s.Instance, len(targets))
+			}
+			if targets[0].Instance != s.Instance || !slug.MatchString(targets[0].ID) {
+				return nil, fmt.Errorf("%s:%s needs a valid %q link to instance %s", previous.Instance, previous.ID, s.Via, s.Instance)
 			}
 			key = targets[0]
 		}
@@ -152,32 +165,34 @@ func build(profile []step, records []record, ticket string) (export, error) {
 	return out, nil
 }
 
-// Stage the whole bundle privately. Concurrent exporters can only publish a complete,
-// nonempty directory. An existing destination (including an empty directory) is retained.
-func (e export) publish() (err error) {
-	if _, err := os.Lstat("exports"); !errors.Is(err, os.ErrNotExist) {
-		return errors.New("a fresh exports destination is required")
-	}
-	stage, err := os.MkdirTemp(".", ".tracker-export-")
-	if err != nil {
+// Reserve the destination in one operation. Publish the complete request last.
+func (e export) publish() error {
+	if err := os.Mkdir("exports", 0700); err != nil {
+		if errors.Is(err, os.ErrExist) {
+			return errors.New("a fresh exports destination is required")
+		}
 		return err
 	}
-	defer func() {
-		if err != nil {
-			_ = os.RemoveAll(stage) // Only the private staging directory from this invocation.
-		}
-	}()
-	root, err := os.OpenRoot(stage)
+	root, err := os.OpenRoot("exports")
 	if err != nil {
 		return err
 	}
 	defer root.Close()
 	for _, f := range e {
-		if err := root.WriteFile(f.name, f.data, 0600); err != nil {
+		name := f.name
+		if name == "request.json" {
+			name = ".request.tmp"
+		}
+		dst, err := root.OpenFile(name, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0600)
+		if err != nil {
+			return err
+		}
+		_, writeErr := dst.Write(f.data)
+		if err := errors.Join(writeErr, dst.Close()); err != nil {
 			return err
 		}
 	}
-	return os.Rename(stage, "exports")
+	return root.Rename(".request.tmp", "request.json")
 }
 
 func run(args []string) error {

@@ -150,8 +150,11 @@ var _ = Describe("Offline Aha! and Jira tracker export", Ordered, ContinueOnFail
 		for i, item := range body.Items {
 			path := item.Citations[0].Path
 			original := trackerFile(repo, path)
-			edited := strings.Replace(original, want[i].field, "Tampered with this field.", 1)
-			Expect(edited).NotTo(Equal(original))
+			lines := strings.Split(original, "\n")
+			Expect(len(lines)).To(BeNumerically(">=", 2))
+			Expect(lines[1]).To(Equal(want[i].field))
+			lines[1] = "Tampered with this field."
+			edited := strings.Join(lines, "\n")
 			writeContextFixture(repo, path, edited)
 			stale := preview()
 			fileContextRefusal(stale)
@@ -201,31 +204,35 @@ var _ = Describe("Offline Aha! and Jira tracker export", Ordered, ContinueOnFail
 			GinkgoHelper()
 			r := run()
 			Expect(r.status).NotTo(BeZero())
-			Expect(r.stderr).To(MatchRegexp(diagnostic))
+			Expect(r.stderr).To(ContainSubstring(diagnostic))
 			Expect(r.stdout + r.stderr).NotTo(ContainSubstring("PRIVATE-NOTE-EXAMPLE"))
 			Expect(r.stdout + r.stderr).NotTo(ContainSubstring("SIGNED-URL-EXAMPLE"))
 			_, err := os.Stat(filepath.Join(repo, "exports", "request.json"))
 			Expect(os.IsNotExist(err)).To(BeTrue())
 		}
-		for _, targets := range [][]map[string]string{
-			nil,
-			{{"instance": "acme-aha", "id": "ABSENT"}},
-			{{"instance": "another-aha", "id": "REF-12"}},
-			{{"instance": "acme-aha", "id": "REF-12"}, {"instance": "acme-aha", "id": "REF-99"}},
+		const counterpartCount = `acme-jira:PAY-100 expected one "counterpart" link to acme-aha, found `
+		for _, tc := range []struct {
+			targets    []map[string]string
+			diagnostic string
+		}{
+			{nil, counterpartCount + "0"},
+			{[]map[string]string{{"instance": "acme-aha", "id": "ABSENT"}}, "acme-aha:ABSENT missing"},
+			{[]map[string]string{{"instance": "another-aha", "id": "REF-12"}}, `acme-jira:PAY-100 needs a valid "counterpart" link to acme-aha`},
+			{[]map[string]string{{"instance": "acme-aha", "id": "REF-12"}, {"instance": "acme-aha", "id": "REF-99"}}, counterpartCount + "2"},
 		} {
-			if len(targets) == 0 {
+			if len(tc.targets) == 0 {
 				delete(epic.Links, "counterpart")
 			} else {
-				epic.Links["counterpart"] = targets
+				epic.Links["counterpart"] = tc.targets
 			}
 			trackerJSON(repo, "snapshot.json", records)
-			refusal("PAY-100|counterpart|ABSENT|REF-12")
+			refusal(tc.diagnostic)
 		}
 
 		epic.Links["counterpart"] = link
 		Expect(byID["REF-12"]).NotTo(BeNil())
 		trackerJSON(repo, "snapshot.json", append(records, *byID["REF-12"]))
-		refusal("acme-aha:REF-12")
+		refusal("duplicate snapshot identity acme-aha:REF-12")
 
 		Expect(byID["REF-99"]).NotTo(BeNil())
 		trackerJSON(repo, "snapshot.json", append(records, *byID["REF-99"]))

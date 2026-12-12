@@ -44,5 +44,7 @@ record. Targets are identified by instance and ID. All three links in this profi
 Choose fields approved for sharing. The exporter includes the selected text verbatim alongside
 its native label and ID. Review the preview if a selected field might itself contain sensitive
 text. Use a fresh worktree root for each export. An existing `exports/` directory is preserved,
-and an invalid mapping produces no new request. This source example demonstrates the
+and an invalid mapping produces no new request. A disk-write failure can leave private
+partial files. A completed export is identified by `exports/request.json`, which is published
+last. Retry in a fresh worktree. This source example demonstrates the
 [Feature-to-Epic profile](../../../specs/003-task-context-and-skills.md#work-item-mappings).

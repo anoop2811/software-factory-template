@@ -4,13 +4,11 @@ import (
 	"bytes"
 	"context"
 	"crypto/sha256"
-	"debug/buildinfo"
 	"encoding/json"
 	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
-	"runtime"
 	"strings"
 	"syscall"
 	"time"
@@ -85,27 +83,6 @@ func installedReviewRead(root string) []byte {
 	body, err := os.ReadFile(path)
 	Expect(err).NotTo(HaveOccurred())
 	return body
-}
-
-// This merged predecessor already requires 1.27.4. Older image callers retain
-// the separate, unchanged exact-1.27.3 historical compiler qualification.
-// per docs/adr/0154-installed-review-workflow-migration.md:129
-func buildInstalledReviewPredecessor(source, destination string, args ...string) {
-	GinkgoHelper()
-	compiler, err := exec.LookPath("go")
-	Expect(err).NotTo(HaveOccurred())
-	compiler, err = filepath.EvalSymlinks(compiler)
-	Expect(err).NotTo(HaveOccurred())
-	Expect(filepath.IsAbs(compiler)).To(BeTrue())
-	environment := map[string]string{"GOTOOLCHAIN": "local", "GOROOT": "", "GOENV": "off", "GOWORK": "off", "GOFLAGS": "", "GOEXPERIMENT": "", "GOOS": runtime.GOOS, "GOARCH": runtime.GOARCH}
-	version := imageProcess(source, environment, compiler, "version")
-	Expect(version.status).To(BeZero(), "%+v", version)
-	Expect(strings.Fields(version.stdout)).To(Equal([]string{"go", "version", "go1.27.4", runtime.GOOS + "/" + runtime.GOARCH}))
-	built := imageProcess(source, environment, compiler, args...)
-	Expect(built.status).To(BeZero(), "immutable reviewed predecessor build: %+v", built)
-	info, err := buildinfo.ReadFile(destination)
-	Expect(err).NotTo(HaveOccurred())
-	Expect(info.GoVersion).To(Equal("go1.27.4"))
 }
 
 // Initialize with the actual reviewed predecessor binary, then enable through

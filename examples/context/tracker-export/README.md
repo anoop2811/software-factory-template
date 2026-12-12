@@ -45,16 +45,17 @@ title, a private note and a signed attachment URL stay out of the export.
 Use a trusted, locally prepared snapshot in the shape of [snapshot.json](snapshot.json).
 Each record has an instance, ID, native type label, upstream revision, fields and optional
 named links. Supply the immutable revision provided by the upstream export. Use portable
-letters, digits, dots, underscores and hyphens for instance, ID and revision tokens,
+letters, digits, dots, underscores and hyphens for instance, record ID, type ID and revision tokens,
 beginning with a letter or digit. Choose exactly one type selector for each step.
 `type` matches the snapshot label exactly, including spaces and capitalization.
 `type_id` matches a stable identifier. Every selected record needs a nonblank native
 label for its excerpt, including records matched by identifier. For example,
-the story profile selects Jira type `10042`. If the team renames it, the exported text
+the story profile checks type `10042` on the assigned ticket in the configured Jira
+instance. If the team renames it, the exported text
 uses the new display label. Choose lowercase catalog namespace slugs and reserve
 `request` for the saved request. Each step after the assignment names one required
 link in `via`. By default it follows the preceding record. Set `from_step` to the
-one-based number of an earlier step to follow a link from that record. In the
+one-based number of any earlier step, including the immediately preceding one. In the
 story profile step 3 uses `"from_step": 1` to follow the assigned ticket’s
 `parent` link. Resolve targets by instance and ID, even when two titles match.
 A record can supply links to several steps. Selecting the same instance and record

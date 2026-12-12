@@ -9445,6 +9445,6 @@ For the second [AC9 profile](../specs/003-task-context-and-skills.md#work-item-m
 let a link step name an earlier selection using a one-based `from_step`. The default
 remains the preceding selection. The assigned ticket supplies both its direct
 Feature link and its parent Epic link. The Epic supplies its own Aha! counterpart.
-Select a Jira custom type by the project's stable `type_id` and keep the snapshot's
+Match the assigned Jira record's stable `type_id` in the configured instance and keep the snapshot's
 native display label in the excerpt. Existing profiles can continue matching by
 label. All links in this example are required and resolved by instance and record ID.

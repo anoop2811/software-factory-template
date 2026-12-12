@@ -279,7 +279,7 @@ var _ = Describe("Offline Aha! and Jira tracker export", Ordered, ContinueOnFail
 		Expect(profile).To(HaveLen(4))
 		profile[0]["type"] = "Delivery Slice"
 		trackerJSON(repo, "profile.json", profile)
-		refusal("step 1")
+		refusal("invalid mapping at step 1")
 		delete(profile[0], "type")
 		trackerJSON(repo, "profile.json", profile)
 

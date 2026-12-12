@@ -9417,6 +9417,7 @@ Use the [Apache-2.0 Go validator v6.0.3](https://github.com/santhosh-tekuri/json
 (released August 6, 2026) in the factory's acceptance suite. The production
 binary and generated projects need no schema-validation dependency.
 
+
 ## Decision 194 (2026-12-12 UTC): export a linked Aha! feature and Jira epic offline
 
 Implement the first [AC9 work-item profile](../specs/003-task-context-and-skills.md#work-item-mappings)

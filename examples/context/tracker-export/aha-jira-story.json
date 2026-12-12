@@ -1,0 +1,6 @@
+[
+  {"instance":"acme-jira","namespace":"jira","type_id":"10042","field":"custom_criteria"},
+  {"instance":"acme-aha","namespace":"aha","type":"Feature","field":"requirement","via":"counterpart"},
+  {"instance":"acme-jira","namespace":"jira","type":"Epic","field":"scope","from_step":1,"via":"parent"},
+  {"instance":"acme-aha","namespace":"aha","type":"Master Feature","field":"goal","via":"counterpart"}
+]

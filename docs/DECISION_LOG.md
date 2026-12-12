@@ -9438,3 +9438,13 @@ Build current factory artifacts with Go 1.27.5 and use x/net v0.64.0 in the
 review client. Migration qualification retains the original Go 1.27.3 and
 1.27.4 compilers for their respective predecessors. The advisory, affected
 jobs and compiler checks are recorded in [ADR 0157](adr/0157-go-compiler-security-patch.md).
+
+## Decision 196 (2026-12-12 UTC): export a Jira story and its direct Aha! counterpart
+
+For the second [AC9 profile](../specs/003-task-context-and-skills.md#work-item-mappings),
+let a link step name an earlier selection using a one-based `from_step`. The default
+remains the preceding selection. The assigned ticket supplies both its direct
+Feature link and its parent Epic link. The Epic supplies its own Aha! counterpart.
+Select a Jira custom type by the project's stable `type_id` and keep the snapshot's
+native display label in the excerpt. Existing profiles can continue matching by
+label. All links in this example are required and resolved by instance and record ID.

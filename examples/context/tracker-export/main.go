@@ -23,6 +23,7 @@ type ref struct {
 type record struct {
 	ref      `json:",inline"`
 	Type     string                    `json:"type"`
+	TypeID   string                    `json:"type_id"`
 	Revision string                    `json:"revision"`
 	Fields   map[string]jsontext.Value `json:"fields"`
 	Links    map[string][]ref          `json:"links"`
@@ -32,8 +33,27 @@ type step struct {
 	Instance  string `json:"instance"`
 	Namespace string `json:"namespace"`
 	Type      string `json:"type"`
+	TypeID    string `json:"type_id"`
 	Field     string `json:"field"`
 	Via       string `json:"via"`
+	FromStep  *int   `json:"from_step"`
+}
+
+func (s step) validTypeSelector() bool {
+	if s.TypeID != "" {
+		return s.Type == "" && slug.MatchString(s.TypeID)
+	}
+	return strings.TrimSpace(s.Type) != ""
+}
+
+func (s step) matches(r *record) bool {
+	if strings.TrimSpace(r.Type) == "" {
+		return false
+	}
+	if s.TypeID != "" {
+		return r.TypeID == s.TypeID
+	}
+	return r.Type == s.Type
 }
 
 // The example uses portable slugs for identifiers and opaque revision tokens.
@@ -106,21 +126,32 @@ func build(profile []step, records []record, ticket string) (export, error) {
 	owners := make(map[string]string)
 	var namespaces, paths []string
 	var selections []object
-	var previous *record
+	selected := make([]*record, 0, len(profile))
 	key := ref{profile[0].Instance, ticket}
 	for i, s := range profile {
 		if !slug.MatchString(s.Instance) || !slug.MatchString(s.Namespace) ||
 			s.Namespace != strings.ToLower(s.Namespace) || s.Namespace == "request" ||
-			s.Type == "" || s.Field == "" || (i == 0) != (s.Via == "") {
+			!s.validTypeSelector() ||
+			s.Field == "" || (i == 0) != (s.Via == "") {
 			return nil, fmt.Errorf("invalid mapping at step %d", i+1)
 		}
-		if previous != nil {
-			targets := previous.Links[s.Via]
+		// The default is the preceding selection. A branch can revisit an earlier
+		// record without adding its excerpt twice. Per specs/003-task-context-and-skills.md:283.
+		from := len(selected)
+		if s.FromStep != nil {
+			from = *s.FromStep
+			if from < 1 || from > len(selected) {
+				return nil, fmt.Errorf("mapping step %d: from_step must identify an earlier step", i+1)
+			}
+		}
+		if from > 0 {
+			source := selected[from-1]
+			targets := source.Links[s.Via]
 			if len(targets) != 1 {
-				return nil, fmt.Errorf("%s:%s expected one %q link to %s, found %d", previous.Instance, previous.ID, s.Via, s.Instance, len(targets))
+				return nil, fmt.Errorf("%s:%s expected one %q link to %s, found %d", source.Instance, source.ID, s.Via, s.Instance, len(targets))
 			}
 			if targets[0].Instance != s.Instance || !slug.MatchString(targets[0].ID) {
-				return nil, fmt.Errorf("%s:%s needs a valid %q link to instance %s", previous.Instance, previous.ID, s.Via, s.Instance)
+				return nil, fmt.Errorf("%s:%s needs a valid %q link to instance %s", source.Instance, source.ID, s.Via, s.Instance)
 			}
 			key = targets[0]
 		}
@@ -128,7 +159,7 @@ func build(profile []step, records []record, ticket string) (export, error) {
 		if found && r == nil {
 			return nil, fmt.Errorf("duplicate snapshot identity %s:%s", key.Instance, key.ID)
 		}
-		if !found || r.Type != s.Type || !slug.MatchString(r.Revision) {
+		if !found || !s.matches(r) || !slug.MatchString(r.Revision) {
 			return nil, fmt.Errorf("%s:%s missing or ineligible for mapping step %d", key.Instance, key.ID, i+1)
 		}
 		var field string
@@ -155,7 +186,7 @@ func build(profile []step, records []record, ticket string) (export, error) {
 			"origin": object{"ref": r.Instance + ":" + r.ID, "revision": r.Revision},
 		})
 		selections = append(selections, object{"source": id})
-		previous = r
+		selected = append(selected, r)
 	}
 	for _, ns := range namespaces {
 		if err := out.addJSON(ns+".json", object{"version": 1, "namespace": ns, "entries": catalogs[ns]}); err != nil {

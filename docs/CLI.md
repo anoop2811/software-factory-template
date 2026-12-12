@@ -113,8 +113,9 @@ targeting the full contract. This build delivers original excerpts and
 refuses explicit summary requests.
 
 The [offline Aha!–Jira example](../examples/context/tracker-export/README.md) builds a request
-for one assigned Jira story from a local snapshot. Run it to see the story, its epic, the linked
-product requirement and the initiative objective with their upstream revisions.
+for one assigned Jira story from a local snapshot. Choose the Epic profile when a product
+Feature spans several stories. Choose the Story profile when a product Feature corresponds
+directly to the assigned ticket. Both previews include the native labels and upstream revisions.
 
 ### Include a procedure for a particular role
 

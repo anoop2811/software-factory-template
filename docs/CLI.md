@@ -112,10 +112,12 @@ or digit. The v1 schema also describes `use_summary: true` for producers
 targeting the full contract. This build delivers original excerpts and
 refuses explicit summary requests.
 
-The [offline Aha!–Jira example](../examples/context/tracker-export/README.md) builds a request
-for one assigned Jira story from a local snapshot. Choose the Epic profile when a product
+The [offline tracker examples](../examples/context/tracker-export/README.md) build a request
+for one assigned ticket from a local snapshot. For Aha!–Jira, choose the Epic profile when a product
 Feature spans several stories. Choose the Story profile when a product Feature corresponds
-directly to the assigned ticket. Both previews include the native labels and upstream revisions.
+directly to the assigned ticket. For Linear, the assigned Issue supplies its acceptance criterion.
+Its Project and Initiative supply context when linked. A standalone Issue produces a one-item
+request. All three profiles include native labels and upstream revisions.
 
 ### Include a procedure for a particular role
 

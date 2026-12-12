@@ -9448,3 +9448,13 @@ Feature link and its parent Epic link. The Epic supplies its own Aha! counterpar
 Match the assigned Jira record's stable `type_id` in the configured instance and keep the snapshot's
 native display label in the excerpt. Existing profiles can continue matching by
 label. All links in this example are required and resolved by instance and record ID.
+
+## Decision 197 (2026-12-12 UTC): preview a Linear issue with optional project context
+
+Use the existing [offline tracker exporter](../examples/context/tracker-export/README.md)
+for the third [AC9 profile](../specs/003-task-context-and-skills.md#work-item-mappings).
+Select the assigned Issue, then its Project and the Project's Initiative when linked.
+A profile may mark a link step `optional: true`. A missing link or an empty target
+list skips that step and its descendants. Independent steps retain their declared
+one-based `from_step` positions. A present link still requires one eligible target
+in the configured instance. The assigned ticket is always required.

@@ -41,8 +41,8 @@ func trackerJSON(repo, name string, value any) {
 	writeFixture(filepath.Join(repo, name), body, 0600)
 }
 
-var _ = Describe("Offline Aha! and Jira tracker export", Ordered, ContinueOnFailure, func() {
-	var bin, repo string
+var _ = Describe("Offline tracker export", Ordered, ContinueOnFailure, func() {
+	var bin, repo, ticket string
 	var records []trackerRecord
 	var run func() cliResult
 	var preview func() cliResult
@@ -68,11 +68,12 @@ var _ = Describe("Offline Aha! and Jira tracker export", Ordered, ContinueOnFail
 		writeContextFixture(repo, "profile.json", trackerFile(trackerExample, profileName))
 	}
 	BeforeEach(func() {
+		ticket = "PAY-142"
 		repo = GinkgoT().TempDir()
 		imageGit(repo, "init", "--quiet")
 		env := map[string]string{"PATH": os.Getenv("PATH"), "GIT_CONFIG_NOSYSTEM": "1", "GIT_CONFIG_GLOBAL": os.DevNull, "GORACE": "atexit_sleep_ms=0"}
 		run = func() cliResult {
-			return handoffNativeExactProcess(repo, env, "", filepath.Join(bin, "exporter"), "profile.json", "snapshot.json", "PAY-142")
+			return handoffNativeExactProcess(repo, env, "", filepath.Join(bin, "exporter"), "profile.json", "snapshot.json", ticket)
 		}
 		preview = func() cliResult {
 			return handoffNativeExactProcess(repo, env, "", filepath.Join(bin, "factory"), "context", "preview", "--request", "exports/request.json", "--json")
@@ -91,17 +92,12 @@ var _ = Describe("Offline Aha! and Jira tracker export", Ordered, ContinueOnFail
 	}
 
 	type expectedItem struct{ id, ref, revision, label, field string }
-	// per specs/003-task-context-and-skills.md:270
-	// per specs/003-task-context-and-skills.md:278
-	// per specs/003-task-context-and-skills.md:284
-	// per specs/003-task-context-and-skills.md:296
-	// per docs/DECISION_LOG.md:9428
-	DescribeTable("publishes only the four linked, pinned records and previews their upstream revisions in order", func(profileName, snapshotName string, want []expectedItem) {
-		loadExample(profileName, snapshotName)
+	expectPublished := func(want []expectedItem, catalogNames, omitted []string) {
+		GinkgoHelper()
 		result := run()
 		Expect(result.status).To(BeZero(), "%s", result.stderr)
 		itemDir := os.DirFS(repo)
-		for _, file := range []string{"request", "jira", "aha"} {
+		for _, file := range append([]string{"request"}, catalogNames...) {
 			kind := "catalog"
 			if file == "request" {
 				kind = "request"
@@ -121,7 +117,7 @@ var _ = Describe("Offline Aha! and Jira tracker export", Ordered, ContinueOnFail
 			}
 		}
 		Expect(json.Unmarshal(p.Payload, &body)).To(Succeed())
-		Expect(body.Items).To(HaveLen(4))
+		Expect(body.Items).To(HaveLen(len(want)))
 		for i, spec := range want {
 			item := body.Items[i]
 			_, id, ok := strings.Cut(spec.id, ":")
@@ -134,24 +130,16 @@ var _ = Describe("Offline Aha! and Jira tracker export", Ordered, ContinueOnFail
 			Expect(cite.Origin.Revision).To(Equal(spec.revision))
 			Expect(cite.SHA256).To(Equal(fmt.Sprintf("%x", sha256.Sum256([]byte(trackerFile(repo, cite.Path))))))
 		}
-		omitted := []string{"PRIVATE-NOTE-EXAMPLE", "SIGNED-URL-EXAMPLE", "REF-99", "PAY-143", "PAY-144", "PAY-145", "PAY-146", "Sibling ", "Unlinked namesake requirement."}
 		checkPrivate := func(s string) {
 			GinkgoHelper()
 			for _, text := range omitted {
 				Expect(s).NotTo(ContainSubstring(text))
 			}
 		}
-		snapshot := trackerFile(trackerExample, snapshotName)
+		snapshot := trackerFile(repo, "snapshot.json")
 		for _, marker := range omitted {
 			Expect(snapshot).To(ContainSubstring(marker), "the test snapshot must contain the excluded material")
 		}
-		var featureTitles []string
-		for _, record := range records {
-			if record.Type == "Feature" {
-				featureTitles = append(featureTitles, record.Fields["title"])
-			}
-		}
-		Expect(featureTitles).To(ConsistOf("Refund transparency", "Refund transparency"))
 		checkPrivate(result.stdout + result.stderr + raw.stdout + raw.stderr)
 		Expect(fs.WalkDir(itemDir, "exports", func(path string, entry fs.DirEntry, err error) error {
 			if err == nil && !entry.IsDir() {
@@ -178,6 +166,23 @@ var _ = Describe("Offline Aha! and Jira tracker export", Ordered, ContinueOnFail
 			}
 			writeContextFixture(repo, path, original)
 		}
+	}
+	jiraOmissions := []string{"PRIVATE-NOTE-EXAMPLE", "SIGNED-URL-EXAMPLE", "REF-99", "PAY-143", "PAY-144", "PAY-145", "PAY-146", "Sibling ", "Unlinked namesake requirement."}
+	// per specs/003-task-context-and-skills.md:270
+	// per specs/003-task-context-and-skills.md:278
+	// per specs/003-task-context-and-skills.md:284
+	// per specs/003-task-context-and-skills.md:296
+	// per docs/DECISION_LOG.md:9428
+	DescribeTable("publishes the ordered Jira and Aha! records with pinned upstream citations", func(profileName, snapshotName string, want []expectedItem) {
+		loadExample(profileName, snapshotName)
+		var featureTitles []string
+		for _, record := range records {
+			if record.Type == "Feature" {
+				featureTitles = append(featureTitles, record.Fields["title"])
+			}
+		}
+		Expect(featureTitles).To(ConsistOf("Refund transparency", "Refund transparency"))
+		expectPublished(want, []string{"jira", "aha"}, jiraOmissions)
 	},
 		Entry("Feature mapped to the parent Epic", "aha-jira-epic.json", "snapshot.json", []expectedItem{
 			{"jira:PAY-142", "acme-jira:PAY-142", "jira-change-142-7", "Story", "Show the expected refund date after approval."},
@@ -261,14 +266,14 @@ var _ = Describe("Offline Aha! and Jira tracker export", Ordered, ContinueOnFail
 		Expect(r.status).To(BeZero(), "a duplicate outside the selected chain: %s", r.stderr)
 	})
 
-	assignedStory := func() *trackerRecord {
+	recordByID := func(instance, id string) *trackerRecord {
 		GinkgoHelper()
 		for i := range records {
-			if records[i].ID == "PAY-142" && records[i].Instance == "acme-jira" {
+			if records[i].ID == id && records[i].Instance == instance {
 				return &records[i]
 			}
 		}
-		Fail("the snapshot must contain the assigned Jira record")
+		Fail("missing fixture record: " + instance + ":" + id)
 		return nil
 	}
 	// per specs/003-task-context-and-skills.md:259
@@ -283,7 +288,7 @@ var _ = Describe("Offline Aha! and Jira tracker export", Ordered, ContinueOnFail
 		delete(profile[0], "type")
 		trackerJSON(repo, "profile.json", profile)
 
-		assigned := assignedStory()
+		assigned := recordByID("acme-jira", ticket)
 		Expect(assigned.TypeID).To(Equal("10042"))
 		assigned.TypeID = "10043"
 		trackerJSON(repo, "snapshot.json", records)
@@ -321,7 +326,7 @@ var _ = Describe("Offline Aha! and Jira tracker export", Ordered, ContinueOnFail
 		refusal(`acme-aha:REF-12 expected one "parent" link`)
 
 		loadExample("aha-jira-story.json", "story-snapshot.json")
-		assigned := assignedStory()
+		assigned := recordByID("acme-jira", ticket)
 		target := assigned.Links["counterpart"]
 		Expect(target).To(HaveLen(1))
 		delete(assigned.Links, "counterpart")
@@ -349,5 +354,121 @@ var _ = Describe("Offline Aha! and Jira tracker export", Ordered, ContinueOnFail
 		}
 		trackerJSON(repo, "snapshot.json", records)
 		refusal("repeated snapshot identity acme-jira:PAY-142")
+	})
+
+	Context("Linear", func() {
+		issue := expectedItem{"linear:ENG-8", "acme-linear:ENG-8", "issue-8-r4", "Issue", "Show the expected refund date after approval."}
+		project := expectedItem{"linear:PROJECT-2", "acme-linear:PROJECT-2", "project-2-r3", "Project", "Give customers a clear refund timeline."}
+		initiative := expectedItem{"linear:INIT-5", "acme-linear:INIT-5", "initiative-5-r2", "Initiative", "Reduce refund status inquiries."}
+		other := expectedItem{"linear:ENG-9", "acme-linear:ENG-9", "issue-9-r1", "Issue", "Show a receipt for an approved refund."}
+		published := func(want []expectedItem, excluded ...string) {
+			GinkgoHelper()
+			expectPublished(want, []string{"linear"}, append([]string{"PRIVATE-NOTE-EXAMPLE", "SIGNED-URL-EXAMPLE"}, excluded...))
+		}
+		profileSteps := func() []map[string]any {
+			GinkgoHelper()
+			var profile []map[string]any
+			Expect(json.Unmarshal([]byte(trackerFile(repo, "profile.json")), &profile)).To(Succeed())
+			Expect(profile).To(HaveLen(3))
+			return profile
+		}
+		BeforeEach(func() {
+			ticket = "ENG-8"
+			loadExample("linear.json", "linear-snapshot.json")
+		})
+
+		// per specs/003-task-context-and-skills.md:285
+		// per specs/003-task-context-and-skills.md:292
+		It("exports the linked Issue, Project and Initiative, with separate preview refusals for a missing ID and a short budget", func() {
+			published([]expectedItem{issue, project, initiative}, "ENG-9")
+			const path = "exports/request.json"
+			var request map[string]any
+			Expect(json.Unmarshal([]byte(trackerFile(repo, path)), &request)).To(Succeed())
+			request["max_bytes"] = fileContextJSON(preview()).PayloadBytes - 1
+			trackerJSON(repo, path, request)
+			short := preview()
+			fileContextRefusal(short)
+			Expect(short.stderr).To(ContainSubstring("limit"))
+			delete(request, "max_bytes")
+			request["select"] = []map[string]string{{"source": "linear:ABSENT"}}
+			trackerJSON(repo, path, request)
+			missing := preview()
+			fileContextRefusal(missing)
+			Expect(missing.stderr).To(ContainSubstring("linear:ABSENT"))
+		})
+
+		// per specs/003-task-context-and-skills.md:260
+		// per specs/003-task-context-and-skills.md:286
+		DescribeTable("previews only the linked portion of the assigned Issue's context", func(assigned, source, link string, want []expectedItem, excluded []string) {
+			ticket = assigned
+			if source != "" {
+				r := recordByID("acme-linear", source)
+				Expect(r.Links).To(HaveKey(link))
+				delete(r.Links, link)
+				trackerJSON(repo, "snapshot.json", records)
+			}
+			published(want, excluded...)
+		},
+			Entry("removed Project link", "ENG-8", "ENG-8", "project", []expectedItem{issue}, []string{"ENG-9", "PROJECT-2", "INIT-5"}),
+			Entry("Project without an Initiative", "ENG-8", "PROJECT-2", "initiative", []expectedItem{issue, project}, []string{"ENG-9", "INIT-5"}),
+			Entry("standalone ticket", "ENG-9", "", "", []expectedItem{other}, []string{"ENG-8", "PROJECT-2", "INIT-5"}),
+		)
+
+		// per specs/003-task-context-and-skills.md:260
+		// per specs/003-task-context-and-skills.md:288
+		It("skips descendants of an empty link while preserving an independent parent-Issue selection", func() {
+			r := recordByID("acme-linear", ticket)
+			r.Links["project"] = []map[string]string{}
+			r.Links["parent"] = []map[string]string{{"instance": "acme-linear", "id": "ENG-9"}}
+			recordByID("acme-linear", "ENG-9").Links = map[string][]map[string]string{"initiative": {{"instance": "acme-linear", "id": "INIT-5"}}}
+			trackerJSON(repo, "snapshot.json", records)
+			profile := profileSteps()
+			delete(profile[2], "optional") // Required only when its source Project exists.
+			parent := map[string]any{"instance": "acme-linear", "namespace": "linear", "type": "Issue", "field": "acceptance", "from_step": 1, "via": "parent"}
+			parentObjective := map[string]any{"instance": "acme-linear", "namespace": "linear", "type": "Initiative", "field": "objective", "from_step": 4, "via": "initiative"}
+			trackerJSON(repo, "profile.json", append(profile, parent, parentObjective))
+			published([]expectedItem{issue, other, initiative}, "PROJECT-2")
+		})
+
+		// per specs/003-task-context-and-skills.md:249
+		// per specs/003-task-context-and-skills.md:289
+		It("rejects present invalid optional links and an absent required link on a selected Project", func() {
+			r := recordByID("acme-linear", ticket)
+			original := r.Links["project"]
+			for _, tc := range []struct {
+				targets    []map[string]string
+				diagnostic string
+			}{
+				{nil, "project"},
+				{[]map[string]string{{"instance": "acme-linear", "id": "ABSENT"}}, "acme-linear:ABSENT"},
+				{[]map[string]string{{"instance": "another-linear", "id": "PROJECT-2"}}, "acme-linear:ENG-8"},
+				{append(append([]map[string]string{}, original...), map[string]string{"instance": "acme-linear", "id": "PROJECT-3"}), "found 2"},
+			} {
+				r.Links["project"] = tc.targets
+				trackerJSON(repo, "snapshot.json", records)
+				refusal(tc.diagnostic)
+			}
+			r.Links["project"] = original
+			delete(recordByID("acme-linear", "PROJECT-2").Links, "initiative")
+			trackerJSON(repo, "snapshot.json", records)
+			profile := profileSteps()
+			delete(profile[2], "optional")
+			trackerJSON(repo, "profile.json", profile)
+			refusal("acme-linear:PROJECT-2")
+		})
+
+		// per specs/003-task-context-and-skills.md:252
+		// per specs/003-task-context-and-skills.md:288
+		It("validates the assignment and mapping even when the branch would otherwise be skipped", func() {
+			profile := profileSteps()
+			profile[0]["optional"] = true
+			trackerJSON(repo, "profile.json", profile)
+			refusal("step 1")
+			delete(profile[0], "optional")
+			ticket = "ENG-9"
+			profile[2]["from_step"] = 3
+			trackerJSON(repo, "profile.json", profile)
+			refusal("step 3")
+		})
 	})
 })

@@ -37,6 +37,7 @@ type step struct {
 	Field     string `json:"field"`
 	Via       string `json:"via"`
 	FromStep  *int   `json:"from_step"`
+	Optional  bool   `json:"optional"`
 }
 
 func (s step) validTypeSelector() bool {
@@ -123,27 +124,38 @@ func build(profile []step, records []record, ticket string) (export, error) {
 	owners := make(map[string]string)
 	var namespaces, paths []string
 	var selections []object
-	selected := make([]*record, 0, len(profile))
-	key := ref{profile[0].Instance, ticket}
+	// Keep the declared step numbers stable even when a branch has no records.
+	// Per specs/003-task-context-and-skills.md:288.
+	selected := make([]*record, len(profile))
 	for i, s := range profile {
 		if !slug.MatchString(s.Instance) || !slug.MatchString(s.Namespace) ||
 			s.Namespace != strings.ToLower(s.Namespace) || s.Namespace == "request" ||
 			!s.validTypeSelector() ||
-			s.Field == "" || (i == 0) != (s.Via == "") {
+			s.Field == "" || (i == 0) != (s.Via == "") || (i == 0 && s.Optional) {
 			return nil, fmt.Errorf("invalid mapping at step %d", i+1)
 		}
 		// from_step chooses the source of the link; the link target is this step's
 		// new selection. Per specs/003-task-context-and-skills.md:252.
-		from := len(selected)
+		from := i
 		if s.FromStep != nil {
 			from = *s.FromStep
-			if from < 1 || from > len(selected) {
+			if from < 1 || from > i {
 				return nil, fmt.Errorf("mapping step %d: from_step must identify an earlier step", i+1)
 			}
 		}
+		key := ref{s.Instance, ticket}
 		if from > 0 {
 			source := selected[from-1]
-			targets := source.Links[s.Via]
+			if source == nil {
+				continue
+			}
+			targets, present := source.Links[s.Via]
+			if s.Optional && len(targets) == 0 {
+				if present && targets == nil {
+					return nil, fmt.Errorf("%s:%s link %q must be an array", source.Instance, source.ID, s.Via)
+				}
+				continue
+			}
 			if len(targets) != 1 {
 				return nil, fmt.Errorf("%s:%s expected one %q link to %s, found %d", source.Instance, source.ID, s.Via, s.Instance, len(targets))
 			}
@@ -192,7 +204,7 @@ func build(profile []step, records []record, ticket string) (export, error) {
 			"origin": object{"ref": r.Instance + ":" + r.ID, "revision": r.Revision},
 		})
 		selections = append(selections, object{"source": id})
-		selected = append(selected, r)
+		selected[i] = r
 	}
 	for _, ns := range namespaces {
 		if err := out.addJSON(ns+".json", object{"version": 1, "namespace": ns, "entries": catalogs[ns]}); err != nil {

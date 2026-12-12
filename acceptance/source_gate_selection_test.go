@@ -1087,9 +1087,10 @@ exit 3
 		// per specs/003-task-context-and-skills.md:86
 		// Four portable schema criteria join the base partition.
 		// per specs/003-task-context-and-skills.md:346
-		// Three offline tracker producer criteria join the base partition.
+		// Seven offline tracker producer criteria cover both Aha!–Jira profiles in the base partition.
 		// per specs/003-task-context-and-skills.md:51
-		expectedCounts := map[string]int{"base": 3152, "installation": 104, "release-handoff": 26, "release-retention": 18, "release-ci": 28, "initialized-ci": 8, "ci-migration": 25, "historical-recipe": 20, "local-init": 10, "local-upgrade": 7, "local-upgrade-predecessor": 2, "local-upgrade-go": 2, "local-recovery": 2, "default-init": 10, "default-upgrade": 14, "source-entrypoints": 127}
+		// per specs/003-task-context-and-skills.md:284
+		expectedCounts := map[string]int{"base": 3156, "installation": 104, "release-handoff": 26, "release-retention": 18, "release-ci": 28, "initialized-ci": 8, "ci-migration": 25, "historical-recipe": 20, "local-init": 10, "local-upgrade": 7, "local-upgrade-predecessor": 2, "local-upgrade-go": 2, "local-recovery": 2, "default-init": 10, "default-upgrade": 14, "source-entrypoints": 127}
 		expectedTotal := 0
 		for _, count := range expectedCounts {
 			expectedTotal += count

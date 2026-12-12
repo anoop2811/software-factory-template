@@ -21,6 +21,7 @@ type trackerRecord struct {
 	Instance string                         `json:"instance"`
 	ID       string                         `json:"id"`
 	Type     string                         `json:"type"`
+	TypeID   string                         `json:"type_id,omitempty"`
 	Revision string                         `json:"revision"`
 	Fields   map[string]string              `json:"fields"`
 	Links    map[string][]map[string]string `json:"links,omitempty"`
@@ -58,14 +59,17 @@ var _ = Describe("Offline Aha! and Jira tracker export", Ordered, ContinueOnFail
 		Expect(built.status).To(BeZero(), "%s", built.stderr)
 	})
 
-	BeforeEach(func() {
-		repo = GinkgoT().TempDir()
-		imageGit(repo, "init", "--quiet")
-		snapshot := trackerFile(trackerExample, "snapshot.json")
+	loadExample := func(profileName, snapshotName string) {
+		GinkgoHelper()
+		snapshot := trackerFile(trackerExample, snapshotName)
 		records = nil
 		Expect(json.Unmarshal([]byte(snapshot), &records)).To(Succeed())
 		writeContextFixture(repo, "snapshot.json", snapshot)
-		writeContextFixture(repo, "profile.json", trackerFile(trackerExample, "aha-jira-epic.json"))
+		writeContextFixture(repo, "profile.json", trackerFile(trackerExample, profileName))
+	}
+	BeforeEach(func() {
+		repo = GinkgoT().TempDir()
+		imageGit(repo, "init", "--quiet")
 		env := map[string]string{"PATH": os.Getenv("PATH"), "GIT_CONFIG_NOSYSTEM": "1", "GIT_CONFIG_GLOBAL": os.DevNull, "GORACE": "atexit_sleep_ms=0"}
 		run = func() cliResult {
 			return handoffNativeExactProcess(repo, env, "", filepath.Join(bin, "exporter"), "profile.json", "snapshot.json", "PAY-142")
@@ -75,11 +79,25 @@ var _ = Describe("Offline Aha! and Jira tracker export", Ordered, ContinueOnFail
 		}
 	})
 
+	refusal := func(diagnostic string) {
+		GinkgoHelper()
+		r := run()
+		Expect(r.status).NotTo(BeZero())
+		Expect(r.stderr).To(ContainSubstring(diagnostic))
+		Expect(r.stdout + r.stderr).NotTo(ContainSubstring("PRIVATE-NOTE-EXAMPLE"))
+		Expect(r.stdout + r.stderr).NotTo(ContainSubstring("SIGNED-URL-EXAMPLE"))
+		_, err := os.Stat(filepath.Join(repo, "exports", "request.json"))
+		Expect(os.IsNotExist(err)).To(BeTrue())
+	}
+
+	type expectedItem struct{ id, ref, revision, label, field string }
 	// per specs/003-task-context-and-skills.md:270
 	// per specs/003-task-context-and-skills.md:278
+	// per specs/003-task-context-and-skills.md:284
 	// per specs/003-task-context-and-skills.md:296
 	// per docs/DECISION_LOG.md:9428
-	It("publishes only the four linked, pinned records and previews their upstream revisions in order", func() {
+	DescribeTable("publishes only the four linked, pinned records and previews their upstream revisions in order", func(profileName, snapshotName string, want []expectedItem) {
+		loadExample(profileName, snapshotName)
 		result := run()
 		Expect(result.status).To(BeZero(), "%s", result.stderr)
 		itemDir := os.DirFS(repo)
@@ -104,16 +122,11 @@ var _ = Describe("Offline Aha! and Jira tracker export", Ordered, ContinueOnFail
 		}
 		Expect(json.Unmarshal(p.Payload, &body)).To(Succeed())
 		Expect(body.Items).To(HaveLen(4))
-		want := []struct{ id, ref, revision, label, field string }{
-			{"jira:PAY-142", "acme-jira:PAY-142", "jira-change-142-7", "Story", "Show the expected refund date after approval."},
-			{"jira:PAY-100", "acme-jira:PAY-100", "jira-change-100-4", "Epic", "Give customers a clear refund timeline."},
-			{"aha:REF-12", "acme-aha:REF-12", "aha-change-12-8", "Feature", "Show the estimated date in the customer's local time."},
-			{"aha:INIT-3", "acme-aha:INIT-3", "aha-change-3-2", "Initiative", "Reduce support contacts about refund status."},
-		}
 		for i, spec := range want {
 			item := body.Items[i]
-			Expect(item.Text).To(ContainSubstring(spec.label))
-			Expect(item.Text).To(ContainSubstring(spec.field))
+			_, id, ok := strings.Cut(spec.id, ":")
+			Expect(ok).To(BeTrue())
+			Expect(item.Text).To(Equal(spec.label + " " + id + "\n" + spec.field + "\n"))
 			Expect(item.Citations).To(HaveLen(1))
 			cite := item.Citations[0]
 			Expect(cite.ID).To(Equal(spec.id))
@@ -128,7 +141,7 @@ var _ = Describe("Offline Aha! and Jira tracker export", Ordered, ContinueOnFail
 				Expect(s).NotTo(ContainSubstring(text))
 			}
 		}
-		snapshot := trackerFile(trackerExample, "snapshot.json")
+		snapshot := trackerFile(trackerExample, snapshotName)
 		for _, marker := range omitted {
 			Expect(snapshot).To(ContainSubstring(marker), "the test snapshot must contain the excluded material")
 		}
@@ -165,27 +178,44 @@ var _ = Describe("Offline Aha! and Jira tracker export", Ordered, ContinueOnFail
 			}
 			writeContextFixture(repo, path, original)
 		}
-	})
+	},
+		Entry("Feature mapped to the parent Epic", "aha-jira-epic.json", "snapshot.json", []expectedItem{
+			{"jira:PAY-142", "acme-jira:PAY-142", "jira-change-142-7", "Story", "Show the expected refund date after approval."},
+			{"jira:PAY-100", "acme-jira:PAY-100", "jira-change-100-4", "Epic", "Give customers a clear refund timeline."},
+			{"aha:REF-12", "acme-aha:REF-12", "aha-change-12-8", "Feature", "Show the estimated date in the customer's local time."},
+			{"aha:INIT-3", "acme-aha:INIT-3", "aha-change-3-2", "Initiative", "Reduce support contacts about refund status."},
+		}),
+		Entry("Feature mapped directly to the assigned story", "aha-jira-story.json", "story-snapshot.json", []expectedItem{
+			{"jira:PAY-142", "acme-jira:PAY-142", "jira-change-142-9", "Delivery Slice", "Show the expected refund date after approval."},
+			{"aha:REF-12", "acme-aha:REF-12", "aha-change-12-9", "Feature", "Show the estimated date in the customer's local time."},
+			{"jira:PAY-100", "acme-jira:PAY-100", "jira-change-100-5", "Epic", "Give customers a clear refund timeline."},
+			{"aha:MF-7", "acme-aha:MF-7", "aha-change-7-3", "Master Feature", "Make refund progress visible from approval to settlement."},
+		}),
+	)
 
 	// per specs/003-task-context-and-skills.md:247
 	// per specs/003-task-context-and-skills.md:258
 	It("takes the assigned ticket's native type and field from the team's mapping", func() {
+		loadExample("aha-jira-epic.json", "snapshot.json")
 		var profile []map[string]string
 		Expect(json.Unmarshal([]byte(trackerFile(repo, "profile.json")), &profile)).To(Succeed())
 		profile[0]["type"], profile[0]["field"] = "Delivery Slice", "custom_criteria"
 		trackerJSON(repo, "profile.json", profile)
 		for i := range records {
 			if records[i].ID == "PAY-142" {
-				records[i].Type = "Delivery Slice"
+				records[i].Type = "Delivery Slice "
 				records[i].Fields["custom_criteria"] = "Only the configured field belongs here."
 			}
 		}
 		trackerJSON(repo, "snapshot.json", records)
+		refusal("does not match type selector")
+		profile[0]["type"] = "Delivery Slice "
+		trackerJSON(repo, "profile.json", profile)
 		result := run()
 		Expect(result.status).To(BeZero(), "%s", result.stderr)
 		imageGit(repo, "add", "exports")
 		raw := fileContextJSON(preview())
-		Expect(string(raw.Payload)).To(ContainSubstring("Delivery Slice"))
+		Expect(string(raw.Payload)).To(ContainSubstring("Delivery Slice  PAY-142"))
 		Expect(string(raw.Payload)).To(ContainSubstring("Only the configured field belongs here."))
 		Expect(string(raw.Payload)).NotTo(ContainSubstring("Show the expected refund date after approval."))
 	})
@@ -193,6 +223,7 @@ var _ = Describe("Offline Aha! and Jira tracker export", Ordered, ContinueOnFail
 	// per specs/003-task-context-and-skills.md:251
 	// per specs/003-task-context-and-skills.md:288
 	It("refuses missing, dangling, and ambiguous counterpart links without publishing a request", func() {
+		loadExample("aha-jira-epic.json", "snapshot.json")
 		byID := make(map[string]*trackerRecord)
 		for i := range records {
 			byID[records[i].ID] = &records[i]
@@ -200,16 +231,6 @@ var _ = Describe("Offline Aha! and Jira tracker export", Ordered, ContinueOnFail
 		epic := byID["PAY-100"]
 		Expect(epic).NotTo(BeNil())
 		link := epic.Links["counterpart"]
-		refusal := func(diagnostic string) {
-			GinkgoHelper()
-			r := run()
-			Expect(r.status).NotTo(BeZero())
-			Expect(r.stderr).To(ContainSubstring(diagnostic))
-			Expect(r.stdout + r.stderr).NotTo(ContainSubstring("PRIVATE-NOTE-EXAMPLE"))
-			Expect(r.stdout + r.stderr).NotTo(ContainSubstring("SIGNED-URL-EXAMPLE"))
-			_, err := os.Stat(filepath.Join(repo, "exports", "request.json"))
-			Expect(os.IsNotExist(err)).To(BeTrue())
-		}
 		const counterpartCount = `acme-jira:PAY-100 expected one "counterpart" link to acme-aha, found `
 		for _, tc := range []struct {
 			targets    []map[string]string
@@ -238,5 +259,95 @@ var _ = Describe("Offline Aha! and Jira tracker export", Ordered, ContinueOnFail
 		trackerJSON(repo, "snapshot.json", append(records, *byID["REF-99"]))
 		r := run()
 		Expect(r.status).To(BeZero(), "a duplicate outside the selected chain: %s", r.stderr)
+	})
+
+	assignedStory := func() *trackerRecord {
+		GinkgoHelper()
+		for i := range records {
+			if records[i].ID == "PAY-142" && records[i].Instance == "acme-jira" {
+				return &records[i]
+			}
+		}
+		Fail("the snapshot must contain the assigned Jira record")
+		return nil
+	}
+	// per specs/003-task-context-and-skills.md:259
+	It("matches a custom Jira type by stable identifier and publishes its current label", func() {
+		loadExample("aha-jira-story.json", "story-snapshot.json")
+		var profile []map[string]any
+		Expect(json.Unmarshal([]byte(trackerFile(repo, "profile.json")), &profile)).To(Succeed())
+		Expect(profile).To(HaveLen(4))
+		profile[0]["type"] = "Delivery Slice"
+		trackerJSON(repo, "profile.json", profile)
+		refusal("invalid mapping at step 1")
+		delete(profile[0], "type")
+		trackerJSON(repo, "profile.json", profile)
+
+		assigned := assignedStory()
+		Expect(assigned.TypeID).To(Equal("10042"))
+		assigned.TypeID = "10043"
+		trackerJSON(repo, "snapshot.json", records)
+		refusal("does not match type selector")
+
+		assigned.TypeID = "10042"
+		assigned.Type = ""
+		trackerJSON(repo, "snapshot.json", records)
+		refusal("missing native type label")
+
+		assigned.Type = "Delivery Increment"
+		trackerJSON(repo, "snapshot.json", records)
+		out := run()
+		Expect(out.status).To(BeZero(), "%s", out.stderr)
+		imageGit(repo, "add", "exports")
+		payload := string(fileContextJSON(preview()).Payload)
+		Expect(payload).To(ContainSubstring("Delivery Increment PAY-142"))
+		Expect(payload).NotTo(ContainSubstring("Delivery Slice"))
+	})
+
+	// per specs/003-task-context-and-skills.md:252
+	// per specs/003-task-context-and-skills.md:289
+	It("rejects invalid branch origins and never guesses a missing or ambiguous story counterpart", func() {
+		loadExample("aha-jira-story.json", "story-snapshot.json")
+		var profile []map[string]any
+		Expect(json.Unmarshal([]byte(trackerFile(repo, "profile.json")), &profile)).To(Succeed())
+		Expect(profile).To(HaveLen(4))
+		for _, n := range []int{-1, 0, 3, 4} {
+			profile[2]["from_step"] = n
+			trackerJSON(repo, "profile.json", profile)
+			refusal("mapping step 3: from_step must identify an earlier step")
+		}
+		profile[2]["from_step"] = 2
+		trackerJSON(repo, "profile.json", profile)
+		refusal(`acme-aha:REF-12 expected one "parent" link`)
+
+		loadExample("aha-jira-story.json", "story-snapshot.json")
+		assigned := assignedStory()
+		target := assigned.Links["counterpart"]
+		Expect(target).To(HaveLen(1))
+		delete(assigned.Links, "counterpart")
+		trackerJSON(repo, "snapshot.json", records)
+		refusal(`acme-jira:PAY-142 expected one "counterpart" link`)
+		assigned.Links["counterpart"] = append(target, map[string]string{"instance": "acme-aha", "id": "REF-99"})
+		trackerJSON(repo, "snapshot.json", records)
+		refusal(`acme-jira:PAY-142 expected one "counterpart" link`)
+	})
+	// per specs/003-task-context-and-skills.md:250
+	// per specs/003-task-context-and-skills.md:284
+	It("refuses a link back to an already selected upstream record under a different namespace", func() {
+		loadExample("aha-jira-story.json", "story-snapshot.json")
+		var profile []map[string]any
+		Expect(json.Unmarshal([]byte(trackerFile(repo, "profile.json")), &profile)).To(Succeed())
+		Expect(profile).To(HaveLen(4))
+		profile = append(profile[:2], map[string]any{
+			"instance": "acme-jira", "namespace": "jira-alias", "type_id": "10042", "field": "custom_criteria", "via": "assigned",
+		})
+		trackerJSON(repo, "profile.json", profile)
+		for i := range records {
+			if records[i].Instance == "acme-aha" && records[i].ID == "REF-12" {
+				records[i].Links = map[string][]map[string]string{"assigned": {{"instance": "acme-jira", "id": "PAY-142"}}}
+			}
+		}
+		trackerJSON(repo, "snapshot.json", records)
+		refusal("repeated snapshot identity acme-jira:PAY-142")
 	})
 })

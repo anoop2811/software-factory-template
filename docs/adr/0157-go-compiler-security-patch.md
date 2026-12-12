@@ -16,3 +16,6 @@ A second scan using the patched compiler still reached the affected IDNA convers
 through the review client's proxy configuration. Update the runtime dependency
 `golang.org/x/net` to v0.64.0, the first fixed version in the
 [Go advisory](https://pkg.go.dev/vuln/GO-2026-7051). Keep the vulnerability check enabled.
+The x/net module requires x/sys v0.50.0 and x/text v0.44.0. The x/text module
+in turn requires x/mod v0.42.0, x/sync v0.25.0 and x/tools v0.52.0. Those
+minimums account for the other five upgrades in the factory module graph.

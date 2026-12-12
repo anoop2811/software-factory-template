@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "catalogs": ["schemas/context/v1/examples/valid/catalog-payments.json"],
+  "role": "reviewer",
+  "select": [
+    { "source": "payments:approval" },
+    { "skill": "payments:review" }
+  ],
+  "max_bytes": 4096
+}

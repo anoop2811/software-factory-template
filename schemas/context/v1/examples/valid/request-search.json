@@ -1,0 +1,8 @@
+{
+  "version": 1,
+  "catalogs": ["schemas/context/v1/examples/valid/catalog-payments.json"],
+  "search": {
+    "query": "refunds",
+    "scope": "services/payments"
+  }
+}

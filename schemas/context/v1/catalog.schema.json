@@ -1,0 +1,97 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Software AI Factory context catalog v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "namespace", "entries"],
+  "properties": {
+    "version": { "const": 1 },
+    "namespace": { "$ref": "#/$defs/localID" },
+    "entries": {
+      "type": "array",
+      "maxItems": 1024,
+      "description": "Each local ID must be unique within this catalog. The factory checks IDs across the entries.",
+      "items": { "$ref": "#/$defs/entry" }
+    }
+  },
+  "$defs": {
+    "entry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "kind", "description", "path"],
+      "properties": {
+        "id": { "$ref": "#/$defs/localID" },
+        "kind": { "enum": ["source", "skill"] },
+        "description": { "type": "string", "minLength": 1 },
+        "path": { "$ref": "#/$defs/filePath" },
+        "lines": { "$ref": "#/$defs/lines" },
+        "scope": { "$ref": "#/$defs/relativePath", "default": "." },
+        "tags": { "type": "array", "items": { "type": "string" } },
+        "origin": { "$ref": "#/$defs/origin" },
+        "range_sha256": { "$ref": "#/$defs/hash" },
+        "roles": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "$ref": "#/$defs/role" }
+        },
+        "summary": { "$ref": "#/$defs/summary" }
+      },
+      "dependentRequired": { "range_sha256": ["lines"] },
+      "if": { "properties": { "kind": { "const": "skill" } } },
+      "then": { "properties": { "range_sha256": false, "summary": false } },
+      "else": { "properties": { "roles": false } }
+    },
+    "summary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["path", "for"],
+      "properties": {
+        "path": { "$ref": "#/$defs/filePath" },
+        "for": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["id", "path", "sha256", "lines", "origin"],
+          "properties": {
+            "id": { "$ref": "#/$defs/qualifiedID" },
+            "path": { "$ref": "#/$defs/filePath" },
+            "sha256": { "$ref": "#/$defs/hash" },
+            "lines": { "anyOf": [{ "$ref": "#/$defs/lines" }, { "type": "null" }] },
+            "origin": { "anyOf": [{ "$ref": "#/$defs/origin" }, { "type": "null" }] }
+          }
+        }
+      }
+    },
+    "origin": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["ref", "revision"],
+      "properties": {
+        "ref": { "type": "string", "minLength": 1 },
+        "revision": { "type": "string", "minLength": 1 }
+      }
+    },
+    "localID": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$" },
+    "qualifiedID": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*:[A-Za-z0-9][A-Za-z0-9._-]*$" },
+    "hash": { "type": "string", "minLength": 64, "maxLength": 64, "pattern": "^[0-9a-f]{64}$" },
+    "role": { "enum": ["spec-writer", "implementer", "refactorer", "reviewer", "wiki-maintainer"] },
+    "relativePath": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Worktree-relative path using forward slashes. Git metadata, private factory state and parent traversal are reserved.",
+      "not": { "pattern": "^/|\u0000|(^|/)(\\.\\.|\\.[gG][iI][tT]|\\.[fF][aA][cC][tT][oO][rR][yY])(/|$)" }
+    },
+    "filePath": {
+      "type": "string",
+      "$ref": "#/$defs/relativePath",
+      "not": { "pattern": "/$|(^|/)\\.$" }
+    },
+    "lines": {
+      "description": "Inclusive first and last lines. The CLI checks ordering and bounds against the selected source.",
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 2,
+      "items": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 }
+    }
+  }
+}

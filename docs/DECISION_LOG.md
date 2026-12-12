@@ -9398,3 +9398,21 @@ An explicitly selected ID keeps its existing representation and reason.
 Retain additional citations only when they fit the exact canonical payload cap.
 Report an empty search in preview and block empty managed delivery before reservation.
 Local search requires no service or model calls.
+
+## Decision 193 (2026-12-09 UTC): publish offline schemas for context producers
+
+Ship standalone request and catalog schemas in the source tree, as specified
+in [Spec 003 §8](../specs/003-task-context-and-skills.md#8-api-contract).
+Use [JSON Schema Draft 2020-12](https://json-schema.org/draft/2020-12).
+Each file resolves its references internally so an exporter or editor can
+load just the schema it needs. The schemas describe the v1 interchange,
+including summary declarations. The current CLI can deliver original sources;
+requesting a summary remains a later milestone.
+
+Check field names, types, selector variants, array counts and numeric limits
+offline. Use the factory CLI for worktree eligibility, ordered ranges, resolved
+IDs, content pins, role compatibility and canonical payload size. Exercise a
+real request and catalog together as well as structurally invalid examples.
+Use the [Apache-2.0 Go validator v6.0.3](https://github.com/santhosh-tekuri/jsonschema/releases/tag/v6.0.3)
+(released August 6, 2026) in the factory's acceptance suite. The production
+binary and generated projects need no schema-validation dependency.

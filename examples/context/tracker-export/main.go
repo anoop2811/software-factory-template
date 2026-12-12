@@ -132,8 +132,8 @@ func build(profile []step, records []record, ticket string) (export, error) {
 			s.Field == "" || (i == 0) != (s.Via == "") {
 			return nil, fmt.Errorf("invalid mapping at step %d", i+1)
 		}
-		// The default is the preceding selection. A branch can revisit an earlier
-		// record without adding its excerpt twice. Per specs/003-task-context-and-skills.md:283.
+		// from_step chooses the source of the link; the link target is this step's
+		// new selection. Per specs/003-task-context-and-skills.md:252.
 		from := len(selected)
 		if s.FromStep != nil {
 			from = *s.FromStep

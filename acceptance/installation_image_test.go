@@ -138,7 +138,7 @@ func imageMarshal(value any) []byte {
 }
 
 func imageFixtureEntries(manifest imageManifestOracle, payload map[string][]byte, binary []byte) []stageEntry {
-	return imageFixtureEntriesWithCompiler(manifest, payload, binary, "go1.27.4")
+	return imageFixtureEntriesWithCompiler(manifest, payload, binary, "go1.27.5")
 }
 
 // Synthetic archives choose provenance explicitly; real historical builders
@@ -365,6 +365,7 @@ var _ = Describe("G1 complete installation source images", Ordered, ContinueOnFa
 	// per docs/adr/0097-installation-source-image-bundles.md:73
 	// per docs/adr/0097-installation-source-image-bundles.md:89
 	// per docs/adr/0097-installation-source-image-bundles.md:141
+	// per docs/adr/0157-go-compiler-security-patch.md:6
 	It("accepts the producer installation flag and emits the complete committed image", func() {
 		fixture(true)
 		destination := output("bundle")
@@ -390,7 +391,7 @@ var _ = Describe("G1 complete installation source images", Ordered, ContinueOnFa
 		var sourceMetadata map[string]string
 		Expect(json.Unmarshal(entries[2].body, &sourceMetadata)).To(Succeed())
 		// per docs/adr/0149-compiler-provenance-and-security-patches.md:23
-		Expect(sourceMetadata).To(Equal(map[string]string{"revision": current, "version": version, "target": target, "go_version": "go1.27.4", "kind": "installation-source-build"}))
+		Expect(sourceMetadata).To(Equal(map[string]string{"revision": current, "version": version, "target": target, "go_version": "go1.27.5", "kind": "installation-source-build"}))
 		var imageMetadata map[string]json.RawMessage
 		Expect(json.Unmarshal(entries[3].body, &imageMetadata)).To(Succeed())
 		Expect(imageMetadata).To(HaveLen(9))

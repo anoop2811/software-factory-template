@@ -36,22 +36,23 @@ Client hooks can be disabled, so they do not replace GitHub branch protection.
 
 ## Source qualification toolchains
 
-Current factory builds and source checks use Go 1.27.4. The historical-recipe
-partition also rebuilds immutable source with its original Go 1.27.3 compiler.
-Provide that separate executable through an absolute path:
+Build current factory sources and release artifacts with Go 1.27.5 first on `PATH`.
+Two acceptance partitions also rebuild genuine predecessor sources. Give each fixture
+the absolute path to its original native compiler. CI provisions the extra compilers only
+for the partitions that use them.
 
 ```sh
 export FACTORY_HISTORICAL_GO=/absolute/path/to/go1.27.3/bin/go
 make go-runtime-source-check GO_RUNTIME_TEST_GROUP=historical-recipe
+
+export FACTORY_REVIEW_PREDECESSOR_GO=/absolute/path/to/go1.27.4/bin/go
+make go-runtime-source-check GO_RUNTIME_TEST_GROUP=ci-migration
 ```
 
-Keep Go 1.27.4 first on `PATH` for the command above. The fixture checks the
-historical executable's version and the resulting binary's build information,
-with automatic toolchain switching disabled. A missing/wrong historical compiler
-fails with a diagnostic. GitHub Actions provisions both versions for that
-partition. The historical compiler is a development fixture requirement; current
-release artifacts use 1.27.4, and installed users require neither compiler.
-See [ADR 0149](adr/0149-compiler-provenance-and-security-patches.md).
+The CI migration partition uses both exported paths. The fixture checks each compiler's
+version and reads the resulting binary's build information with automatic switching
+disabled. Installed users consume the authenticated binary.
+See [Decision 195](adr/0157-go-compiler-security-patch.md).
 
 ## Qualification workers
 

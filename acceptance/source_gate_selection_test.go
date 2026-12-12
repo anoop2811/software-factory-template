@@ -1458,6 +1458,8 @@ var _ = Describe("Go source qualification workflow partition", func() {
 	// per docs/adr/0151-reliable-ci-qualification.md:85
 	// per docs/adr/0151-reliable-ci-qualification.md:98
 	// per docs/adr/0151-reliable-ci-qualification.md:219
+	// per docs/adr/0157-go-compiler-security-patch.md:7
+	// per docs/adr/0157-go-compiler-security-patch.md:10
 	It("preserves OS check names and pinned setup while scheduling qualification groups independently on both platforms", func() {
 		baselineCommand := exec.Command("git", "show", sourceGateBaselineCommit+":.github/workflows/go-runtime.yml") // #nosec G204 -- immutable independently identified workflow.
 		baselineCommand.Dir = ".."
@@ -1492,12 +1494,12 @@ var _ = Describe("Go source qualification workflow partition", func() {
 		Expect(original.Steps[1].Uses).To(Equal("actions/setup-go@v7.0.0"))
 		original.Steps[0].Uses = "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1"
 		original.Steps[1].Uses = "actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e"
-		original.Steps[1].With["go-version"] = "1.27.4"
+		original.Steps[1].With["go-version"] = "1.27.5"
 		original.Steps[1].With["cache-dependency-path"] = "go.sum\ntools/security/go.sum\n"
 		cachePin := "55cc8345863c7cc4c66a329aec7e433d2d1c52a9"
-		imageKey := "factory-prepared-v1-${{ github.run_id }}-${{ github.sha }}-${{ runner.os }}-${{ runner.arch }}-go1.27.4-race-${{ hashFiles('go.mod', 'go.sum') }}"
+		imageKey := "factory-prepared-v1-${{ github.run_id }}-${{ github.sha }}-${{ runner.os }}-${{ runner.arch }}-go1.27.5-race-${{ hashFiles('go.mod', 'go.sum') }}"
 		imagePaths := "acceptance/qualification.test\n.factory/qualification/prepared-v1/ginkgo\n.factory/qualification/prepared-v1/receipt.json\n"
-		qualityKey := "factory-quality-v2-${{ runner.os }}-${{ runner.arch }}-go1.27.4-golangci-v2.14.0-govuln-v1.7.0-${{ hashFiles('tools/security/go.mod', 'tools/security/go.sum') }}"
+		qualityKey := "factory-quality-v2-${{ runner.os }}-${{ runner.arch }}-go1.27.5-golangci-v2.14.0-govuln-v1.7.0-${{ hashFiles('tools/security/go.mod', 'tools/security/go.sum') }}"
 		groups := []string{"base-acceptance", "installation", "release-handoff", "release-retention", "release-ci", "initialized-ci", "ci-migration", "historical-recipe", "local-init", "local-upgrade", "local-upgrade-predecessor", "local-upgrade-go", "local-recovery", "default-init", "default-upgrade", "source-entrypoints"}
 		for identifier, job := range candidate.Jobs {
 			producer := identifier == "go-runtime"
@@ -1535,30 +1537,35 @@ var _ = Describe("Go source qualification workflow partition", func() {
 			Expect(job.Steps[0]).To(Equal(original.Steps[0]))
 			currentIndex := 1
 			if !producer {
-				historical := byName["Set up the historical fixture compiler"]
-				capture := byName["Retain the historical fixture compiler path"]
-				Expect(historical).To(Equal(sourceGateWorkflowStep{Name: "Set up the historical fixture compiler", If: "matrix.group == 'historical-recipe' || matrix.group == 'ci-migration'", Uses: "actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e", With: map[string]any{"go-version": "1.27.3", "cache": false}, Env: map[string]string{"GOTOOLCHAIN": "local", "GOENV": "off"}}))
-				shell := "bash"
-				Expect(capture).To(Equal(sourceGateWorkflowStep{Name: "Retain the historical fixture compiler path", If: historical.If, Shell: &shell, Run: "historical_go=\"$(command -v go)\"\ncase \"$historical_go\" in\n  /*) ;;\n  *) echo \"Historical Go compiler must have an absolute path\" >&2; exit 1 ;;\nesac\nprintf 'FACTORY_HISTORICAL_GO=%s\\n' \"$historical_go\" >> \"$GITHUB_ENV\"\n"}))
-				Expect(positions[historical.Name]).To(Equal(1))
-				Expect(positions[capture.Name]).To(Equal(2))
-				currentIndex = 3
-				for _, relative := range []bool{false, true} {
-					fixture := sourceGateMakeFixture()
-					envFile := filepath.Join(fixture.root, "github-env")
-					environment := []string{"GITHUB_ENV=" + envFile}
-					if relative {
-						environment = append(environment, "PATH=tools:/usr/bin:/bin")
-					}
-					status, calls, _ := sourceGateRun(fixture, capture.Run, environment)
-					Expect(calls).To(BeEmpty())
-					if relative {
-						Expect(status).NotTo(BeZero())
-						_, err := os.Lstat(envFile)
-						Expect(os.IsNotExist(err)).To(BeTrue())
-					} else {
-						Expect(status).To(BeZero())
-						Expect(os.ReadFile(envFile)).To(Equal([]byte("FACTORY_HISTORICAL_GO=" + filepath.Join(fixture.root, "tools/go") + "\n")))
+				for _, fixtureCompiler := range []struct{ name, condition, version, variable string }{
+					{"historical fixture compiler", "matrix.group == 'historical-recipe' || matrix.group == 'ci-migration'", "1.27.3", "FACTORY_HISTORICAL_GO"},
+					{"review predecessor compiler", "matrix.group == 'ci-migration'", "1.27.4", "FACTORY_REVIEW_PREDECESSOR_GO"},
+				} {
+					historical := byName["Set up the "+fixtureCompiler.name]
+					capture := byName["Retain the "+fixtureCompiler.name+" path"]
+					Expect(historical).To(Equal(sourceGateWorkflowStep{Name: "Set up the " + fixtureCompiler.name, If: fixtureCompiler.condition, Uses: "actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e", With: map[string]any{"go-version": fixtureCompiler.version, "cache": false}, Env: map[string]string{"GOTOOLCHAIN": "local", "GOENV": "off"}}))
+					shell := "bash"
+					Expect(capture).To(Equal(sourceGateWorkflowStep{Name: "Retain the " + fixtureCompiler.name + " path", If: historical.If, Shell: &shell, Run: "historical_go=\"$(command -v go)\"\ncase \"$historical_go\" in\n  /*) ;;\n  *) echo \"Historical Go compiler must have an absolute path\" >&2; exit 1 ;;\nesac\nprintf '" + fixtureCompiler.variable + "=%s\\n' \"$historical_go\" >> \"$GITHUB_ENV\"\n"}))
+					Expect(positions[historical.Name]).To(Equal(currentIndex))
+					Expect(positions[capture.Name]).To(Equal(currentIndex + 1))
+					currentIndex += 2
+					for _, relative := range []bool{false, true} {
+						fixture := sourceGateMakeFixture()
+						envFile := filepath.Join(fixture.root, "github-env")
+						environment := []string{"GITHUB_ENV=" + envFile}
+						if relative {
+							environment = append(environment, "PATH=tools:/usr/bin:/bin")
+						}
+						status, calls, _ := sourceGateRun(fixture, capture.Run, environment)
+						Expect(calls).To(BeEmpty())
+						if relative {
+							Expect(status).NotTo(BeZero())
+							_, err := os.Lstat(envFile)
+							Expect(os.IsNotExist(err)).To(BeTrue())
+						} else {
+							Expect(status).To(BeZero())
+							Expect(os.ReadFile(envFile)).To(Equal([]byte(fixtureCompiler.variable + "=" + filepath.Join(fixture.root, "tools/go") + "\n")))
+						}
 					}
 				}
 			}

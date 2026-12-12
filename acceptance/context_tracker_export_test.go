@@ -217,7 +217,7 @@ var _ = Describe("Offline Aha! and Jira tracker export", Ordered, ContinueOnFail
 		}{
 			{nil, counterpartCount + "0"},
 			{[]map[string]string{{"instance": "acme-aha", "id": "ABSENT"}}, "acme-aha:ABSENT missing"},
-			{[]map[string]string{{"instance": "another-aha", "id": "REF-12"}}, `acme-jira:PAY-100 needs a valid "counterpart" link to acme-aha`},
+			{[]map[string]string{{"instance": "another-aha", "id": "REF-12"}}, `acme-jira:PAY-100 needs a valid "counterpart" link to instance acme-aha`},
 			{[]map[string]string{{"instance": "acme-aha", "id": "REF-12"}, {"instance": "acme-aha", "id": "REF-99"}}, counterpartCount + "2"},
 		} {
 			if len(tc.targets) == 0 {

@@ -84,8 +84,11 @@ func (e *export) addJSON(name string, doc object) error {
 
 // Resolve only explicit instance-and-ID links, per specs/003-task-context-and-skills.md:249.
 func build(profile []step, records []record, ticket string) (export, error) {
-	if len(profile) == 0 || len(profile) > 128 || !slug.MatchString(ticket) {
-		return nil, errors.New("expected 1 to 128 mapping steps and a ticket ID")
+	if len(profile) == 0 || len(profile) > 128 {
+		return nil, errors.New("expected 1 to 128 mapping steps")
+	}
+	if !slug.MatchString(ticket) {
+		return nil, errors.New("invalid assigned ticket ID")
 	}
 	index := make(map[ref]*record, len(records))
 	for i := range records {
@@ -166,7 +169,7 @@ func build(profile []step, records []record, ticket string) (export, error) {
 }
 
 // Reserve the destination in one operation. Publish the complete request last.
-func (e export) publish() error {
+func (e export) publish() (publishErr error) {
 	if err := os.Mkdir("exports", 0700); err != nil {
 		if errors.Is(err, os.ErrExist) {
 			return errors.New("a fresh exports destination is required")
@@ -186,6 +189,13 @@ func (e export) publish() error {
 		dst, err := root.OpenFile(name, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0600)
 		if err != nil {
 			return err
+		}
+		if name == ".request.tmp" {
+			defer func() {
+				if publishErr != nil {
+					_ = root.Remove(".request.tmp")
+				}
+			}()
 		}
 		_, writeErr := dst.Write(f.data)
 		if err := errors.Join(writeErr, dst.Close()); err != nil {

@@ -1542,23 +1542,28 @@ var _ = Describe("Go source qualification workflow partition", func() {
 					historical := byName["Set up the "+fixtureCompiler.name]
 					capture := byName["Retain the "+fixtureCompiler.name+" path"]
 					Expect(historical).To(Equal(sourceGateWorkflowStep{Name: "Set up the " + fixtureCompiler.name, If: fixtureCompiler.condition, Uses: "actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e", With: map[string]any{"go-version": fixtureCompiler.version, "cache": false}, Env: map[string]string{"GOTOOLCHAIN": "local", "GOENV": "off"}}))
-					shell := "bash"
-					Expect(capture).To(Equal(sourceGateWorkflowStep{Name: "Retain the " + fixtureCompiler.name + " path", If: historical.If, Shell: &shell, Run: "historical_go=\"$(command -v go)\"\ncase \"$historical_go\" in\n  /*) ;;\n  *) echo \"Historical Go compiler must have an absolute path\" >&2; exit 1 ;;\nesac\nprintf '" + fixtureCompiler.variable + "=%s\\n' \"$historical_go\" >> \"$GITHUB_ENV\"\n"}))
+					Expect(capture.If).To(Equal(historical.If))
+					Expect(capture.Shell).To(HaveValue(Equal("bash")))
+					Expect(capture.Env).To(Equal(map[string]string{"FIXTURE_COMPILER_ENV": fixtureCompiler.variable}))
 					Expect(positions[historical.Name]).To(Equal(currentIndex))
 					Expect(positions[capture.Name]).To(Equal(currentIndex + 1))
 					currentIndex += 2
 					for _, relative := range []bool{false, true} {
 						fixture := sourceGateMakeFixture()
 						envFile := filepath.Join(fixture.root, "github-env")
-						environment := []string{"GITHUB_ENV=" + envFile}
+						diagnostic := filepath.Join(fixture.root, "capture.stderr")
+						environment := []string{"GITHUB_ENV=" + envFile, "CAPTURE_STDERR=" + diagnostic, "FIXTURE_COMPILER_ENV=" + capture.Env["FIXTURE_COMPILER_ENV"]}
 						if relative {
 							environment = append(environment, "PATH=tools:/usr/bin:/bin")
 						}
-						status, calls, _ := sourceGateRun(fixture, capture.Run, environment)
+						status, calls, _ := sourceGateRun(fixture, "(\n"+capture.Run+"\n) 2>\"$CAPTURE_STDERR\"", environment)
 						Expect(calls).To(BeEmpty())
 						if relative {
 							Expect(status).NotTo(BeZero())
-							_, err := os.Lstat(envFile)
+							output, err := os.ReadFile(diagnostic)
+							Expect(err).NotTo(HaveOccurred())
+							Expect(string(output)).To(ContainSubstring(fixtureCompiler.variable))
+							_, err = os.Lstat(envFile)
 							Expect(os.IsNotExist(err)).To(BeTrue())
 						} else {
 							Expect(status).To(BeZero())

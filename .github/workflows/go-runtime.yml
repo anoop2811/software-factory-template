@@ -145,13 +145,15 @@ jobs:
       - name: Retain the historical fixture compiler path
         if: matrix.group == 'historical-recipe' || matrix.group == 'ci-migration'
         shell: bash
-        run: |
-          historical_go="$(command -v go)"
-          case "$historical_go" in
+        env:
+          FIXTURE_COMPILER_ENV: FACTORY_HISTORICAL_GO
+        run: &capture-fixture-compiler |
+          compiler="$(command -v go)"
+          case "$compiler" in
             /*) ;;
-            *) echo "Historical Go compiler must have an absolute path" >&2; exit 1 ;;
+            *) echo "$FIXTURE_COMPILER_ENV needs an absolute Go compiler path" >&2; exit 1 ;;
           esac
-          printf 'FACTORY_HISTORICAL_GO=%s\n' "$historical_go" >> "$GITHUB_ENV"
+          printf '%s=%s\n' "$FIXTURE_COMPILER_ENV" "$compiler" >> "$GITHUB_ENV"
       # docs/adr/0157-go-compiler-security-patch.md:11
       - name: Set up the review predecessor compiler
         if: matrix.group == 'ci-migration'
@@ -165,13 +167,9 @@ jobs:
       - name: Retain the review predecessor compiler path
         if: matrix.group == 'ci-migration'
         shell: bash
-        run: |
-          historical_go="$(command -v go)"
-          case "$historical_go" in
-            /*) ;;
-            *) echo "Historical Go compiler must have an absolute path" >&2; exit 1 ;;
-          esac
-          printf 'FACTORY_REVIEW_PREDECESSOR_GO=%s\n' "$historical_go" >> "$GITHUB_ENV"
+        env:
+          FIXTURE_COMPILER_ENV: FACTORY_REVIEW_PREDECESSOR_GO
+        run: *capture-fixture-compiler
       - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
         with:
           go-version: '1.27.5'

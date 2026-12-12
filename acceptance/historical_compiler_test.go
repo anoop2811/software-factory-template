@@ -3,6 +3,7 @@ package acceptance_test
 import (
 	"debug/buildinfo"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"runtime"
 	"strings"
@@ -30,9 +31,11 @@ func buildFixtureWithCompiler(variable, required, source, destination string, ar
 	GinkgoHelper()
 	compiler := os.Getenv(variable)
 	Expect(filepath.IsAbs(compiler)).To(BeTrue(), "set %s to an absolute %s compiler path for immutable predecessor qualification", variable, required)
+	_, err := exec.LookPath(compiler)
+	Expect(err).NotTo(HaveOccurred(), "%s must name an executable %s compiler", variable, required)
 	environment := map[string]string{"GOTOOLCHAIN": "local", "GOROOT": "", "GOENV": "off", "GOWORK": "off", "GOFLAGS": "", "GOEXPERIMENT": "", "GOOS": runtime.GOOS, "GOARCH": runtime.GOARCH}
 	version := imageProcess(source, environment, compiler, "version")
-	Expect(version.status).To(BeZero(), "historical compiler is unavailable: %+v", version)
+	Expect(version.status).To(BeZero(), "compiler from %s is unavailable: %+v", variable, version)
 	Expect(strings.Fields(version.stdout)).To(Equal([]string{"go", "version", required, runtime.GOOS + "/" + runtime.GOARCH}), "%s must be the native %s compiler", variable, required)
 	built := imageProcess(source, environment, compiler, args...)
 	Expect(built.status).To(BeZero(), "immutable historical build: %+v", built)

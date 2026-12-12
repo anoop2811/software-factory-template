@@ -1,0 +1,11 @@
+[
+  {"instance":"acme-jira","id":"PAY-142","type":"Story","revision":"jira-change-142-7","fields":{"title":"Show the refund date","acceptance":"Show the expected refund date after approval.","private_note":"PRIVATE-NOTE-EXAMPLE","attachment":"https://example.invalid/refund?token=SIGNED-URL-EXAMPLE"},"links":{"parent":[{"instance":"acme-jira","id":"PAY-100"}]}},
+  {"instance":"acme-jira","id":"PAY-100","type":"Epic","revision":"jira-change-100-4","fields":{"scope":"Give customers a clear refund timeline."},"links":{"counterpart":[{"instance":"acme-aha","id":"REF-12"}]}},
+  {"instance":"acme-aha","id":"REF-12","type":"Feature","revision":"aha-change-12-8","fields":{"title":"Refund transparency","requirement":"Show the estimated date in the customer's local time."},"links":{"initiative":[{"instance":"acme-aha","id":"INIT-3"}]}},
+  {"instance":"acme-aha","id":"INIT-3","type":"Initiative","revision":"aha-change-3-2","fields":{"objective":"Reduce support contacts about refund status."}},
+  {"instance":"acme-aha","id":"REF-99","type":"Feature","revision":"aha-change-99-1","fields":{"title":"Refund transparency","requirement":"Unlinked namesake requirement."}},
+  {"instance":"acme-jira","id":"PAY-143","type":"Story","revision":"jira-change-143-1","fields":{"acceptance":"Sibling receipt criterion."},"links":{"parent":[{"instance":"acme-jira","id":"PAY-100"}]}},
+  {"instance":"acme-jira","id":"PAY-144","type":"Story","revision":"jira-change-144-1","fields":{"acceptance":"Sibling email criterion."},"links":{"parent":[{"instance":"acme-jira","id":"PAY-100"}]}},
+  {"instance":"acme-jira","id":"PAY-145","type":"Story","revision":"jira-change-145-1","fields":{"acceptance":"Sibling retry criterion."},"links":{"parent":[{"instance":"acme-jira","id":"PAY-100"}]}},
+  {"instance":"acme-jira","id":"PAY-146","type":"Task","revision":"jira-change-146-1","fields":{"acceptance":"Sibling export criterion."},"links":{"parent":[{"instance":"acme-jira","id":"PAY-100"}]}}
+]

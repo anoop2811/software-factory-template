@@ -9430,3 +9430,10 @@ and credentials outside the factory CLI.
 
 Track BMAD planning and a read-only story handoff as optional follow-ups to the current
 tracker examples. Evaluate them against existing scope, budget and provenance controls.
+
+## Decision 195 (2026-12-12 UTC): patch current builds while preserving historical compiler evidence
+
+Build current factory artifacts with Go 1.27.5 and use x/net v0.64.0 in the
+review client. Migration qualification retains the original Go 1.27.3 and
+1.27.4 compilers for their respective predecessors. The advisory, affected
+jobs and compiler checks are recorded in [ADR 0157](adr/0157-go-compiler-security-patch.md).

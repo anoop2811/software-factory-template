@@ -9458,3 +9458,31 @@ A profile may mark a link step `optional: true`. A missing link or an empty targ
 list skips that step and its descendants. Independent steps retain their declared
 one-based `from_step` positions. A present link still requires one eligible target
 in the configured instance. The assigned ticket is always required.
+
+## Decision 198 (2026-12-13 UTC): qualify context retrieval on the factory corpus
+
+Use the merged Linear profile revision `5af8ceffc2035b2469867d64e48d870c9f2ac0da`
+as the immutable corpus for [Spec 003 AC10](../specs/003-task-context-and-skills.md#markdown-catalog-producer).
+Run the candidate CLI in a disposable Git checkout. Generate separate catalogs for
+level-one lesson headings and level-two decisions. Search both catalogs together
+with a 4,096-byte payload cap. Check the citations for lesson 001 and Decision 47,
+then move a section and require fresh evidence before it can be selected again.
+Keep the generated catalogs and edited sources inside the disposable checkout.
+
+At that revision, the CLI generated 188 lesson entries and 192 decision entries.
+Reversing the lesson arguments produced byte-identical output. The one-file
+decision catalog also reproduced byte for byte. Searching both catalogs yielded
+the following results, with the expected passage ranked first in each case.
+
+| Query | Included, in order | Payload bytes | Candidates omitted for `byte_limit` |
+|---|---|---:|---|
+| Verification Contract | [Lesson 001](https://github.com/anoop2811/software-factory-template/blob/5af8ceffc2035b2469867d64e48d870c9f2ac0da/memory/lessons/001-verification-contract.md#L1-L29), lesson 037 | 3,754 | Decisions 110, 53, 47, 183 and lessons 007, 034, 115 |
+| bounded repair loops | [Decision 47](https://github.com/anoop2811/software-factory-template/blob/5af8ceffc2035b2469867d64e48d870c9f2ac0da/docs/DECISION_LOG.md#L1712-L1762) | 3,578 | Decisions 75, 103, 74, 99, 66, 65 and lessons 007, 032 |
+
+Prepending one blank line to lesson 001 left the old range in bounds. Catalog
+validation and required preview exited 2 with `stale range pin`. Optional search
+omitted the lesson with `stale_range`. Regeneration restored its original ID
+and passage at lines 2–30, with a new whole-file hash and consent digest.
+
+To repeat the rehearsal from a source checkout containing the pinned commit, run
+`go test -race -count=1 -v ./acceptance -ginkgo.focus='Factory context corpus rehearsal' -ginkgo.fail-on-empty`.

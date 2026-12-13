@@ -9482,7 +9482,8 @@ the following results, with the expected passage ranked first in each case.
 Prepending one blank line to lesson 001 left the old range in bounds. Catalog
 validation and required preview exited 2 with `stale range pin`. Optional search
 omitted the lesson with `stale_range`. Regeneration restored its original ID
-and passage at lines 2–30, with a new whole-file hash and consent digest.
+and passage at lines 2–30. The regenerated entry kept the passage hash.
+Its preview citation carried the new whole-file hash, and the consent digest changed.
 
 To repeat the rehearsal from a source checkout containing the pinned commit, run
 `go test -race -count=1 -v ./acceptance -ginkgo.focus='Factory context corpus rehearsal' -ginkgo.fail-on-empty`.

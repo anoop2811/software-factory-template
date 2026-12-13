@@ -2,7 +2,7 @@
 
 **Spec 003 · Approved for incremental implementation · Updated 2026-12-13**
 
-Direction from Anoop Gopalakrishnan. Draft by Codex. Decision 183. The [60% catalog and retrieval milestone](#12-success-metrics) includes all three tracker profiles and the [factory corpus rehearsal](../docs/DECISION_LOG.md#decision-198-2026-12-13-utc-qualify-context-retrieval-on-the-factory-corpus). The next milestone qualifies managed delivery through Claude Code and OpenCode.
+Direction from Anoop Gopalakrishnan. Draft by Codex. Decision 183. Offline preview and [digest-bound Codex delivery](../docs/DECISION_LOG.md#decision-188-2026-12-05-utc-bind-a-budgeted-codex-run-to-an-approved-context-preview) reached 40%. All three tracker profiles and the [factory corpus rehearsal](../docs/DECISION_LOG.md#decision-198-2026-12-13-utc-qualify-context-retrieval-on-the-factory-corpus) qualify the [60% catalog and retrieval milestone](#12-success-metrics). Claude Code and OpenCode delivery are next.
 
 ## 1. Overview
 

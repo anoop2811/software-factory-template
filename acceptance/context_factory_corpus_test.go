@@ -46,15 +46,29 @@ type corpusBinding struct {
 }
 
 func (b corpusBinding) label() string {
+	GinkgoHelper()
 	if strings.HasPrefix(b.Path, "memory/lessons/") {
-		number, _, _ := strings.Cut(filepath.Base(b.Path), "-")
+		number, _, found := strings.Cut(filepath.Base(b.Path), "-")
+		Expect(found).To(BeTrue(), "missing lesson filename separator in %q", b.Path)
+		Expect(number).To(MatchRegexp(`^[0-9]{3}$`), "invalid lesson number in %q", b.Path)
 		return "Lesson " + number
 	}
-	title, _, _ := strings.Cut(b.Description, " (")
+	title, _, found := strings.Cut(b.Description, " (")
+	Expect(found).To(BeTrue(), "missing decision heading separator in %q", b.Description)
+	Expect(title).To(MatchRegexp(`^Decision [0-9]+$`), "invalid decision title in %q", b.Description)
 	return title
 }
 
-func corpusIndex(catalog, namespace string, count int) map[string]corpusBinding {
+type corpusBindings map[string]corpusBinding
+
+func (entries corpusBindings) lookup(id string) corpusBinding {
+	GinkgoHelper()
+	entry, found := entries[id]
+	Expect(found).To(BeTrue(), "catalog has no fixture binding for %q", id)
+	return entry
+}
+
+func corpusIndex(catalog, namespace string, count int) corpusBindings {
 	GinkgoHelper()
 	var doc struct {
 		Namespace string
@@ -62,7 +76,7 @@ func corpusIndex(catalog, namespace string, count int) map[string]corpusBinding 
 	}
 	Expect(json.Unmarshal([]byte(catalog), &doc)).To(Succeed())
 	Expect(doc.Namespace).To(Equal(namespace))
-	index := make(map[string]corpusBinding, len(doc.Entries))
+	index := make(corpusBindings, len(doc.Entries))
 	for _, entry := range doc.Entries {
 		index[namespace+":"+entry.ID] = entry
 	}
@@ -121,6 +135,7 @@ var _ = Describe("Factory context corpus rehearsal", func() {
 			return fileContextJSON(preview(fmt.Sprintf(`"search":{"query":%q}`, query)))
 		}
 		lessonSource := trackerFile(repo, lessonPath)
+		// per docs/DECISION_LOG.md:9462
 		for _, q := range []struct {
 			query, id, path, source string
 			first, last, bytes      int
@@ -135,7 +150,7 @@ var _ = Describe("Factory context corpus rehearsal", func() {
 		} {
 			p := search(q.query)
 			excerpt := expectCorpusPassage(p, q.id, q.path, q.source, q.first, q.last)
-			Expect(index[q.id].Pin).To(Equal(fmt.Sprintf("%x", sha256.Sum256([]byte(excerpt)))))
+			Expect(index.lookup(q.id).Pin).To(Equal(fmt.Sprintf("%x", sha256.Sum256([]byte(excerpt)))))
 			Expect(p.Included[0].Rank).To(Equal(1))
 			Expect(p.Included[0].Reason).To(Equal("search"))
 			Expect(p.PayloadBytes).To(Equal(q.bytes))
@@ -149,12 +164,12 @@ var _ = Describe("Factory context corpus rehearsal", func() {
 				var citation struct{ ID string }
 				Expect(json.Unmarshal(p.Included[i].Citations[0], &citation)).To(Succeed())
 				Expect(citation.ID).To(Equal(id))
-				included = append(included, index[id].label())
+				included = append(included, index.lookup(id).label())
 			}
 			Expect(included).To(Equal(q.included))
 			for id, reason := range searchOmissions(p) {
 				Expect(reason).To(Equal("byte_limit"))
-				omitted = append(omitted, index[id].label())
+				omitted = append(omitted, index.lookup(id).label())
 			}
 			Expect(omitted).To(ConsistOf(q.omitted))
 		}
@@ -177,7 +192,7 @@ var _ = Describe("Factory context corpus rehearsal", func() {
 			}
 		}
 		regenerated := generate("lessons", "1", paths...)
-		Expect(corpusIndex(regenerated, "lessons", 188)[lesson].Pin).To(Equal(index[lesson].Pin))
+		Expect(corpusIndex(regenerated, "lessons", 188).lookup(lesson).Pin).To(Equal(index.lookup(lesson).Pin))
 		writeContextFixture(repo, "lessons.json", regenerated)
 		Expect(validate()).To(Equal(valid))
 		after := fileContextJSON(preview(required))

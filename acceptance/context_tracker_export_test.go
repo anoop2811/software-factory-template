@@ -384,11 +384,12 @@ var _ = Describe("Offline tracker export", Ordered, ContinueOnFailure, func() {
 			const path = "exports/request.json"
 			var request map[string]any
 			Expect(json.Unmarshal([]byte(trackerFile(repo, path)), &request)).To(Succeed())
-			request["max_bytes"] = fileContextJSON(preview()).PayloadBytes - 1
+			payloadBytes := fileContextJSON(preview()).PayloadBytes
+			request["max_bytes"] = payloadBytes - 1
 			trackerJSON(repo, path, request)
 			short := preview()
 			fileContextRefusal(short)
-			Expect(short.stderr).To(ContainSubstring("limit"))
+			Expect(short.stderr).To(ContainSubstring("required payload needs %d bytes, limit %d", payloadBytes, payloadBytes-1))
 			delete(request, "max_bytes")
 			request["select"] = []map[string]string{{"source": "linear:ABSENT"}}
 			trackerJSON(repo, path, request)
@@ -439,9 +440,9 @@ var _ = Describe("Offline tracker export", Ordered, ContinueOnFailure, func() {
 				targets    []map[string]string
 				diagnostic string
 			}{
-				{nil, "project"},
+				{nil, `acme-linear:ENG-8 link "project" must be an array`},
 				{[]map[string]string{{"instance": "acme-linear", "id": "ABSENT"}}, "acme-linear:ABSENT"},
-				{[]map[string]string{{"instance": "another-linear", "id": "PROJECT-2"}}, "acme-linear:ENG-8"},
+				{[]map[string]string{{"instance": "another-linear", "id": "PROJECT-2"}}, `acme-linear:ENG-8 needs a valid "project" link to instance acme-linear`},
 				{append(append([]map[string]string{}, original...), map[string]string{"instance": "acme-linear", "id": "PROJECT-3"}), "found 2"},
 			} {
 				r.Links["project"] = tc.targets
@@ -449,12 +450,16 @@ var _ = Describe("Offline tracker export", Ordered, ContinueOnFailure, func() {
 				refusal(tc.diagnostic)
 			}
 			r.Links["project"] = original
-			delete(recordByID("acme-linear", "PROJECT-2").Links, "initiative")
+			projectLinks := recordByID("acme-linear", "PROJECT-2").Links
+			delete(projectLinks, "initiative")
 			trackerJSON(repo, "snapshot.json", records)
 			profile := profileSteps()
 			delete(profile[2], "optional")
 			trackerJSON(repo, "profile.json", profile)
-			refusal("acme-linear:PROJECT-2")
+			refusal(`acme-linear:PROJECT-2 expected one "initiative" link to acme-linear, found 0`)
+			projectLinks["initiative"] = nil
+			trackerJSON(repo, "snapshot.json", records)
+			refusal(`acme-linear:PROJECT-2 link "initiative" must be an array`)
 		})
 
 		// per specs/003-task-context-and-skills.md:252

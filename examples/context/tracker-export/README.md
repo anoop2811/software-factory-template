@@ -17,16 +17,10 @@ tracker account, network connection or model calls.
 
 ```sh
 example="$PWD/examples/context/tracker-export"
-profile=aha-jira-epic.json
-snapshot=snapshot.json
-ticket=PAY-142
-# For the Jira story-level mapping, uncomment the following two assignments.
-# profile=aha-jira-story.json
-# snapshot=story-snapshot.json
-# For Linear, uncomment the following three assignments.
-# profile=linear.json
-# snapshot=linear-snapshot.json
-# ticket=ENG-8
+# Choose one profile, snapshot and assigned ticket together.
+profile=aha-jira-epic.json snapshot=snapshot.json ticket=PAY-142
+# profile=aha-jira-story.json snapshot=story-snapshot.json ticket=PAY-142
+# profile=linear.json snapshot=linear-snapshot.json ticket=ENG-8
 demo="$(mktemp -d)"
 go build -o "$demo/factory" ./cmd/factory
 go build -o "$demo/tracker-export" "$example/main.go"

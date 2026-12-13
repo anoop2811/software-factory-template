@@ -150,10 +150,10 @@ func build(profile []step, records []record, ticket string) (export, error) {
 				continue
 			}
 			targets, present := source.Links[s.Via]
+			if present && targets == nil {
+				return nil, fmt.Errorf("%s:%s link %q must be an array", source.Instance, source.ID, s.Via)
+			}
 			if s.Optional && len(targets) == 0 {
-				if present && targets == nil {
-					return nil, fmt.Errorf("%s:%s link %q must be an array", source.Instance, source.ID, s.Via)
-				}
 				continue
 			}
 			if len(targets) != 1 {

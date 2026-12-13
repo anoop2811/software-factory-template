@@ -1,0 +1,6 @@
+[
+  {"instance":"acme-linear","id":"ENG-8","type":"Issue","revision":"issue-8-r4","fields":{"acceptance":"Show the expected refund date after approval.","private_note":"PRIVATE-NOTE-EXAMPLE","attachment":"https://example.invalid/refund?token=SIGNED-URL-EXAMPLE"},"links":{"project":[{"instance":"acme-linear","id":"PROJECT-2"}]}},
+  {"instance":"acme-linear","id":"PROJECT-2","type":"Project","revision":"project-2-r3","fields":{"scope":"Give customers a clear refund timeline."},"links":{"initiative":[{"instance":"acme-linear","id":"INIT-5"}]}},
+  {"instance":"acme-linear","id":"INIT-5","type":"Initiative","revision":"initiative-5-r2","fields":{"objective":"Reduce refund status inquiries."}},
+  {"instance":"acme-linear","id":"ENG-9","type":"Issue","revision":"issue-9-r1","fields":{"acceptance":"Show a receipt for an approved refund."}}
+]

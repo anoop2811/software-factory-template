@@ -1,0 +1,5 @@
+[
+  {"instance":"acme-linear","namespace":"linear","type":"Issue","field":"acceptance"},
+  {"instance":"acme-linear","namespace":"linear","type":"Project","field":"scope","via":"project","optional":true},
+  {"instance":"acme-linear","namespace":"linear","type":"Initiative","field":"objective","via":"initiative","optional":true}
+]

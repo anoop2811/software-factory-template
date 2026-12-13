@@ -17,19 +17,23 @@ tracker account, network connection or model calls.
 
 ```sh
 example="$PWD/examples/context/tracker-export"
-# Choose one profile, snapshot and assigned ticket together.
-profile=aha-jira-epic.json snapshot=snapshot.json ticket=PAY-142
-# profile=aha-jira-story.json snapshot=story-snapshot.json ticket=PAY-142
-# profile=linear.json snapshot=linear-snapshot.json ticket=ENG-8
 demo="$(mktemp -d)"
 go build -o "$demo/factory" ./cmd/factory
 go build -o "$demo/tracker-export" "$example/main.go"
-(
-  cd "$demo" || exit 1
-  git init -q
-  ./tracker-export "$example/$profile" "$example/$snapshot" "$ticket" &&
-  ./factory context preview --request exports/request.json --json
+
+preview_ticket() (
+  worktree="$(mktemp -d "$demo/worktree.XXXXXX")" || exit 1
+  cd "$worktree" || exit 1
+  git init -q &&
+    "$demo/tracker-export" "$example/$1" "$example/$2" "$3" &&
+    "$demo/factory" context preview --request exports/request.json --json
 )
+
+# Run any example. Each invocation uses a fresh Git worktree.
+preview_ticket aha-jira-epic.json snapshot.json PAY-142
+preview_ticket aha-jira-story.json story-snapshot.json PAY-142
+preview_ticket linear.json linear-snapshot.json ENG-8
+preview_ticket linear.json linear-snapshot.json ENG-9
 ```
 
 In the story-level preview, `jira:PAY-142` supplies the acceptance criterion and
@@ -41,11 +45,11 @@ title, a private note and a signed attachment URL stay out of the export.
 
 The Linear preview for `ENG-8` contains `linear:ENG-8` (acceptance criterion),
 `linear:PROJECT-2` (scope) and `linear:INIT-5` (objective), in that order.
-Run the same Linear example in a fresh directory with `ticket=ENG-9` to preview
-a standalone Issue. The linked Project and Initiative are still in the snapshot,
-but only the assigned Issue appears. To inspect catalog bindings separately,
-run `./factory context validate --catalog exports/linear.json` in the Linear demo
-directory. For Jira use `--catalog exports/jira.json --catalog exports/aha.json`.
+The `ENG-9` invocation previews a standalone Issue. The Project and Initiative
+are still in the snapshot, but only the assigned Issue appears. You can also
+validate the exported catalog from its worktree with `"$demo/factory" context
+validate --catalog exports/linear.json`. For Jira use
+`--catalog exports/jira.json --catalog exports/aha.json`.
 
 ## Adapt the mapping
 
@@ -61,7 +65,7 @@ the story profile checks type `10042` on the assigned ticket in the configured J
 instance. If the team renames it, the exported text
 uses the new display label. Choose lowercase catalog namespace slugs and reserve
 `request` for the saved request. Each step after the assignment names one
-link in `via`. By default it follows the preceding record. Set `from_step` to the
+link in `via`. By default it follows the preceding mapping step. Set `from_step` to the
 one-based number of any earlier step, including the immediately preceding one. In the
 story profile step 3 uses `"from_step": 1` to follow the assigned ticket’s
 `parent` link. Resolve targets by instance and ID, even when two titles match.
@@ -70,7 +74,8 @@ ID twice is an error, including when the steps use different catalog namespaces.
 
 Links are required by default. Add `"optional": true` to a link step when a
 ticket can stand alone. An absent link name or an empty array skips that step
-and any steps that depend on it. A later step may still follow a different link
+and any steps that depend on it, including required steps whose source was
+skipped. A required link on a selected source must resolve. A later step may still follow a different link
 from an earlier record using `from_step`. A present link must identify exactly
 one eligible record. A dangling reference, multiple targets or a literal
 `null` fails the export. The assignment itself is always required.

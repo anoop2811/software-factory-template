@@ -9487,3 +9487,17 @@ Its preview citation carried the new whole-file hash, and the consent digest cha
 
 To repeat the rehearsal from a source checkout containing the pinned commit, run
 `go test -race -count=1 -v ./acceptance -ginkgo.focus='Factory context corpus rehearsal' -ginkgo.fail-on-empty`.
+
+## Decision 199 (2026-12-14 UTC): deliver approved task context through Claude Code
+
+Extend the existing managed `budget run` path to Claude Code. Use the same
+preview digest, role check, evidence framing, reservation order and delivery
+receipt as Codex. Pass the approved bytes once on standard input. The Claude
+adapter continues to select the role with `--agent` and its existing permission
+mode. Apply the factory's native input limit to the complete framed task before
+reserving an attempt.
+
+Qualify the boundary with a recording CLI and synthetic responses, including
+refusals before launch. Count Claude as the second of three managed adapters
+when those checks pass. OpenCode remains the final adapter for the
+[80% milestone](../specs/003-task-context-and-skills.md#12-success-metrics).

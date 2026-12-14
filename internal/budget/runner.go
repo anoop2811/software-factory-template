@@ -87,8 +87,9 @@ func (runner *Runner) Run(ctx context.Context, request Request, config Config, i
 	}
 	var approvedRoot os.FileInfo
 	if input.BindContext != nil {
-		if request.Harness != "codex" {
-			return result, errors.New("managed context requires the Codex harness")
+		// Qualify native input delivery per adapter. specs/003-task-context-and-skills.md:48.
+		if request.Harness != "codex" && request.Harness != "claude" {
+			return result, errors.New("managed context requires the Codex or Claude Code harness")
 		}
 		approved, err := input.BindContext(ctx)
 		if err != nil {

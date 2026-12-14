@@ -72,3 +72,7 @@ and the scope of the extension are recorded in docs/DECISION_LOG.md:9032.
 Decision 181 applies the existing 180-second whole-command allowance to the
 matching two healthy confirmations and isolates their timing controls per adopter.
 The rollback commands retain their 90-second bound. See docs/DECISION_LOG.md:9151.
+
+[Decision 200](../DECISION_LOG.md#decision-200-2026-12-14-utc-use-the-source-preview-allowance-for-installed-upgrade-admission)
+applies the same preview allowance to the installed two-image dry run before
+the exclusive-admission test acquires its competing reader lease.

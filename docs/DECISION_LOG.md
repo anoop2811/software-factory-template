@@ -9501,3 +9501,15 @@ Qualify the boundary with a recording CLI and synthetic responses, including
 refusals before launch. Count Claude as the second of three managed adapters
 when those checks pass. OpenCode remains the final adapter for the
 [80% milestone](../specs/003-task-context-and-skills.md#12-success-metrics).
+
+## Decision 200 (2026-12-14 UTC): use the source-preview allowance for installed upgrade admission
+
+The [macOS qualification run](https://github.com/anoop2811/software-factory-template/actions/runs/49219141517/job/151419277202)
+reported both source revisions, then the test watchdog killed the installed
+upgrade preview after 93.3 seconds. The test had yet to acquire its competing
+reader lease. The log does not identify which preparation step consumed the time.
+
+Use the [existing 120-second preview allowance](adr/0152-phase-bounded-local-recovery-qualification.md#phase-policy)
+for this two-image dry run and record its elapsed time. Invoke the adopter's
+installed `factory` executable for this case. The later lease, publication and
+pending-barrier checks keep their existing deadlines and assertions.

@@ -9494,8 +9494,8 @@ Extend the existing managed `budget run` path to Claude Code. Use the same
 preview digest, role check, evidence framing, reservation order and delivery
 receipt as Codex. Pass the approved bytes once on standard input. The Claude
 adapter continues to select the role with `--agent` and its existing permission
-mode. Apply the factory's native input limit to the complete framed task before
-reserving an attempt.
+mode. Apply the factory's [16 MiB native input limit](adr/0068-go-native-harness-execution.md)
+to the complete framed task before reserving an attempt.
 
 Qualify the boundary with a recording CLI and synthetic responses, including
 refusals before launch. Count Claude as the second of three managed adapters

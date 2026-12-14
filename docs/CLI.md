@@ -320,6 +320,7 @@ Use separate namespaces for catalogs you want to load together. Files without
 matching headings contribute no entries.
 
 <a id="deliver-an-approved-preview-to-codex"></a>
+<a id="managed-context-delivery"></a>
 
 ### Deliver an approved preview to Claude Code or Codex
 

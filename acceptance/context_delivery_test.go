@@ -148,7 +148,7 @@ exec "$PWD/fixture/${0##*/}" "$@"
 	// per specs/003-task-context-and-skills.md:194
 	// per specs/003-task-context-and-skills.md:196
 	// per specs/003-task-context-and-skills.md:370
-	DescribeTable("refuses stale approval, wrong roles, unsupported harnesses and unpaired flags before reservation", func(harness, taskPrefix string) {
+	DescribeTable("refuses stale approval, wrong roles, OpenCode delivery and unpaired flags before reservation", func(harness, taskPrefix string) {
 		p := preview()
 		assertRefused := func(out cliResult) {
 			GinkgoHelper()
@@ -210,12 +210,20 @@ exec "$PWD/fixture/${0##*/}" "$@"
 
 	// per specs/003-task-context-and-skills.md:48
 	// per specs/003-task-context-and-skills.md:111
-	It("admits the exact Claude Code input limit and refuses one extra byte before probing or reserving", func() {
+	// per docs/adr/0068-go-native-harness-execution.md:85
+	DescribeTable("admits the exact framed input limit and refuses one extra byte before probing or reserving", func(harness string) {
 		const limit = 16 << 20
+		var prefix string
+		if harness == "codex" {
+			// The task and approved context alone fit; adding this role prefix tips them over.
+			role := strings.Repeat("R", 64<<10)
+			writeContextFixture(project, ".opencode/agent/reviewer.md", role)
+			prefix = "Factory role: reviewer\n\n" + role + "\n\nTask:\n"
+		}
 		p := preview()
-		prompt := strings.Repeat("t", limit-len(guidance)-len(p.Payload))
+		prompt := strings.Repeat("t", limit-len(prefix)-len(guidance)-len(p.Payload))
 		writeContextFixture(project, "prompt file\n.txt", prompt+"t")
-		tooLarge := run("boundary", "claude", "reviewer", pair(p)...)
+		tooLarge := run("boundary", harness, "reviewer", pair(p)...)
 		Expect(tooLarge.status).To(Equal(2))
 		Expect(tooLarge.stderr).To(ContainSubstring("native prompt limit"))
 		noAdmission()
@@ -224,34 +232,20 @@ exec "$PWD/fixture/${0##*/}" "$@"
 		const counter = `#!/bin/sh
 case " $* " in
   *" --help "*) ;;
-  *) /usr/bin/wc -c <&0 > input-bytes || exit 1 ;;
+  *) /usr/bin/wc -c > input-bytes || exit 1 ;;
 esac
-exec "$PWD/fixture/claude" "$@"
+exec "$PWD/fixture/${0##*/}" "$@"
 `
-		writeFixture(filepath.Join(project, "fixture/claude"), controllerDriver, 0700)
-		writeFixture(filepath.Join(project, "bin/claude"), []byte(counter), 0700)
+		writeFixture(filepath.Join(project, "fixture", harness), controllerDriver, 0700)
+		writeFixture(filepath.Join(project, "bin", harness), []byte(counter), 0700)
 		writeContextFixture(project, "prompt file\n.txt", prompt)
-		exact := run("boundary", "claude", "reviewer", pair(p)...)
+		exact := run("boundary", harness, "reviewer", pair(p)...)
 		Expect(exact.status).To(BeZero(), "%s", exact.stderr)
 		count, err := os.ReadFile(filepath.Join(project, "input-bytes"))
 		Expect(err).NotTo(HaveOccurred())
 		Expect(strings.TrimSpace(string(count))).To(Equal(strconv.Itoa(limit)))
 		Expect(sourceBudgetRecord(project)).To(HaveKeyWithValue("context_delivery", "written"))
-	})
-
-	// per specs/003-task-context-and-skills.md:48
-	It("checks the combined native input including the Codex role prefix before admitting a run", func() {
-		const roleSize = 64 << 10
-		const inputLimit = 16 << 20
-		writeContextFixture(project, notePath, strings.Repeat("x", 4096))
-		writeContextFixture(project, ".opencode/agent/reviewer.md", strings.Repeat("R", roleSize))
-		writeContextFixture(project, "prompt file\n.txt", strings.Repeat("t", inputLimit-roleSize-2048))
-		p := preview()
-		result := run("review", "codex", "reviewer", pair(p)...)
-		Expect(result.status).To(Equal(2))
-		Expect(result.stderr).To(MatchRegexp("(?i)exceed|too (large|long)|prepar.*native|native.*limit"))
-		noAdmission()
-	})
+	}, Entry("Codex", "codex"), Entry("Claude Code", "claude"))
 
 	// per specs/003-task-context-and-skills.md:54
 	// per specs/003-task-context-and-skills.md:395
@@ -268,6 +262,7 @@ exec "$PWD/fixture/claude" "$@"
 		Expect(full).To(HaveKeyWithValue("context_delivery", "written"))
 		installEarlyClosingHarness(project, harness)
 		closed := run("closed", harness, "reviewer", pair(p)...)
+		Expect(closed.status).To(BeZero(), "%s", closed.stderr)
 		Expect(closed.stdout + closed.stderr).NotTo(ContainSubstring("PRIVATE_"))
 		report := cli("budget", "report", "--session", "billing", "--json")
 		Expect(report.status).To(BeZero(), "%s", report.stderr)
@@ -281,6 +276,7 @@ exec "$PWD/fixture/claude" "$@"
 		}
 		Expect(byTask["consumed"]).To(Equal(full))
 		partial := byTask["closed"]
+		Expect(partial).To(HaveKeyWithValue("complete", true))
 		Expect(partial).To(HaveKeyWithValue("context_delivery", "unconfirmed"))
 		Expect(partial["exit_code"]).To(Equal(json.Number("0")))
 		Expect(partial["id"]).NotTo(Equal(full["id"]))

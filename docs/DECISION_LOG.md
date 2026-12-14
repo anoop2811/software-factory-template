@@ -9487,3 +9487,29 @@ Its preview citation carried the new whole-file hash, and the consent digest cha
 
 To repeat the rehearsal from a source checkout containing the pinned commit, run
 `go test -race -count=1 -v ./acceptance -ginkgo.focus='Factory context corpus rehearsal' -ginkgo.fail-on-empty`.
+
+## Decision 199 (2026-12-14 UTC): deliver approved task context through Claude Code
+
+Extend the existing managed `budget run` path to Claude Code. Use the same
+preview digest, role check, evidence framing, reservation order and delivery
+receipt as Codex. Pass the approved bytes once on standard input. The Claude
+adapter continues to select the role with `--agent` and its existing permission
+mode. Apply the factory's [16 MiB native input limit](adr/0068-go-native-harness-execution.md)
+to the complete framed task before reserving an attempt.
+
+Qualify the boundary with a recording CLI and synthetic responses, including
+refusals before launch. Count Claude as the second of three managed adapters
+when those checks pass. OpenCode remains the final adapter for the
+[80% milestone](../specs/003-task-context-and-skills.md#12-success-metrics).
+
+## Decision 200 (2026-12-14 UTC): use the source-preview allowance for installed upgrade admission
+
+The [macOS qualification run](https://github.com/anoop2811/software-factory-template/actions/runs/49219141517/job/151419277202)
+reported both source revisions, then the test watchdog killed the installed
+upgrade preview after 93.3 seconds. The test had yet to acquire its competing
+reader lease. The log does not identify which preparation step consumed the time.
+
+Use the [existing 120-second preview allowance](adr/0152-phase-bounded-local-recovery-qualification.md#phase-policy)
+for this two-image dry run and record its elapsed time. Invoke the adopter's
+installed `factory` executable for this case. The later lease, publication and
+pending-barrier checks keep their existing deadlines and assertions.

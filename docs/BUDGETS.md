@@ -58,8 +58,8 @@ Commands (flags use separate values or `--flag=value`):
   model escalation, or task verification. Run again explicitly for another
   attempt. Print the plan before starting and record the result afterwards.
   The source CLI after v0.2.1 also accepts a paired `--context-request PATH` and
-  `--expect-context DIGEST` on Codex runs. The budget report ties the delivery
-  outcome to its run ID. See [the CLI walkthrough](CLI.md#deliver-an-approved-preview-to-codex).
+  `--expect-context DIGEST` on Claude Code and Codex runs. The budget report ties the delivery
+  outcome to its run ID. See [the CLI walkthrough](CLI.md#managed-context-delivery).
 - `factory budget report [--session ID] [--json]`: list metadata and totals;
   absent history reports no runs without creating files. Unknown cost is never
   converted to zero or included in a supposedly complete total.

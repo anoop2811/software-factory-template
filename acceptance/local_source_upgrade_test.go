@@ -147,16 +147,17 @@ type localUpgradeGoFixture struct {
 	runtime      []byte
 }
 
-// Both source-backed Go predecessor journeys independently acquire the same
-// two images for preview. Record elapsed time even if its watchdog fires.
+// Source-backed Go predecessor previews acquire two images. Record elapsed
+// time even if the preview watchdog fires.
 // per docs/DECISION_LOG.md:9038
-func (before localUpgradeGoFixture) preview(reportName string, args ...string) map[string]any {
+// per docs/DECISION_LOG.md:9505
+func (before localUpgradeGoFixture) preview(reportName, invoker string, args ...string) map[string]any {
 	GinkgoHelper()
 	ctx, cancel := qualification.LocalRecoveryLimits().PreviewContext(GinkgoT().Context())
 	defer cancel()
 	started := time.Now()
 	defer func() { AddReportEntry(reportName, time.Since(started).Seconds(), ReportEntryVisibilityNever) }()
-	return handoffProposal(handoffNativeProcessContext(ctx, before.root, before.f.environment, false, "", before.driver, args...))
+	return handoffProposal(handoffNativeProcessContext(ctx, before.root, before.f.environment, false, "", invoker, args...))
 }
 
 func (fixture localUpgradeFixture) goPredecessor(versioned bool, alternateCompiler ...bool) localUpgradeGoFixture {
@@ -518,7 +519,7 @@ var _ = Describe("Go explicit local source upgrade", Ordered, ContinueOnFailure,
 		Expect(err).NotTo(HaveOccurred())
 		snapshot := installationSnapshot(root)
 		args := localUpgradeArgs(fixture.source, fixture.beforeSource)
-		preview := before.preview("local-upgrade.go-predecessor-preview-seconds", append(append([]string{}, args...), "--dry-run", "--json", "--")...)
+		preview := before.preview("local-upgrade.go-predecessor-preview-seconds", before.driver, append(append([]string{}, args...), "--dry-run", "--json", "--")...)
 		Expect(preview["profile"]).To(Equal("go-hybrid-v1"))
 		Expect(preview["authentication"]).To(Equal("local-source"))
 		Expect(preview["checks"]).To(ContainElement(localUpgradePlanMarker))
@@ -781,12 +782,13 @@ var _ = Describe("Go explicit local source upgrade", Ordered, ContinueOnFailure,
 	}, Entry("SIGINT", syscall.SIGINT), Entry("SIGTERM", syscall.SIGTERM))
 
 	// per docs/adr/0117-explicit-go-local-upgrade.md:59
+	// per docs/DECISION_LOG.md:9505
 	It("uses direct installed exclusive admission and preserves pending barriers", func() {
 		before := fixture.goPredecessor(false)
 		f, root := before.f, before.root
 		installed := filepath.Join(root, "factory")
 		args := localUpgradeArgs(fixture.source, fixture.beforeSource)
-		preview := handoffProposal(handoffNativeProcess(root, f.environment, "", installed, append(append([]string{}, args...), "--dry-run", "--json")...))
+		preview := before.preview("local-upgrade.installed-admission-preview-seconds", installed, append(append([]string{}, args...), "--dry-run", "--json")...)
 		snapshot := installationSnapshot(root)
 		lease, err := transition.ReadOnly(context.Background(), root)
 		Expect(err).NotTo(HaveOccurred())
@@ -902,7 +904,7 @@ var _ = Describe("Go explicit local source upgrade", Ordered, ContinueOnFailure,
 		originalDescriptor, err := os.ReadFile(filepath.Join(root, ".factory/installation.current"))
 		Expect(err).NotTo(HaveOccurred())
 		args := localUpgradeArgs(fixture.source, fixture.beforeSource)
-		preview := before.preview("local-recovery.preview-seconds", append(append([]string{}, args...), "--dry-run", "--json")...)
+		preview := before.preview("local-recovery.preview-seconds", before.driver, append(append([]string{}, args...), "--dry-run", "--json")...)
 		ready := filepath.Join(f.root, "actual-selected-worker.json")
 		control, err := json.Marshal(map[string]string{"Root": root, "Ready": ready})
 		Expect(err).NotTo(HaveOccurred())

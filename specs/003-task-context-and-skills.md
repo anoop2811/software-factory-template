@@ -1,8 +1,8 @@
 # Task context and on-demand skills
 
-**Spec 003 · Approved for incremental implementation · Updated 2026-12-13**
+**Spec 003 · Approved for incremental implementation · Updated 2026-12-14**
 
-Direction from Anoop Gopalakrishnan. Draft by Codex. Decision 183. Offline preview and [digest-bound Codex delivery](../docs/DECISION_LOG.md#decision-188-2026-12-05-utc-bind-a-budgeted-codex-run-to-an-approved-context-preview) reached 40%. All three tracker profiles and the [factory corpus rehearsal](../docs/DECISION_LOG.md#decision-198-2026-12-13-utc-qualify-context-retrieval-on-the-factory-corpus) qualify the [60% catalog and retrieval milestone](#12-success-metrics). Claude Code and OpenCode delivery are next.
+Direction from Anoop Gopalakrishnan. Draft by Codex. Decision 183. Offline preview and [Codex delivery](../docs/DECISION_LOG.md#decision-188-2026-12-05-utc-bind-a-budgeted-codex-run-to-an-approved-context-preview) reached 40%. All three tracker profiles and the [factory corpus rehearsal](../docs/DECISION_LOG.md#decision-198-2026-12-13-utc-qualify-context-retrieval-on-the-factory-corpus) qualify the [60% milestone](#12-success-metrics). Recording fixtures now cover Codex and [Claude Code delivery](../docs/DECISION_LOG.md#decision-199-2026-12-14-utc-deliver-approved-task-context-through-claude-code). OpenCode is next for 80%.
 
 ## 1. Overview
 

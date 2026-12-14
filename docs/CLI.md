@@ -212,8 +212,8 @@ The preview shows line 2 as source evidence, with its qualified ID, local path,
 line range, whole-file hash and the revision declared by the exporter. It reads
 the export locally. To detect an edit that silently moves the criterion, add
 `range_sha256` to the declaration with the SHA-256 of the exact line bytes,
-including the original line ending. A stale pin blocks preview and a budgeted
-Codex run. To use changed material, inspect it and approve the new digest.
+including the original line ending. A stale pin blocks preview and managed
+delivery. To use changed material, inspect it and approve the new digest.
 
 Multiple selectors for the same source range preserve each distinct citation
 in request order and include the text once. Each citation counts toward the
@@ -319,17 +319,21 @@ source text in total, and produces up to 1,024 entries in a 1 MiB catalog.
 Use separate namespaces for catalogs you want to load together. Files without
 matching headings contribute no entries.
 
-### Deliver an approved preview to Codex
+<a id="deliver-an-approved-preview-to-codex"></a>
+<a id="managed-context-delivery"></a>
+
+### Deliver an approved preview to Claude Code or Codex
 
 With a factory binary built from this source after v0.2.1, enable `budget_enabled: true` in the project's
 `factory.yaml`. Run `factory context preview --request tasks/review.json`, read
 the excerpts, and copy the 64-character digest from that preview. Put the work
-you want Codex to do in `task.md`. From the same worktree, replace the
-placeholder below with the digest you inspected and start the run.
+you want the reviewer to do in `task.md`. From the same worktree, replace the
+placeholder with the digest you inspected. Use `--harness claude` for Claude Code
+or `--harness codex` for Codex.
 
 ```sh
 digest='PASTE_YOUR_REVIEWED_DIGEST_HERE'
-factory budget run --harness codex --role reviewer --session checkout --task release \
+factory budget run --harness claude --role reviewer --session checkout --task release \
   --prompt-file task.md --context-request tasks/review.json --expect-context "$digest"
 factory budget report --session checkout --json
 ```
@@ -338,15 +342,16 @@ A request with a `role` requires that exact budget role. A file-only request
 can omit `role` and be used by any budget role. A restricted skill always
 requires an eligible role in the request. A changed selection or incompatible
 role stops the launch before it uses an attempt. A successful reservation follows the usual budget limits and
-may consume paid usage. Codex receives its role instructions, your task, fixed
-guidance on interpreting the material, and the approved payload.
+may consume paid usage. Both adapters write your task, guidance on interpreting
+the material, and the approved payload to standard input. Claude Code selects
+its configured role with `--agent`. Codex includes its role instructions in the input.
 
 Find the run ID in the report. `context_digest` identifies the preview,
 `context_payload_bytes` counts its canonical JSON bytes, and
 `context_delivery: written` means the factory wrote the complete framed input
 to the child's pipe. An incomplete or unobserved write stays `unconfirmed`,
 including when the process exits successfully. Model use of the material is
-unobserved. Claude Code and OpenCode currently use the manual handoff above.
+unobserved. For OpenCode, use the manual handoff above.
 
 ## Command map
 

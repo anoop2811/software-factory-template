@@ -320,16 +320,17 @@ Use separate namespaces for catalogs you want to load together. Files without
 matching headings contribute no entries.
 
 <a id="deliver-an-approved-preview-to-codex"></a>
+<a id="deliver-an-approved-preview-to-claude-code-or-codex"></a>
 <a id="managed-context-delivery"></a>
 
-### Deliver an approved preview to Claude Code or Codex
+### Deliver an approved preview to a managed coding agent
 
 With a factory binary built from this source after v0.2.1, enable `budget_enabled: true` in the project's
 `factory.yaml`. Run `factory context preview --request tasks/review.json`, read
 the excerpts, and copy the 64-character digest from that preview. Put the work
 you want the reviewer to do in `task.md`. From the same worktree, replace the
-placeholder with the digest you inspected. Use `--harness claude` for Claude Code
-or `--harness codex` for Codex.
+placeholder with the digest you inspected. Choose `--harness claude`,
+`--harness codex` or `--harness opencode`.
 
 ```sh
 digest='PASTE_YOUR_REVIEWED_DIGEST_HERE'
@@ -342,16 +343,22 @@ A request with a `role` requires that exact budget role. A file-only request
 can omit `role` and be used by any budget role. A restricted skill always
 requires an eligible role in the request. A changed selection or incompatible
 role stops the launch before it uses an attempt. A successful reservation follows the usual budget limits and
-may consume paid usage. Both adapters write your task, guidance on interpreting
+may consume paid usage. The adapters write your task, guidance on interpreting
 the material, and the approved payload to standard input. Claude Code selects
 its configured role with `--agent`. Codex includes its role instructions in the input.
+
+OpenCode selects its role with `--agent`. Before reserving an attempt, the
+factory checks for a stable 1.x CLI and confirms that `opencode debug agent <role>`
+returns the requested name with mode `primary` or `all` under the launch configuration.
+OpenCode 2.x uses a separate service with a different lifetime. For 2.x, use
+the manual preview handoff described above. [OpenCode compatibility](BUDGETS.md#compatibility-evidence)
 
 Find the run ID in the report. `context_digest` identifies the preview,
 `context_payload_bytes` counts its canonical JSON bytes, and
 `context_delivery: written` means the factory wrote the complete framed input
 to the child's pipe. An incomplete or unobserved write stays `unconfirmed`,
 including when the process exits successfully. Model use of the material is
-unobserved. For OpenCode, use the manual handoff above.
+unobserved.
 
 ## Command map
 

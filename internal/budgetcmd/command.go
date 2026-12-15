@@ -58,7 +58,7 @@ func Run(ctx context.Context, args []string, environment map[string]string, stdo
 		flags.StringVar(&maxCost, "max-cost-usd", "", "Requested strict USD ceiling")
 	}
 	if operation == "run" {
-		flags.StringArrayVar(&contextPaths, "context-request", nil, "Worktree-relative context request to deliver to Codex or Claude Code")
+		flags.StringArrayVar(&contextPaths, "context-request", nil, "Worktree-relative context request to deliver to the selected harness")
 		flags.StringArrayVar(&contextDigests, "expect-context", nil, "Approved SHA-256 from context preview")
 		if err := stringOption(command, &prompt, "prompt-file", "", "Prompt file path", true); err != nil {
 			return fail("cannot configure budget command", 2)

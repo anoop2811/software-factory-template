@@ -1093,9 +1093,11 @@ exit 3
 		// per specs/003-task-context-and-skills.md:285
 		// One factory corpus retrieval and drift rehearsal joins the base partition.
 		// per specs/003-task-context-and-skills.md:216
-		// Four Claude Code managed-context criteria join the base partition.
+		// Four criteria per harness cover Claude Code and OpenCode; one more checks OpenCode version and root-role admission.
 		// per specs/003-task-context-and-skills.md:492
-		expectedCounts := map[string]int{"base": 3168, "installation": 104, "release-handoff": 26, "release-retention": 18, "release-ci": 28, "initialized-ci": 8, "ci-migration": 25, "historical-recipe": 20, "local-init": 10, "local-upgrade": 7, "local-upgrade-predecessor": 2, "local-upgrade-go": 2, "local-recovery": 2, "default-init": 10, "default-upgrade": 14, "source-entrypoints": 127}
+		// Twelve tracker/adapter handoffs replace the original Markdown work-order case.
+		// per specs/003-task-context-and-skills.md:420
+		expectedCounts := map[string]int{"base": 3184, "installation": 104, "release-handoff": 26, "release-retention": 18, "release-ci": 28, "initialized-ci": 8, "ci-migration": 25, "historical-recipe": 20, "local-init": 10, "local-upgrade": 7, "local-upgrade-predecessor": 2, "local-upgrade-go": 2, "local-recovery": 2, "default-init": 10, "default-upgrade": 14, "source-entrypoints": 127}
 		expectedTotal := 0
 		for _, count := range expectedCounts {
 			expectedTotal += count

@@ -41,6 +41,17 @@ func trackerJSON(repo, name string, value any) {
 	writeFixture(filepath.Join(repo, name), body, 0600)
 }
 
+func buildTrackerExporter(bin string) {
+	GinkgoHelper()
+	// A standalone producer must build outside the source module with no module downloads.
+	source := trackerFile(trackerExample, "main.go")
+	writeFixture(filepath.Join(bin, "main.go"), []byte(source), 0600)
+	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Minute)
+	defer cancel()
+	built := handoffNativeProcessContext(ctx, bin, map[string]string{"GO111MODULE": "off", "GOTOOLCHAIN": "local", "GOPROXY": "off"}, false, "", "go", "build", "-o", "exporter", "main.go")
+	Expect(built.status).To(BeZero(), "%s", built.stderr)
+}
+
 var _ = Describe("Offline tracker export", Ordered, ContinueOnFailure, func() {
 	var bin, repo, ticket string
 	var records []trackerRecord
@@ -50,13 +61,7 @@ var _ = Describe("Offline tracker export", Ordered, ContinueOnFailure, func() {
 	BeforeAll(func() {
 		bin = GinkgoT().TempDir()
 		writeFixture(filepath.Join(bin, "factory"), candidateBinary, 0700)
-		// A standalone producer must build outside the source module with no module downloads.
-		source := trackerFile(trackerExample, "main.go")
-		writeFixture(filepath.Join(bin, "main.go"), []byte(source), 0600)
-		ctx, cancel := context.WithTimeout(context.Background(), 3*time.Minute)
-		defer cancel()
-		built := handoffNativeProcessContext(ctx, bin, map[string]string{"GO111MODULE": "off", "GOTOOLCHAIN": "local", "GOPROXY": "off"}, false, "", "go", "build", "-o", "exporter", "main.go")
-		Expect(built.status).To(BeZero(), "%s", built.stderr)
+		buildTrackerExporter(bin)
 	})
 
 	loadExample := func(profileName, snapshotName string) {

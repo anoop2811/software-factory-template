@@ -58,7 +58,7 @@ Commands (flags use separate values or `--flag=value`):
   model escalation, or task verification. Run again explicitly for another
   attempt. Print the plan before starting and record the result afterwards.
   The source CLI after v0.2.1 also accepts a paired `--context-request PATH` and
-  `--expect-context DIGEST` on Claude Code and Codex runs. The budget report ties the delivery
+  `--expect-context DIGEST` on Claude Code, Codex and compatible local OpenCode runs. The budget report ties the delivery
   outcome to its run ID. See [the CLI walkthrough](CLI.md#managed-context-delivery).
 - `factory budget report [--session ID] [--json]`: list metadata and totals;
   absent history reports no runs without creating files. Unknown cost is never
@@ -222,6 +222,17 @@ not a claim that other versions support the same APIs. No CLI is installed or
 upgraded by the budget feature. Codex implementers must review and trust the
 exact hook named in the preflight instruction through native `/hooks`; the
 factory never grants that trust automatically.
+
+For managed context, the OpenCode adapter requires stable 1.x and checks the
+effective agent in the run's directory with the same role configuration.
+In a disposable Git repository, the installed 1.18.23 CLI reported the
+reviewer with mode `all` and sent the approved excerpt to a loopback recording
+provider. The budget report matched the preview digest and recorded `written`.
+This rehearsal used a canned response and incurred no model charges.
+OpenCode 2.5.1 can reuse a background service, and its
+standalone service also starts in a separate process session. The factory
+declines managed context on 2.x before reserving a budget attempt.
+[Decision 201](DECISION_LOG.md#decision-201-2026-12-14-utc-deliver-approved-task-context-through-opencode)
 
 ## Recorded acceptance evidence
 

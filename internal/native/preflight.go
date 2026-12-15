@@ -13,6 +13,8 @@ import (
 	"time"
 	"unicode"
 	"unicode/utf8"
+
+	"golang.org/x/mod/semver"
 )
 
 // Preflight inspects local CLI capabilities, never invoking an agent or model.
@@ -83,6 +85,41 @@ func Preflight(ctx context.Context, plan Plan) error {
 	return nil
 }
 func probeSpawn(context.Context, int) error { return nil }
+
+// PreflightOpenCodeContext checks local process ownership and effective role
+// eligibility before delivering role-bound material. docs/DECISION_LOG.md:9517.
+func PreflightOpenCodeContext(ctx context.Context, plan Plan) error {
+	// Use the launch directory and environment, but keep the approval and task
+	// out of both probes. Only stdout from a successful probe can qualify it.
+	probe := func(args ...string) ([]byte, error) {
+		p := Plan{Root: plan.Root, Environment: plan.Environment, Argv: append([]string{"opencode"}, args...)}
+		result, err := supervise(ctx, p, 10*time.Second, probeSpawn, defaultProcessOps(), runOptions{limit: 2 << 20})
+		if err != nil {
+			return nil, err
+		}
+		if result.Outcome != "completed" {
+			return nil, errors.New("OpenCode capability probe failed")
+		}
+		return result.Stdout, nil
+	}
+	version, err := probe("--version")
+	if err != nil {
+		return err
+	}
+	tag := "v" + string(bytes.TrimSpace(version))
+	if semver.Major(tag) != "v1" || semver.Canonical(tag)+semver.Build(tag) != tag || semver.Prerelease(tag) != "" {
+		return errors.New("unsupported OpenCode version")
+	}
+	agent, err := probe("debug", "agent", plan.Role)
+	if err != nil {
+		return err
+	}
+	role, err := probeObject(agent)
+	if err != nil || role["name"] != plan.Role || (role["mode"] != "all" && role["mode"] != "primary") {
+		return errors.New("OpenCode role unavailable for a direct run")
+	}
+	return nil
+}
 
 type hookResponses struct {
 	mutex   sync.Mutex

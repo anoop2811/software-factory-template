@@ -9513,3 +9513,25 @@ Use the [existing 120-second preview allowance](adr/0152-phase-bounded-local-rec
 for this two-image dry run and record its elapsed time. Invoke the adopter's
 installed `factory` executable for this case. The later lease, publication and
 pending-barrier checks keep their existing deadlines and assertions.
+
+## Decision 201 (2026-12-14 UTC): deliver approved task context through OpenCode
+
+Use the existing OpenCode budget adapter to deliver approved context on standard
+input. Preserve the selected root agent and its permissions. The budget runner
+checks the requested role and preview digest, frames the approved bytes once,
+and checks the total input size before reserving an attempt. Record whether
+the complete frame reached the native input pipe.
+
+Before admission, inspect the installed version and the requested agent as
+structured JSON with empty input in the run's worktree. Accept a stable 1.x CLI
+and a matching agent name in primary or all mode. OpenCode 1.18.23 can otherwise fall back to its
+default agent. OpenCode 2.5.1 can reuse a running service, and even its
+standalone service starts in a separate process session. Managed context on
+2.x needs a way to confirm the lifetime of the service receiving the material.
+The manual preview handoff remains available. See the tagged
+[v1 role selection](https://github.com/anomalyco/opencode/blob/v1.18.23/packages/opencode/src/cli/cmd/run.ts#L595-L618)
+and [v2 standalone launch](https://github.com/anomalyco/opencode/blob/v2.5.1/packages/cli-rs/crates/service/src/standalone.rs#L44-L73).
+
+Qualify OpenCode alongside Claude Code and Codex with the same recording-CLI
+cases for framing, consent, roles, budgets, the 16 MiB factory input limit and
+early pipe closure. This is the [80% milestone](../specs/003-task-context-and-skills.md#12-success-metrics).

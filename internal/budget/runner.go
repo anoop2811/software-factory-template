@@ -87,10 +87,6 @@ func (runner *Runner) Run(ctx context.Context, request Request, config Config, i
 	}
 	var approvedRoot os.FileInfo
 	if input.BindContext != nil {
-		// Qualify native input delivery per adapter. specs/003-task-context-and-skills.md:48.
-		if request.Harness != "codex" && request.Harness != "claude" {
-			return result, errors.New("managed context requires the Codex or Claude Code harness")
-		}
 		approved, err := input.BindContext(ctx)
 		if err != nil {
 			if errors.Is(err, taskcontext.ErrRead) {
@@ -144,6 +140,11 @@ func (runner *Runner) Run(ctx context.Context, request Request, config Config, i
 	}
 	if err := runner.preflight(ctx, prepared); err != nil {
 		return result, controllerError("native budget preflight failed", err)
+	}
+	if approvedRoot != nil && prepared.Harness == "opencode" {
+		if err := native.PreflightOpenCodeContext(ctx, prepared); err != nil {
+			return result, controllerError("managed OpenCode context requires a stable local 1.x CLI and an active primary or all-mode role. Check opencode --version and opencode debug agent <role>, or use the preview manually", err)
+		}
 	}
 	if approvedRoot != nil && guard.Check(ctx) != nil {
 		return result, errors.New("approved context worktree changed during native preflight")

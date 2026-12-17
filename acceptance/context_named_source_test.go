@@ -2,6 +2,7 @@ package acceptance_test
 
 import (
 	"crypto/sha256"
+	"encoding/json"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -17,12 +18,16 @@ var _ = Describe("Explicit catalog source selection", func() {
 	const excerpt = "Show the refund date.\r\n"
 	const content = "private header\r\n" + excerpt + "private footer"
 	const pick = `{"source":"jira:PAY-42"}`
+	const summaryPick = `{"source":"jira:PAY-42","use_summary":true}`
+	const summaryPath = "absent-summary.md"
+	const summaryText = "Refund decision summary.\n"
 	const alias = `{"source":"team:PAY-42"}`
 	const direct = `{"file":"exports/ticket.txt","lines":[2,2]}`
 
 	var project, catalog string
 	var cli func(...string) cliResult
 	var preview func(int, ...string) cliResult
+	var searchPreview func(int, string, ...string) cliResult
 	BeforeEach(func() {
 		var owner string
 		var env map[string]string
@@ -37,10 +42,160 @@ var _ = Describe("Explicit catalog source selection", func() {
 		cli = func(args ...string) cliResult {
 			return handoffNativeExactProcess(filepath.Join(project, "exports"), env, "", filepath.Join(owner, "factory"), args...)
 		}
-		preview = func(maxBytes int, picks ...string) cliResult {
-			doc := fmt.Sprintf(`{"version":1,"catalogs":["jira.json","team.json"],"max_bytes":%d,"select":[%s]}`, maxBytes, strings.Join(picks, ","))
+		searchPreview = func(maxBytes int, query string, picks ...string) cliResult {
+			var search string
+			if query != "" {
+				search = fmt.Sprintf(`"search":{"query":%q},`, query)
+			}
+			doc := fmt.Sprintf(`{"version":1,"catalogs":["jira.json","team.json"],"max_bytes":%d,%s"select":[%s]}`, maxBytes, search, strings.Join(picks, ","))
 			writeContextFixture(project, requestPath, doc)
 			return cli("context", "preview", "--request", requestPath, "--json")
+		}
+		preview = func(maxBytes int, picks ...string) cliResult { return searchPreview(maxBytes, "", picks...) }
+	})
+
+	// per specs/003-task-context-and-skills.md:50
+	// per specs/003-task-context-and-skills.md:131
+	// per specs/003-task-context-and-skills.md:296
+	It("opts in to a source-bound summary with original and summary citations", func() {
+		writeContextFixture(project, summaryPath, summaryText)
+		imageGit(project, "add", sourcePath)
+		original := fileContextJSON(preview(32768, pick))
+		Expect(searchItems(original).Items[0].Text).To(Equal(excerpt))
+		const query = "Approved"
+		Expect(fileContextJSON(searchPreview(32768, query)).Payload).To(Equal(original.Payload))
+
+		summary := fileContextJSON(preview(32768, summaryPick))
+		var body struct {
+			Items []struct {
+				Kind, Representation, Text string
+				Citations                  []json.RawMessage
+			}
+		}
+		Expect(json.Unmarshal(summary.Payload, &body)).To(Succeed())
+		Expect(body.Items).To(HaveLen(1))
+		item := body.Items[0]
+		Expect(item.Kind).To(Equal("source"))
+		Expect(item.Representation).To(Equal("summary"))
+		Expect(item.Text).To(Equal(summaryText))
+		originalCite := fmt.Sprintf(`{"id":"jira:PAY-42","path":%q,"lines":[2,2],"sha256":"%x","origin":{"ref":"jira:PAY-42","revision":"r1"}}`, sourcePath, sha256.Sum256([]byte(content)))
+		summaryCite := fmt.Sprintf(`{"path":%q,"lines":[1,1],"sha256":"%x"}`, summaryPath, sha256.Sum256([]byte(summaryText)))
+		Expect(item.Citations).To(ConsistOf(MatchJSON(originalCite), MatchJSON(summaryCite)))
+		Expect(summary.Included).To(HaveLen(1))
+		Expect(summary.Included[0].Citations).To(ConsistOf(MatchJSON(originalCite), MatchJSON(summaryCite)))
+		Expect(summary.Payload).To(HaveLen(summary.PayloadBytes))
+		Expect(summary.Digest).NotTo(Equal(original.Digest))
+		human := cli("context", "preview", "--request", requestPath)
+		Expect(human.status).To(BeZero(), "%s", human.stderr)
+		Expect(human.stdout).To(ContainSubstring("Original source for summary (explicit): %q", sourcePath))
+		Expect(human.stdout).To(ContainSubstring("Source summary (explicit): %q", summaryPath))
+		Expect(strings.Count(human.stdout, strings.TrimSpace(summaryText))).To(Equal(1))
+		for _, line := range strings.Split(content, "\r\n") {
+			Expect(human.stdout).NotTo(ContainSubstring(line))
+		}
+		repeated := fileContextJSON(searchPreview(summary.PayloadBytes, query, summaryPick, summaryPick))
+		Expect(repeated.Payload).To(Equal(summary.Payload))
+		Expect(repeated.Omitted).To(BeEmpty())
+		over := preview(summary.PayloadBytes-1, summaryPick)
+		fileContextRefusal(over)
+		Expect(over.stderr).To(ContainSubstring(fmt.Sprint(summary.PayloadBytes)))
+		Expect(over.stderr).NotTo(ContainSubstring(summaryText))
+		_, err := os.Stat(filepath.Join(project, "native-calls.jsonl"))
+		Expect(os.IsNotExist(err)).To(BeTrue())
+	})
+
+	// per specs/003-task-context-and-skills.md:99
+	// per specs/003-task-context-and-skills.md:133
+	It("rejects contradictory explicit choices and charges distinct citations for summary aliases", func() {
+		writeContextFixture(project, summaryPath, summaryText)
+		for _, picks := range [][]string{{pick, summaryPick}, {summaryPick, pick}} {
+			fileContextRefusal(preview(32768, picks...))
+		}
+		// Two independent exports reference one shared summary.
+		team := strings.Replace(catalog, `"namespace":"jira"`, `"namespace":"team"`, 1)
+		team = strings.Replace(team, `"id":"jira:PAY-42"`, `"id":"team:PAY-42"`, 1)
+		writeContextFixture(project, "team.json", strings.ReplaceAll(team, sourcePath, "mirror.txt"))
+		writeContextFixture(project, "mirror.txt", content)
+		const teamSummary = `{"source":"team:PAY-42","use_summary":true}`
+		for _, picks := range [][]string{{summaryPick, teamSummary}, {teamSummary, summaryPick}} {
+			both := fileContextJSON(preview(32768, picks...))
+			items := searchItems(both).Items
+			Expect(items).To(HaveLen(1))
+			Expect(items[0].Citations).To(ConsistOf(
+				HaveField("ID", "jira:PAY-42"), HaveField("ID", "team:PAY-42"), HaveField("Path", summaryPath)))
+			Expect(fileContextJSON(preview(both.PayloadBytes, picks...)).Payload).To(Equal(both.Payload))
+			fileContextRefusal(preview(both.PayloadBytes-1, picks...))
+		}
+		// The same physical summary file can also serve as an original for another ID.
+		writeContextFixture(project, "team.json", skillCatalog("team", searchSource("PAY-42", summaryPath, "team source")))
+		separate := searchItems(fileContextJSON(preview(32768, summaryPick, alias))).Items
+		Expect(separate).To(HaveLen(2))
+		Expect(separate[0].Text).To(Equal(summaryText))
+		Expect(separate[1].Text).To(Equal(summaryText))
+		fileContextRefusal(preview(32768, teamSummary)) // the team source declares no summary
+	})
+
+	// per specs/003-task-context-and-skills.md:131
+	// per specs/003-task-context-and-skills.md:182
+	It("refuses stale qualified ID, path, range, origin and full-file bindings before exposing text", func() {
+		writeContextFixture(project, summaryPath, summaryText)
+		// Exercise the producer's binding independently of an optional excerpt pin.
+		pin := fmt.Sprintf(`,"range_sha256":"%x"`, sha256.Sum256([]byte(excerpt)))
+		catalog = strings.Replace(catalog, pin, "", 1)
+		writeContextFixture(project, "jira.json", catalog)
+		original := fileContextJSON(preview(32768, summaryPick))
+		writeContextFixture(project, "mirror.txt", content)
+		// Change one identity field while keeping the original file bytes identical.
+		for _, change := range [][2]string{
+			{`"id":"jira:PAY-42"`, `"id":"team:PAY-42"`},
+			{`"path":"exports/ticket.txt"`, `"path":"mirror.txt"`},
+			{`"lines":[2,2]`, `"lines":[1,1]`},
+			{`"ref":"jira:PAY-42"`, `"ref":"jira:PAY-43"`},
+			{`"revision":"r1"`, `"revision":"r2"`},
+		} {
+			changed := strings.Replace(catalog, change[0], change[1], 1)
+			Expect(changed).NotTo(Equal(catalog))
+			writeContextFixture(project, "jira.json", changed)
+			out := preview(32768, summaryPick)
+			fileContextRefusal(out)
+			Expect(out.stderr).NotTo(ContainSubstring("Refund decision"))
+			Expect(fileContextJSON(preview(32768, pick)).Included).To(HaveLen(1))
+		}
+		writeContextFixture(project, "jira.json", catalog)
+		writeContextFixture(project, sourcePath, content+" changed outside excerpt")
+		fileContextRefusal(preview(32768, summaryPick))
+		writeContextFixture(project, sourcePath, content)
+		Expect(fileContextJSON(preview(32768, summaryPick))).To(Equal(original))
+	})
+
+	// per specs/003-task-context-and-skills.md:121
+	// per specs/003-task-context-and-skills.md:133
+	It("applies private, ignored, linked and invalid-text exclusions to an explicitly requested summary", func() {
+		secret := "PRIVATE-SUMMARY-CONTENTS"
+		local := filepath.Join(project, summaryPath)
+		outside := filepath.Join(GinkgoT().TempDir(), "private.txt")
+		Expect(os.WriteFile(outside, []byte(secret), 0600)).To(Succeed())
+		writeContextFixture(project, "protected.txt", secret)
+		for _, makeSummary := range []func(){
+			func() {}, // missing
+			func() { Expect(os.Symlink(outside, local)).To(Succeed()) },
+			func() { Expect(os.Link(filepath.Join(project, "protected.txt"), local)).To(Succeed()) },
+			func() { writeContextFixture(project, summaryPath, secret+"\x00") },
+			func() { writeContextFixture(project, summaryPath, secret+"\xff") },
+			func() {
+				writeContextFixture(project, ".gitignore", summaryPath+"\n")
+				writeContextFixture(project, summaryPath, secret)
+			},
+			func() {
+				writeContextFixture(project, ".factory/hidden.md", secret)
+				writeContextFixture(project, "jira.json", strings.Replace(catalog, summaryPath, ".factory/hidden.md", 1))
+			},
+		} {
+			makeSummary()
+			result := preview(32768, summaryPick)
+			fileContextRefusal(result)
+			Expect(result.stderr).NotTo(ContainSubstring(secret))
+			Expect(os.RemoveAll(local)).To(Succeed())
 		}
 	})
 
@@ -144,7 +299,7 @@ var _ = Describe("Explicit catalog source selection", func() {
 			`{"source":"PAY-42"}`, `{"source":"jira:pay-42"}`, `{"source":"none:PAY-42"}`,
 			`{"source":"jira:unused"}`, `{"skill":"jira:PAY-42"}`, `{"source":null}`,
 			`{"source":"jira:PAY-42","file":"exports/ticket.txt"}`, `{"source":"jira:PAY-42","skill":"jira:unused"}`,
-			`{"source":"jira:PAY-42","lines":[1,1]}`, `{"source":"jira:PAY-42","use_summary":true}`,
+			`{"source":"jira:PAY-42","lines":[1,1]}`,
 			`{"source":"jira:PAY-42","use_summary":null}`, `{"source":"jira:PAY-42","use_summary":"false"}`,
 			`{"file":"exports/ticket.txt","use_summary":false}`, `{"skill":"jira:unused","use_summary":false}`,
 		} {
@@ -157,8 +312,10 @@ var _ = Describe("Explicit catalog source selection", func() {
 
 	// per specs/003-task-context-and-skills.md:47
 	// per specs/003-task-context-and-skills.md:108
-	It("refuses stale source consent before reservation then delivers the restored approved bytes to Codex", func() {
-		p := fileContextJSON(preview(32768, pick))
+	// per specs/003-task-context-and-skills.md:131
+	DescribeTable("refuses stale consent before reservation then delivers the restored approved bytes to Codex", func(selection string) {
+		writeContextFixture(project, summaryPath, summaryText)
+		p := fileContextJSON(preview(32768, selection))
 		run := func() cliResult {
 			return cli("budget", "run", "--session", "billing", "--task", "refund", "--harness", "codex", "--role", "reviewer",
 				"--prompt-file", filepath.Join(project, "prompt file\n.txt"), "--context-request", requestPath, "--expect-context", p.Digest, "--json")
@@ -168,6 +325,7 @@ var _ = Describe("Explicit catalog source selection", func() {
 			result := run()
 			Expect(result.status).To(Equal(2))
 			Expect(result.stdout + result.stderr).NotTo(ContainSubstring("private"))
+			Expect(result.stdout + result.stderr).NotTo(ContainSubstring(summaryText))
 			for _, path := range []string{".factory/budget.json", "native-calls.jsonl"} {
 				_, err := os.Stat(filepath.Join(project, path))
 				Expect(os.IsNotExist(err)).To(BeTrue(), "unexpected %s", path)
@@ -179,6 +337,13 @@ var _ = Describe("Explicit catalog source selection", func() {
 		writeContextFixture(project, "jira.json", strings.ReplaceAll(catalog, `"revision":"r1"`, `"revision":"r2"`))
 		checkRefused()
 		writeContextFixture(project, "jira.json", catalog)
+		unselected := summaryText
+		if selection == summaryPick {
+			writeContextFixture(project, summaryPath, summaryText+"changed")
+			checkRefused()
+			writeContextFixture(project, summaryPath, summaryText)
+			unselected = strings.TrimSpace(excerpt)
+		}
 		result := run()
 		Expect(result.status).To(BeZero(), "%s", result.stderr)
 		calls := controllerCalls(project)
@@ -186,11 +351,17 @@ var _ = Describe("Explicit catalog source selection", func() {
 		input, ok := calls[1]["stdin"].(string)
 		Expect(ok).To(BeTrue())
 		Expect(strings.Count(input, string(p.Payload))).To(Equal(1))
-		for _, unselected := range []string{"private header", "private footer", "absent-summary.md"} {
-			Expect(input).NotTo(ContainSubstring(unselected))
+		for _, secret := range []string{"private header", "private footer", strings.TrimSpace(unselected)} {
+			Expect(input).NotTo(ContainSubstring(secret))
 		}
 		record := sourceBudgetRecord(project)
 		Expect(record).To(HaveKeyWithValue("context_digest", p.Digest))
 		Expect(record).To(HaveKeyWithValue("context_delivery", "written"))
-	})
+		for _, material := range []string{strings.TrimSpace(summaryText), strings.TrimSpace(excerpt), sourcePath, summaryPath} {
+			Expect(fmt.Sprint(record)).NotTo(ContainSubstring(material))
+		}
+	},
+		Entry("for the original", pick),
+		Entry("for the source-bound summary", summaryPick),
+	)
 })

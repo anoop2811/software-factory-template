@@ -59,7 +59,7 @@ func markdownCatalog(ctx context.Context, tree *worktree, namespace string, leve
 		Entries   []catalogEntry `json:"entries"`
 	}{1, namespace, []catalogEntry{}}
 	md := parser.New()
-	err := tree.visitSources(ctx, paths, func(file sourceFile) error {
+	_, err := tree.visitSources(ctx, paths, func(file sourceFile) error {
 		return appendMarkdownSections(ctx, md, file, level, &doc.Entries)
 	})
 	if err != nil {

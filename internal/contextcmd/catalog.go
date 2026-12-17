@@ -35,7 +35,9 @@ type catalogEntry struct {
 	Roles       []string       `json:"roles,omitzero"`
 	Origin      *catalogOrigin `json:"origin,omitempty"`
 	RangeSHA256 *string        `json:"range_sha256,omitempty"`
-	Summary     jsontext.Value `json:"summary,omitzero"`
+	SummaryJSON jsontext.Value `json:"summary,omitzero"`
+	// Keep the original declaration above for canonical consent.
+	summary *sourceSummary
 }
 
 func validQualifiedID(id string) bool {
@@ -136,7 +138,7 @@ func readCatalogEntries(ctx context.Context, namespace string, raw jsontext.Valu
 	return nil
 }
 
-func (e catalogEntry) validate() error {
+func (e *catalogEntry) validate() error {
 	if e.Description == "" || e.Kind != "skill" && e.Kind != "source" {
 		return errors.New("expected a description and kind skill or source")
 	}
@@ -167,15 +169,18 @@ func (e catalogEntry) validate() error {
 			seen[role] = true
 		}
 	}
-	if e.Summary != nil && (e.Kind != "source" || !validSummaryDeclaration(e.Summary)) {
-		return errors.New("invalid source summary declaration")
+	if e.SummaryJSON != nil {
+		e.summary = parseSummaryDeclaration(e.SummaryJSON)
+		if e.Kind != "source" || e.summary == nil {
+			return errors.New("invalid source summary declaration")
+		}
 	}
 	return nil
 }
 
 // Only validate the declaration shape. Checking its binding or reading its
 // contents belongs to summary selection. specs/003-task-context-and-skills.md:180.
-func validSummaryDeclaration(raw jsontext.Value) bool {
+func parseSummaryDeclaration(raw jsontext.Value) *sourceSummary {
 	var summary struct {
 		Path string `json:"path"`
 		For  struct {
@@ -188,32 +193,37 @@ func validSummaryDeclaration(raw jsontext.Value) bool {
 	}
 	strict := json.RejectUnknownMembers(true)
 	if json.Unmarshal(raw, &summary, strict) != nil {
-		return false
+		return nil
 	}
 	binding := summary.For
 	if !validQualifiedID(binding.ID) || !taskcontext.ValidDigest(binding.SHA) || binding.Origin == nil || binding.Lines == nil {
-		return false
+		return nil
 	}
-	if _, err := normalizePath(summary.Path); err != nil {
-		return false
+	path, err := normalizePath(summary.Path)
+	if err != nil {
+		return nil
 	}
-	if _, err := normalizePath(binding.Path); err != nil {
-		return false
+	sourcePath, err := normalizePath(binding.Path)
+	if err != nil {
+		return nil
 	}
+	result := &sourceSummary{path: path, sourceID: binding.ID, sourcePath: sourcePath, sourceHash: binding.SHA}
 	if binding.Lines.Kind() != 'n' {
 		// Summary ranges enter the canonical consent document before the
 		// referenced summary is selected. Preserve exact I-JSON integers.
 		const maxExactJSONInteger = 1<<53 - 1
 		var lines [2]int64
 		if json.Unmarshal(binding.Lines, &lines, rejectCatalogNull) != nil || lines[0] < 1 || lines[1] < lines[0] || lines[1] > maxExactJSONInteger {
-			return false
+			return nil
 		}
+		result.lines = lines
 	}
 	if binding.Origin.Kind() != 'n' {
 		var origin catalogOrigin
 		if json.Unmarshal(binding.Origin, &origin, strict) != nil || origin.Ref == "" || origin.Revision == "" {
-			return false
+			return nil
 		}
+		result.origin = origin
 	}
-	return true
+	return result
 }

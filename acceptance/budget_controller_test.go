@@ -22,6 +22,7 @@ import("context";"encoding/json";"fmt";"io";"os";"path/filepath";"strings";"time
 type command struct{Root string;Request budget.Request;Environment map[string]string;Input budget.RunInput;TimeoutMillis,CancelMillis int}
 func main(){if filepath.Base(os.Args[0])!="controller-driver"{fake();return};var c command;if json.NewDecoder(os.Stdin).Decode(&c)!=nil{os.Exit(2)};ctx,interrupt:=context.WithCancel(context.Background());defer interrupt();if c.CancelMillis>0{timer:=time.AfterFunc(time.Duration(c.CancelMillis)*time.Millisecond,interrupt);defer timer.Stop()};cancel:=func(){};if c.TimeoutMillis!=0{ctx,cancel=context.WithTimeout(ctx,time.Duration(c.TimeoutMillis)*time.Millisecond)};defer cancel();cfg,err:=budget.Configuration(c.Environment);out:=map[string]any{};if err==nil{result,e:=budget.NewRunner(c.Root).Run(ctx,c.Request,cfg,c.Input);out["result"]=result;out["response"]=result.Response;err=e};if err!=nil{out["error"]=err.Error()};json.NewEncoder(os.Stdout).Encode(out)}
 func fake(){if len(os.Args)>1&&os.Args[1]=="app-server"&&os.Getenv("CONTROLLER_FIXTURE_PROBE")!=""{probe:=os.Getenv("CONTROLLER_FIXTURE_PROBE");if syscall.Exec(probe,append([]string{probe},os.Args[1:]...),os.Environ())!=nil{os.Exit(94)}};cwd,_:=os.Getwd();mode:=os.Getenv("CONTROLLER_FIXTURE_MODE");help:=false;for _,arg:=range os.Args[1:]{if arg=="--help"{help=true}};capture:=map[string]any{"argv":os.Args[1:],"cwd":cwd,"role":os.Getenv("FACTORY_AGENT_ROLE"),"help":help};if help{log(capture);if mode=="bad-help"{fmt.Print("unrecognized fixture");return};fmt.Print("--json --sandbox --cd --model --config --print --output-format --agent --permission-mode --format");return}
+ if openCodeContextProbe(capture) { return }
  first:=make([]byte,1);n,_:=os.Stdin.Read(first);published:=false;raw,_:=os.ReadFile(filepath.Join(cwd,".factory","budget.json"));var history map[string]any;if json.Unmarshal(raw,&history)==nil{if rows,ok:=history["runs"].([]any);ok{for _,value:=range rows{row:=value.(map[string]any);if row["process_pid"]==float64(os.Getpid())&&row["status"]=="active"{published=true}}}};rest,_:=io.ReadAll(os.Stdin);capture["stdin"]=string(append(first[:n],rest...));capture["pid_published_before_input"]=published;capture["pid"]=os.Getpid();log(capture)
  if mode=="stall"{time.Sleep(30*time.Second);return};if mode=="overflow"{io.WriteString(os.Stdout,strings.Repeat("x",16*1024*1024+1));time.Sleep(30*time.Second);return};if mode=="incomplete"{fmt.Println("{}");return}
  // per docs/adr/0140-go-source-loop-and-python-retirement.md:27
@@ -32,6 +33,36 @@ func fake(){if len(os.Args)>1&&os.Args[1]=="app-server"&&os.Getenv("CONTROLLER_F
  case "claude":emit("{\"type\":\"result\",\"subtype\":\"success\",\"result\":\"PRIVATE_ANSWER\",\"usage\":{\"input_tokens\":3,\"output_tokens\":2,\"cache_creation_input_tokens\":0,\"cache_read_input_tokens\":1},\"total_cost_usd\":0.1}")
  case "opencode":emit("{\"type\":\"text\",\"part\":{\"sessionID\":\"s\",\"messageID\":\"m\",\"id\":\"text\",\"text\":\"PRIVATE_ANSWER\"}}");emit("{\"type\":\"step_finish\",\"part\":{\"sessionID\":\"s\",\"messageID\":\"m\",\"id\":\"step\",\"reason\":\"stop\",\"cost\":0.1,\"tokens\":{\"input\":3,\"output\":2,\"reasoning\":0,\"cache\":{\"read\":1,\"write\":0}}}}")
  };if mode=="nonzero"{os.Exit(7)}}
+// per docs/DECISION_LOG.md:9517
+func openCodeContextProbe(capture map[string]any) bool {
+ if filepath.Base(os.Args[0]) != "opencode" { return false }
+ var field, fallback string
+ switch {
+ case len(os.Args) == 2 && os.Args[1] == "--version":
+  field, fallback = "VERSION", "1.18.23"
+ case len(os.Args) == 4 && os.Args[1] == "debug" && os.Args[2] == "agent":
+  field = "AGENT"
+  mode := "all"
+  if os.Args[3] == "refactorer" { mode = "primary" }
+  role, _ := json.Marshal(map[string]string{"name":os.Args[3], "mode":mode, "provider":"PRIVATE_PROVIDER_CONFIG"})
+  fallback = string(role)
+ default:
+  return false
+ }
+ input, err := io.ReadAll(os.Stdin)
+ if err != nil { os.Exit(93) }
+ capture["stdin"] = string(input)
+ capture["overlay"] = os.Getenv("OPENCODE_CONFIG_CONTENT")
+ _, err = os.Stat(".factory/budget.json")
+ capture["ledger_exists"] = err == nil
+ log(capture)
+ name := "CONTROLLER_FIXTURE_OPENCODE_" + field
+ out, set := os.LookupEnv(name)
+ if !set { out = fallback }
+ fmt.Fprintln(os.Stdout, out)
+ fmt.Fprint(os.Stderr, os.Getenv(name+"_STDERR"))
+ return true
+}
 func log(row map[string]any){path:=os.Getenv("CONTROLLER_FIXTURE_LOG");if path==""{return};file,err:=os.OpenFile(path,os.O_CREATE|os.O_APPEND|os.O_WRONLY,0600);if err==nil{json.NewEncoder(file).Encode(row);file.Close()}}
 `
 

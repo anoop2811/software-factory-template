@@ -12,9 +12,13 @@ With a new project, start with the [initializer and pack choices](ADAPTING.md). 
 
 ## Preview project context in a development build
 
-Run `factory context preview` from the Git worktree containing your material. Use the path to your
-development binary when the project has an older installed factory. This command is available in
-development builds after v0.2.1.
+Context commands are available in development builds after v0.2.1. If your project
+has one of these builds installed, run `./factory context preview --file docs/refunds.md`
+at the project root. From a direct subdirectory such as `tests/`, run
+`../factory context preview --file docs/refunds.md`. Both commands select the same
+project file. Preview works with budgets disabled and requires no catalog for a single
+file. To try it in a project still on v0.2.1, invoke a separate development binary
+from that project's Git worktree.
 
 ```sh
 factory context preview --file docs/refunds.md --file tests/refunds.feature

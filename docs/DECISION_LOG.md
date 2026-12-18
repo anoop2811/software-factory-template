@@ -9551,3 +9551,47 @@ of the same summary file while retaining the distinct original citations.
 Original selection and search alone continue to use the original excerpt.
 This implements [FR9](../specs/003-task-context-and-skills.md#fr9).
 The 100% milestone also requires installation, adoption and evaluation evidence.
+
+## Decision 203 (2026-12-18 UTC): exercise task context from installed adopter projects
+
+Run the public project launcher after fresh initialization and after upgrading
+a genuine v0.1.6 installation. Reuse the existing packaged adopter journeys
+so CI can exercise context without building another release image. Use a Git
+worktree with project-owned inputs and exercise the installed context commands
+from a subdirectory. Check the opt-in budget boundary with a recording harness
+and preserve the existing migration and rollback evidence.
+
+Record a separate local upgrade rehearsal for a v0.2.1 predecessor. Identify
+the selected candidate and predecessor revisions, how each was installed, and
+what the commands actually observed. This qualifies the installed-entrypoint
+and existing-adopter portions of the [Spec 003 milestone](../specs/003-task-context-and-skills.md#12-success-metrics).
+The multi-team rehearsal and paired evaluation have separate acceptance criteria.
+
+**Published predecessor rehearsal, 2026-12-18, darwin/arm64.** In a disposable
+project, `sh install.sh init "$project" --ref v0.2.1 --pack none` used the
+[published v0.2.1 bootstrap](https://github.com/anoop2811/software-factory-template/releases/tag/v0.2.1).
+The installed descriptor identified revision `b642fde6e1581d6818ac759b6108f501bc83efb8`.
+The project launcher returned `unknown command 'context'` before upgrade.
+
+Built an installation archive from clean revision `2286aca89aec82a3a523dd4860b0c10810df655e`
+with `go run ./cmd/factory-package --source "$source" --revision "$revision" --target darwin/arm64 --output "$bundle" --installation`.
+Ran `factory upgrade --installation` from the adopter worktree with the local
+candidate archive and the original published predecessor archive, release
+attestation and independently fetched GitHub trust roots. The dry run returned
+zero conflicts and blockers. Applying its digest with `--confirm` and
+`--quiescent` selected the candidate revision and retained one recovery set.
+
+From the adopter's `team/` directory, `../factory context preview --file docs/refund.txt --json`
+returned 206 payload bytes and digest `328b03ac859bc1c82a7ced94101057820f98ffa00b695520c12986eee954e988`
+for `Refund` followed by LF. `shasum -a 256 -c` reported `docs/refund.txt: OK`
+and `factory.yaml: OK`. Comparing `./factory budget report --json` from before
+and after the upgrade with `cmp` exited 0. Both reports contained zero runs.
+This observation covers one Apple Silicon installation of the development build.
+
+**Packaged acceptance fixtures.** The two existing adopter journeys passed on
+darwin/arm64. The same reviewer request delivered 496 bytes with digest
+`095510d5358b4432421ba740161589c4e5f33147f6c179c034a9f1efc5384fed` on each.
+An edit to the selected skill blocked the recording Claude executable before a
+budget record was created. Restoring the skill allowed delivery. A subsequent
+run without context flags received only the adopter's original prompt. The
+v0.1.6 journey also checked the four adopter-owned input files after rollback.

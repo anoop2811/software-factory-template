@@ -11,6 +11,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"time"
 
@@ -62,6 +63,9 @@ func integratedAdopterFixtures(image handoffReleaseImage) *defaultUpgradeJourney
 // per docs/adr/0156-integrated-adopter-rehearsal.md:37
 func integratedAdopterApplication(root string) {
 	GinkgoHelper()
+	for path, contents := range adopterContextInputs() {
+		writeContextFixture(root, path, contents)
+	}
 	writeFixture(filepath.Join(root, "application.txt"), []byte("application canary\n"), 0644)
 	writeFixture(filepath.Join(root, "application-check.sh"), []byte("#!/bin/sh\nset -eu\ntest -z \"${GH_TOKEN-}\"\ntest \"$(cat application.txt)\" = 'application canary'\nprintf 'application check\\n' >> \"$REHEARSAL_CHECK_LOG\"\nexit \"${REHEARSAL_APPLICATION_STATUS:-0}\"\n"), 0755)
 	ciTransactionSetting(root, "check_command", "./application-check.sh")
@@ -264,6 +268,11 @@ func integratedAdopterNoForbidden(f handoffBootstrapFixture) {
 func integratedAdopterOrdinary(project ciPrepareProject, label string, push bool) {
 	GinkgoHelper()
 	f, _, root := project.checkout()
+	// macOS /usr/bin/make dispatches through the selected developer tools.
+	// Preserve an explicit toolchain choice for the real project checks and push.
+	if selected := os.Getenv("DEVELOPER_DIR"); runtime.GOOS == "darwin" && selected != "" {
+		f.environment["DEVELOPER_DIR"] = selected
+	}
 	integratedAdopterTransport(f, root, project.image)
 	retained := []string{f.root, root, project.repository, project.image.work, project.image.archivePath, filepath.Join(project.image.work, "exact-source")}
 	document, _ := initCIWorkflowRead(root)
@@ -346,6 +355,7 @@ func integratedAdopterOrdinary(project ciPrepareProject, label string, push bool
 	if push {
 		integratedAdopterPush(f, root, label, retained)
 	}
+	integratedAdopterContext(f, project.repository, root, label)
 }
 
 // Install only the documented opt-in hook at Git's absent destination. Make,
@@ -437,6 +447,9 @@ func integratedAdopterRehearsalSpecs(imageAccessor func() handoffReleaseImage) {
 			canaries := map[string][]byte{"application.txt": []byte("application canary\n"), ".githooks/operator-owned": []byte("operator-owned hook content\n"), ".factory/operator-history.json": []byte("{\"note\":\"retain operator history\"}\n")}
 			for path, data := range canaries {
 				writeFixture(filepath.Join(p.root, path), data, 0640)
+			}
+			for path, contents := range adopterContextInputs() {
+				canaries[path] = []byte(contents)
 			}
 			hookInfo, err := os.Lstat(filepath.Join(p.root, ".githooks/operator-owned"))
 			Expect(err).NotTo(HaveOccurred())

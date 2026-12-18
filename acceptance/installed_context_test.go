@@ -1,12 +1,14 @@
 package acceptance_test
 
 import (
+	"context"
 	"maps"
 	"os"
 	"path/filepath"
 	"strings"
 	"time"
 
+	"github.com/anoop2811/software-factory-template/internal/config"
 	. "github.com/onsi/ginkgo/v2"
 	. "github.com/onsi/gomega"
 )
@@ -72,15 +74,26 @@ printf '%s\n' '{"type":"result","subtype":"success","result":"reviewed","usage":
 	disabled := budgetRun("ordinary")
 	Expect(disabled.status).To(Equal(2), "%+v", disabled)
 	Expect(budgetDecode([]byte(disabled.stdout))).To(HaveKeyWithValue("blockers", ContainElement(ContainSubstring("disabled"))))
-	config, err := os.ReadFile(filepath.Join(checkout, "factory.yaml"))
+	configPath := filepath.Join(checkout, "factory.yaml")
+	contents, err := os.ReadFile(configPath)
 	Expect(err).NotTo(HaveOccurred())
-	// The v0.1.6 adopter can opt in by adding the key to its preserved config.
-	configText := strings.Replace(string(config), "\nbudget_enabled: false\n", "\n", 1)
-	writeContextFixture(checkout, "factory.yaml", configText+"\nbudget_enabled: true\n")
+	// The flat configuration reader recognizes keys at the start of a line.
+	// per docs/BUDGETS.md:25
+	const key = "budget_enabled"
+	keyCount := strings.Count("\n"+string(contents), "\n"+key+":")
+	ctx := context.Background()
+	if label == "fresh" {
+		Expect(keyCount).To(Equal(1))
+		Expect(config.GetBytes(ctx, contents, key, "")).To(Equal("false"))
+	} else {
+		Expect(keyCount).To(BeZero(), "v0.1.6 relies on the disabled default")
+	}
+	Expect(config.Set(ctx, configPath, key, "true")).To(Succeed())
 	flags := []string{"--context-request", adopterRequest, "--expect-context", approval.Digest}
 	writeContextFixture(checkout, adopterSkill, "Changed after approval.\n")
 	stale := budgetRun("inspected", flags...)
 	Expect(stale.status).To(Equal(2), "%+v", stale)
+	Expect(stale.stdout).To(BeEmpty(), "a stale digest refuses before emitting a plan or record")
 	Expect(stale.stderr).To(MatchRegexp("(?i)digest|preview"))
 	for _, path := range []string{filepath.Join(f.records, "context-calls"), filepath.Join(checkout, ".factory/budget.json")} {
 		_, err := os.Lstat(path)
@@ -99,7 +112,7 @@ printf '%s\n' '{"type":"result","subtype":"success","result":"reviewed","usage":
 	plain := budgetRun("ordinary")
 	Expect(plain.status).To(BeZero(), "%+v", plain)
 	Expect(os.ReadFile(filepath.Join(f.records, "context-stdin"))).To(Equal([]byte("application canary\n")))
-	_, err = os.Stat(filepath.Join(installed, ".factory/budget.json"))
+	_, err = os.Lstat(filepath.Join(installed, ".factory/budget.json"))
 	Expect(os.IsNotExist(err)).To(BeTrue(), "the installation used for rollback must have no new ledger")
 	AddReportEntry("integrated-adopter."+label+".context", map[string]any{"digest": approval.Digest, "payload_bytes": approval.PayloadBytes, "elapsed_seconds": time.Since(start).Seconds()}, ReportEntryVisibilityAlways)
 }

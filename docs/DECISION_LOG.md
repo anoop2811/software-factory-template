@@ -9588,8 +9588,13 @@ and `factory.yaml: OK`. Comparing `./factory budget report --json` from before
 and after the upgrade with `cmp` exited 0. Both reports contained zero runs.
 This observation covers one Apple Silicon installation of the development build.
 
-**Packaged acceptance fixtures.** The two existing adopter journeys passed on
-darwin/arm64. The same reviewer request delivered 496 bytes with digest
+**Packaged acceptance fixtures.** On darwin/arm64, the focused Ginkgo run
+(`-ginkgo.focus='integrated adopter rehearsal'`) reported `2 Passed | 0 Failed`.
+For the legacy journey, the fixture materialized v0.1.6 revision
+`b71ecc32e07ecd87eb330ba8e497c86612f92acd` and ran its original
+`bash scripts/factory-init.sh "$project" --pack none`. Both journeys used a
+candidate packaged from fixture revision `a9270c42c103da60ac4b4e40cca0dd3caf9f968b`
+with recording release and attestation services. The same reviewer request delivered 496 bytes with digest
 `095510d5358b4432421ba740161589c4e5f33147f6c179c034a9f1efc5384fed` on each.
 An edit to the selected skill blocked the recording Claude executable before a
 budget record was created. Restoring the skill allowed delivery. A subsequent

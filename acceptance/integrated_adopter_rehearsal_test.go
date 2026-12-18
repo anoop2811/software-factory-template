@@ -448,15 +448,16 @@ func integratedAdopterRehearsalSpecs(imageAccessor func() handoffReleaseImage) {
 			for path, data := range canaries {
 				writeFixture(filepath.Join(p.root, path), data, 0640)
 			}
-			for path, contents := range adopterContextInputs() {
-				canaries[path] = []byte(contents)
-			}
 			hookInfo, err := os.Lstat(filepath.Join(p.root, ".githooks/operator-owned"))
 			Expect(err).NotTo(HaveOccurred())
 			for _, path := range []string{"factory.yaml", "opencode.json", ".claude/settings.json", ".codex/config.toml", installedReviewPath} {
 				data, err := os.ReadFile(filepath.Join(p.root, path))
 				Expect(err).NotTo(HaveOccurred())
 				canaries[path] = data
+			}
+			for path, contents := range adopterContextInputs() {
+				Expect(canaries).NotTo(HaveKey(path), "context input collides with an existing upgrade canary")
+				canaries[path] = []byte(contents)
 			}
 			before := installationSnapshot(p.root)
 			args := defaultUpgradeInputArgs(p.inputs, "--ref", defaultInitTag)

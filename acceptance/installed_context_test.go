@@ -40,6 +40,7 @@ func integratedAdopterContext(f handoffBootstrapFixture, installed, checkout, la
 	GinkgoHelper()
 	start := time.Now()
 	env := maps.Clone(f.environment)
+	// From team/, the launcher resolves selected paths against the adopter Git root.
 	run := func(root string, args ...string) cliResult {
 		return handoffNativeExactProcess(filepath.Join(root, "team"), env, "", filepath.Join(root, "factory"), args...)
 	}
@@ -66,6 +67,7 @@ if [ "$1" = "--help" ]; then printf '%s\n' '--print --output-format --agent --pe
 /bin/cat > "$HANDOFF_RECORD_DIR/context-stdin"
 printf '%s\n' '{"type":"result","subtype":"success","result":"reviewed","usage":{"input_tokens":3,"output_tokens":2,"cache_creation_input_tokens":0,"cache_read_input_tokens":0},"total_cost_usd":0}'
 `), 0700)
+	Expect(env["PATH"]).NotTo(BeEmpty(), "preserve the isolated fixture tool path")
 	env["PATH"] = tools + string(os.PathListSeparator) + env["PATH"]
 	budgetRun := func(task string, flags ...string) cliResult {
 		args := []string{"budget", "run", "--harness", "claude", "--role", "reviewer", "--session", "adoption", "--task", task, "--prompt-file", filepath.Join(checkout, "application.txt"), "--json"}
@@ -97,7 +99,7 @@ printf '%s\n' '{"type":"result","subtype":"success","result":"reviewed","usage":
 	Expect(stale.stderr).To(MatchRegexp("(?i)digest|preview"))
 	for _, path := range []string{filepath.Join(f.records, "context-calls"), filepath.Join(checkout, ".factory/budget.json")} {
 		_, err := os.Lstat(path)
-		Expect(os.IsNotExist(err)).To(BeTrue(), "unexpected admission: %s", path)
+		Expect(err).To(MatchError(os.ErrNotExist), "expected no admission at %s", path)
 	}
 	writeContextFixture(checkout, adopterSkill, inputs[adopterSkill])
 	managed := budgetRun("inspected", flags...)
@@ -112,7 +114,8 @@ printf '%s\n' '{"type":"result","subtype":"success","result":"reviewed","usage":
 	plain := budgetRun("ordinary")
 	Expect(plain.status).To(BeZero(), "%+v", plain)
 	Expect(os.ReadFile(filepath.Join(f.records, "context-stdin"))).To(Equal([]byte("application canary\n")))
-	_, err = os.Lstat(filepath.Join(installed, ".factory/budget.json"))
-	Expect(os.IsNotExist(err)).To(BeTrue(), "the installation used for rollback must have no new ledger")
+	ledgerPath := filepath.Join(installed, ".factory/budget.json")
+	_, err = os.Lstat(ledgerPath)
+	Expect(err).To(MatchError(os.ErrNotExist), "expected no new ledger at %s", ledgerPath)
 	AddReportEntry("integrated-adopter."+label+".context", map[string]any{"digest": approval.Digest, "payload_bytes": approval.PayloadBytes, "elapsed_seconds": time.Since(start).Seconds()}, ReportEntryVisibilityAlways)
 }

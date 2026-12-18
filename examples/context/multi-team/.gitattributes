@@ -1,0 +1,2 @@
+# Keep the shipped sample's byte-level approval reproducible on checkout.
+project/** text eol=lf

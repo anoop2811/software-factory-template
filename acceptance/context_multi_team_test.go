@@ -66,7 +66,7 @@ var _ = Describe("Disposable multi-team context rehearsal", func() {
 		storefront := expectItems(preview("counterpart.json"), source{"storefront:refund", "storefront/refund.md"})
 		Expect(payments).NotTo(Equal(storefront), "two independent team requirements must have distinct evidence")
 
-		const session, task = "multi-team", "refund-review"
+		const session, task = "team-handoff", "refund"
 		reviewFlags := []string{"--session", session, "--task", task, "--role", "reviewer", "--prompt-file", "prompt.txt", "--context-request", "review.json", "--expect-context", approved.Digest, "--json"}
 		var receipts []map[string]any
 		var ids []string

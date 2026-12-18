@@ -9638,3 +9638,7 @@ payload once. `budget report --session team-handoff --json` returned distinct
 run IDs, each with delivery `written` and the approved digest. These are
 internal fixture observations. Independent adopter usability and live model
 quality are unmeasured.
+
+The automated rehearsal snapshots the same final sample tree in one commit.
+Its disposable budget configuration, control request and runtime receipts are
+outside that tree.

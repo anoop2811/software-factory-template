@@ -13,51 +13,43 @@ From the factory source checkout, use a development build after v0.2.1. These
 commands create a disposable Git project and run the preview without starting a harness.
 
 ```sh
-src=$(pwd -P)
 demo=$(mktemp -d)
 go build -o "$demo/factory" ./cmd/factory
 git init -q "$demo/project"
-cp -R "$src/examples/context/multi-team/project/." "$demo/project/"
-cd "$demo/project"
-"$demo/factory" context validate --catalog payments/catalog.json --catalog storefront/catalog.json
-"$demo/factory" context preview --request review.json --json > "$demo/approval.json"
+cp -R examples/context/multi-team/project/. "$demo/project/"
+(
+  cd "$demo/project" || exit 1
+  "$demo/factory" context validate --catalog payments/catalog.json --catalog storefront/catalog.json &&
+    "$demo/factory" context preview --request review.json --json > "$demo/approval.json"
+)
 cat "$demo/approval.json"
 ```
 
-Inspect the three items and their citations. The examples are independent files,
-so the teams can keep their own formats. The factory setup here adds two catalog
-files and one selection request. The separate task prompt supplies the reviewer's
-instructions.
+Inspect the three items and their citations. Each team's catalog points to its
+existing source format. The reviewer owns the request that selects across the
+two catalogs. A separate task prompt supplies the reviewer's instructions.
 
 ## Reproduce the recorded handoff without a provider account
 
-From the factory source checkout, run the acceptance rehearsal. It configures a
-temporary project, enables a three-attempt budget for the task and provides
+Run this command from the factory source checkout, including in a fresh shell.
+It configures a temporary project, enables a three-attempt budget for the task and provides
 recording substitutes for all three native commands.
 
 ```sh
-cd "$src"
 go test -count=1 -v ./acceptance -ginkgo.focus='Disposable multi-team context rehearsal' -ginkgo.fail-on-empty
 ```
 
-The operator sequence below shows what the rehearsal exercises. It assumes a
-configured reviewer in each harness and an enabled budget with room for three
-runs of the same task. The preview-only project above contains just the sample
-files. The acceptance command supplies the harness setup and uses only fixtures.
-On a project connected to real providers, the launch commands can incur charges.
+## What the recordings captured
 
-```sh
-cd "$demo/project"
-digest=$(jq -er '.digest' "$demo/approval.json")  # after inspecting the preview
-run_review() {
-  "$demo/factory" budget run --harness "$1" --role reviewer \
-    --session team-handoff --task refund --prompt-file prompt.txt \
-    --context-request review.json --expect-context "$digest" --json
-}
-run_review codex
-run_review claude
-run_review opencode
-"$demo/factory" budget report --session team-handoff --json
+The following transcript describes the internal run. `DIGEST` stands for the
+approved preview digest. The three launch commands can incur charges when used
+with live providers. The acceptance test above supplies recording clients.
+
+```text
+factory budget run --harness codex --role reviewer --session team-handoff --task refund --prompt-file prompt.txt --context-request review.json --expect-context DIGEST --json
+factory budget run --harness claude --role reviewer --session team-handoff --task refund --prompt-file prompt.txt --context-request review.json --expect-context DIGEST --json
+factory budget run --harness opencode --role reviewer --session team-handoff --task refund --prompt-file prompt.txt --context-request review.json --expect-context DIGEST --json
+factory budget report --session team-handoff --json
 ```
 
 After the Codex run, switching to Claude Code took **one additional launch

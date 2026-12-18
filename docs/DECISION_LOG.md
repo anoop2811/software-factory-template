@@ -9535,3 +9535,19 @@ and [v2 standalone launch](https://github.com/anomalyco/opencode/blob/v2.5.1/pac
 Qualify OpenCode alongside Claude Code and Codex with the same recording-CLI
 cases for framing, consent, roles, budgets, the 16 MiB factory input limit and
 early pipe closure. This is the [80% milestone](../specs/003-task-context-and-skills.md#12-success-metrics).
+
+## Decision 202 (2026-12-17 UTC): select source-bound summaries in managed context
+
+Honor `use_summary: true` on a named source. Check the current qualified ID,
+path, resolved line range, full-file SHA-256 and optional upstream reference
+and revision against the producer's `summary.for`. Include the original
+citation and the summary file's own citation with the summary text. The same
+file checks and shared read allowance apply to both. Reuse this preview for
+budgeted delivery so a change to either input invalidates prior approval.
+
+An explicit summary takes precedence over a search match for its ID.
+Refuse conflicting explicit choices for one ID. Merge repeated representations
+of the same summary file while retaining the distinct original citations.
+Original selection and search alone continue to use the original excerpt.
+This implements [FR9](../specs/003-task-context-and-skills.md#fr9).
+The 100% milestone also requires installation, adoption and evaluation evidence.

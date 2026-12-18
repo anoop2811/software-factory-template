@@ -108,9 +108,8 @@ Linux and macOS hosts. A backslash is part of a filename on those hosts.
 Emit integer fields as plain JSON integers. A schema validator sees
 parsed values and may accept equivalent number spellings or miss duplicate
 object keys rejected by the CLI. Search requires at least one Unicode letter
-or digit. The v1 schema also describes `use_summary: true` for producers
-targeting the full contract. This build delivers original excerpts and
-refuses explicit summary requests.
+or digit. A named source selection can request a producer-supplied summary
+with `use_summary: true`. [Select a source-bound summary](#select-a-source-bound-summary)
 
 The [offline tracker examples](../examples/context/tracker-export/README.md) build a request
 for one assigned ticket from a local snapshot. For Aha!–Jira, choose the Epic profile when a product
@@ -217,8 +216,39 @@ delivery. To use changed material, inspect it and approve the new digest.
 
 Multiple selectors for the same source range preserve each distinct citation
 in request order and include the text once. Each citation counts toward the
-payload cap. Sources currently deliver their original text. Summary selection
-is a later milestone.
+payload cap.
+
+### Select a source-bound summary
+
+In a development build after v0.2.1, a team can provide a shorter account of
+a named source. Write it against the original excerpt you reviewed and save it
+as a worktree file, for example `exports/refund-brief.md`. With the single
+source request above, this command prints the `summary` field to add to the
+`PAY-42` catalog entry. The optional `jq` command copies the original citation
+and supplies `null` for an absent upstream origin.
+
+```sh
+factory context preview --request tasks/refund-source.json --json |
+  jq '.payload.items[0].citations[0] | {summary: {path: "exports/refund-brief.md", for: {id, path, lines, sha256, origin}}}'
+```
+
+Save a second request, for example `tasks/refund-brief.json`, and run
+`factory context preview --request tasks/refund-brief.json`.
+
+```json
+{"version":1,"catalogs":["team/jira.json"],"select":[{"source":"jira:PAY-42","use_summary":true}]}
+```
+
+The preview contains the summary text, a citation for the original excerpt,
+and a citation for the whole summary file. Both citations count toward the
+payload cap. Plain source requests and search use the original text. A search
+match for an explicitly summarized ID keeps the selected summary.
+
+If the original file changes, even outside the cited lines, or the upstream
+revision changes, review the source again before updating the summary and its
+binding. Editing the summary alone changes the preview digest. For a managed
+run, use the digest from the new preview. Summary selection runs locally and
+makes zero model calls. [Managed delivery](#managed-context-delivery)
 
 ### Find relevant context in a monorepo
 

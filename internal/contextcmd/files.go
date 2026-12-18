@@ -260,23 +260,23 @@ func (tree *worktree) readSources(ctx context.Context, paths []string) ([]source
 
 // Callers supply distinct paths. Keep only one batch of descriptors open
 // while charging the read allowance across the complete operation.
-func (tree *worktree) visitSources(ctx context.Context, paths []string, visit func(sourceFile) error) error {
+func (tree *worktree) visitSources(ctx context.Context, paths []string, visit func(sourceFile) error) (int64, error) {
 	remaining := int64(totalLimit)
 	for batch := range slices.Chunk(paths, 32) {
 		files, err := tree.readSourceBatch(ctx, batch, &remaining, false)
 		if err != nil {
-			return err
+			return 0, err
 		}
 		for _, file := range files {
 			if err := ctx.Err(); err != nil {
-				return err
+				return 0, err
 			}
 			if err := visit(file); err != nil {
-				return err
+				return 0, err
 			}
 		}
 	}
-	return nil
+	return remaining, nil
 }
 
 var errSearchReadLimit = errors.New("optional source exceeds remaining read allowance")

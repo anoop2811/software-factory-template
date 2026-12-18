@@ -224,8 +224,11 @@ func decodeSelection(dec *jsontext.Decoder, index int) (selection, error) {
 		return selection{}, invalid("invalid selection %d: check fields and types", index)
 	}
 	var sel selection
-	if entry.UseSummary != nil && (entry.Source == nil || entry.UseSummary.Kind() != 'f') {
-		return selection{}, invalid("selection %d supports only original sources; omit use_summary or set it to false on a source", index)
+	if entry.UseSummary != nil {
+		if entry.Source == nil || (entry.UseSummary.Kind() != 't' && entry.UseSummary.Kind() != 'f') {
+			return selection{}, invalid("selection %d requires a named source and a boolean for use_summary", index)
+		}
+		sel.UseSummary = entry.UseSummary.Kind() == 't'
 	}
 	if entry.Source != nil || entry.Skill != nil {
 		if entry.File != nil || entry.Lines != nil || (entry.Source != nil && entry.Skill != nil) {

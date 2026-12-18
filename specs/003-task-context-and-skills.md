@@ -2,7 +2,7 @@
 
 **Spec 003 · Approved for incremental implementation · Updated 2026-12-14**
 
-Direction from Anoop Gopalakrishnan. Draft by Codex. Decision 183. All three tracker profiles and the [factory corpus rehearsal](../docs/DECISION_LOG.md#decision-198-2026-12-13-utc-qualify-context-retrieval-on-the-factory-corpus) qualify the 60% milestone. Recording fixtures cover managed delivery for Codex, Claude Code and local OpenCode 1.x at the [80% milestone](#12-success-metrics). Optional summaries, installed and existing-adopter checks, the multi-team rehearsal and the paired evaluation remain. [OpenCode qualification](../docs/DECISION_LOG.md#decision-201-2026-12-14-utc-deliver-approved-task-context-through-opencode)
+Direction from Anoop Gopalakrishnan. Draft by Codex. Decision 183. All three tracker profiles and the [factory corpus rehearsal](../docs/DECISION_LOG.md#decision-198-2026-12-13-utc-qualify-context-retrieval-on-the-factory-corpus) qualify the 60% milestone. Recording fixtures cover managed delivery for Codex, Claude Code and local OpenCode 1.x at the [80% milestone](#12-success-metrics). [Source-bound summaries](../docs/CLI.md#select-a-source-bound-summary) are implemented in source. Installed and existing-adopter checks, the multi-team rehearsal and the paired evaluation remain for 100%. [OpenCode qualification](../docs/DECISION_LOG.md#decision-201-2026-12-14-utc-deliver-approved-task-context-through-opencode)
 
 ## 1. Overview
 

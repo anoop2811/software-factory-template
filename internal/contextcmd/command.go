@@ -142,6 +142,12 @@ func (p preview) human() ([]byte, error) {
 			label = "Skill procedure"
 		}
 		for _, c := range entry.Citations {
+			if it.Representation == "summary" {
+				label = "Source summary"
+				if c.ID != "" {
+					label = "Original source for summary"
+				}
+			}
 			fmt.Fprintf(&out, "\n%s (%s): %s", label, entry.Reason, safeName(c.Path))
 			if entry.Rank != 0 {
 				fmt.Fprintf(&out, " (rank %d)", entry.Rank)

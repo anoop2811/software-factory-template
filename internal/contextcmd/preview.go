@@ -17,10 +17,11 @@ import (
 
 // specs/003-task-context-and-skills.md:304 defines the two canonical objects.
 type selection struct {
-	File   string  `json:"file,omitempty"`
-	Skill  string  `json:"skill,omitempty"`
-	Source string  `json:"source,omitempty"`
-	Lines  *[2]int `json:"lines,omitempty"`
+	File       string  `json:"file,omitempty"`
+	Skill      string  `json:"skill,omitempty"`
+	Source     string  `json:"source,omitempty"`
+	Lines      *[2]int `json:"lines,omitempty"`
+	UseSummary bool    `json:"use_summary,omitempty"`
 }
 
 type request struct {
@@ -123,12 +124,12 @@ func normalizeSelections(req *request, capLabel string) error {
 
 // Resolve named declarations and skill audiences before reading selected bodies.
 // specs/003-task-context-and-skills.md:66 and specs/003-task-context-and-skills.md:193.
-func resolveMaterials(req request, entries catalogIndex) ([]catalogEntry, []catalogEntry, error) {
-	used := make(map[string]catalogEntry)
-	var selected []catalogEntry
+func resolveMaterials(req request, entries catalogIndex) ([]selectedMaterial, []catalogEntry, error) {
+	used := make(map[string]selectedMaterial)
+	var selected []selectedMaterial
 	for _, sel := range req.Select {
 		if sel.File != "" {
-			selected = append(selected, catalogEntry{Kind: "source", Path: sel.File, Lines: sel.Lines})
+			selected = append(selected, selectedMaterial{catalogEntry: catalogEntry{Kind: "source", Path: sel.File, Lines: sel.Lines}})
 			continue
 		}
 		kind, id := "source", sel.Source
@@ -142,19 +143,25 @@ func resolveMaterials(req request, entries catalogIndex) ([]catalogEntry, []cata
 		if entry.Kind != kind {
 			return nil, nil, invalid("%s selector %s refers to a %s entry", kind, safeName(id), entry.Kind)
 		}
-		if _, repeated := used[id]; repeated {
+		if previous, repeated := used[id]; repeated {
+			if previous.useSummary != sel.UseSummary {
+				return nil, nil, invalid("conflicting original and summary selections for %s", safeName(id))
+			}
 			continue
+		}
+		if sel.UseSummary && entry.summary == nil {
+			return nil, nil, invalid("no summary declared for %s", safeName(id))
 		}
 		if len(entry.Roles) > 0 && !slices.Contains(entry.Roles, req.Role) {
 			return nil, nil, invalid("skill %s requires one of these request roles: %s", safeName(id), strings.Join(entry.Roles, ", "))
 		}
-		used[id] = entry // Bind the producer's spelling even when the path is cleaned for lookup.
-		entry.Path = filepath.Clean(entry.Path)
-		selected = append(selected, entry)
+		m := selectedMaterial{entry, sel.UseSummary}
+		used[id] = m // Bind the producer's spelling even when the path is cleaned for lookup.
+		selected = append(selected, m)
 	}
 	decls := make([]catalogEntry, 0, len(used))
 	for _, id := range slices.Sorted(maps.Keys(used)) {
-		decls = append(decls, used[id])
+		decls = append(decls, used[id].catalogEntry)
 	}
 	return selected, decls, nil
 }
@@ -175,18 +182,13 @@ func previewSelections(ctx context.Context, tree *worktree, req request) (previe
 			return preview{}, err
 		}
 	}
-	paths := make([]string, len(selected))
-	for i, m := range selected {
-		paths[i] = m.Path
-	}
-	remaining := int64(totalLimit)
-	sources, err := tree.readSourceBatch(ctx, paths, &remaining, false)
+	indexed := make(map[string]lineSource)
+	remaining, err := tree.visitSources(ctx, selectedPaths(selected), func(source sourceFile) error {
+		indexed[source.path] = indexLines(source)
+		return nil
+	})
 	if err != nil {
 		return preview{}, err
-	}
-	indexed := make(map[string]lineSource, len(sources))
-	for _, source := range sources {
-		indexed[source.path] = indexLines(source)
 	}
 	p := preview{Version: 1, Payload: payload{Items: []item{}}, Included: []included{}, Omitted: []omission{}}
 	seen := make(map[location]int)
@@ -195,18 +197,18 @@ func previewSelections(ctx context.Context, tree *worktree, req request) (previe
 		if err := ctx.Err(); err != nil {
 			return preview{}, err
 		}
-		source := indexed[m.Path]
-		it, key, err := source.material(m)
+		it, key, err := m.resolve(indexed)
 		if err != nil {
 			if namespace, id, named := strings.Cut(m.ID, ":"); named {
 				return preview{}, fmt.Errorf("%s: %w", diagnosticID(namespace, id), err)
 			}
 			return preview{}, err
 		}
-		c := it.Citations[0]
 		if index, ok := seen[key]; ok {
-			if !slices.ContainsFunc(p.Payload.Items[index].Citations, func(old citation) bool { return old.ID == c.ID }) {
-				p.Payload.Items[index].Citations = append(p.Payload.Items[index].Citations, c)
+			for _, c := range it.Citations {
+				if !slices.ContainsFunc(p.Payload.Items[index].Citations, func(old citation) bool { return old.ID == c.ID }) {
+					p.Payload.Items[index].Citations = append(p.Payload.Items[index].Citations, c)
+				}
 			}
 			continue
 		}

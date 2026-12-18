@@ -106,7 +106,7 @@ func validateCatalogs(ctx context.Context, tree *worktree, index catalogIndex) (
 		byPath[path] = append(byPath[path], source)
 	}
 
-	err := tree.visitSources(ctx, slices.Sorted(maps.Keys(byPath)), func(file sourceFile) error {
+	_, err := tree.visitSources(ctx, slices.Sorted(maps.Keys(byPath)), func(file sourceFile) error {
 		return validateBindings(ctx, file, byPath[file.path])
 	})
 	if err != nil {

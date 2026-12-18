@@ -9585,7 +9585,8 @@ From the adopter's `team/` directory, `../factory context preview --file docs/re
 returned 206 payload bytes and digest `328b03ac859bc1c82a7ced94101057820f98ffa00b695520c12986eee954e988`
 for `Refund` followed by LF. `shasum -a 256 -c` reported `docs/refund.txt: OK`
 and `factory.yaml: OK`. Comparing `./factory budget report --json` from before
-and after the upgrade with `cmp` exited 0. Both reports contained zero runs.
+and after the upgrade with `cmp` exited 0. Both reports were 162 bytes and
+contained zero runs, as expected for this project with budgeting disabled.
 This observation covers one Apple Silicon installation of the development build.
 
 **Packaged acceptance fixtures.** On darwin/arm64, the focused Ginkgo run

@@ -16,8 +16,9 @@ Context commands are available in development builds after v0.2.1. If your proje
 has one of these builds installed, run `./factory context preview --file docs/refunds.md`
 at the project root. From a direct subdirectory such as `tests/`, run
 `../factory context preview --file docs/refunds.md`. Both commands select the same
-project file. Preview works with budgets disabled and requires no catalog for a single
-file. To try it in a project still on v0.2.1, invoke a separate development binary
+project file. From any depth, use `"$(git rev-parse --show-toplevel)/factory"` as
+the launcher. You can repeat `--file` to preview several files with budgets disabled
+and no catalog. To try it in a project still on v0.2.1, invoke a separate development binary
 from that project's Git worktree.
 
 ```sh

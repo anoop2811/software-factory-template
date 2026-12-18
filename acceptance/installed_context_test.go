@@ -31,8 +31,8 @@ func adopterContextInputs() map[string]string {
 	}
 }
 
-// Inspect the original installed project and deliver its approval on the
-// prepared disposable checkout. Budget records never enter the rollback subject.
+// Preview on the freshly installed or upgraded project. Deliver that approval
+// on its prepared disposable clone so the upgrade can still be rolled back.
 // per specs/003-task-context-and-skills.md:47
 // per specs/003-task-context-and-skills.md:357
 // per specs/003-task-context-and-skills.md:493
@@ -62,8 +62,12 @@ func integratedAdopterContext(f handoffBootstrapFixture, installed, checkout, la
 	// per specs/003-task-context-and-skills.md:48
 	tools := GinkgoT().TempDir()
 	writeFixture(filepath.Join(tools, "claude"), []byte(`#!/bin/sh
-printf '%s\n' "$*" >> "$HANDOFF_RECORD_DIR/context-calls"
-if [ "$1" = "--help" ]; then printf '%s\n' '--print --output-format --agent --permission-mode --model'; exit 0; fi
+if [ "$#" -eq 1 ] && [ "$1" = "--help" ]; then
+  printf 'probe\n' >> "$HANDOFF_RECORD_DIR/context-calls"
+  printf '%s\n' '--print --output-format --agent --permission-mode --model'
+  exit 0
+fi
+printf 'launch\n' >> "$HANDOFF_RECORD_DIR/context-calls"
 /bin/cat > "$HANDOFF_RECORD_DIR/context-stdin"
 printf '%s\n' '{"type":"result","subtype":"success","result":"reviewed","usage":{"input_tokens":3,"output_tokens":2,"cache_creation_input_tokens":0,"cache_read_input_tokens":0},"total_cost_usd":0}'
 `), 0700)
@@ -97,13 +101,21 @@ printf '%s\n' '{"type":"result","subtype":"success","result":"reviewed","usage":
 	Expect(stale.status).To(Equal(2), "%+v", stale)
 	Expect(stale.stdout).To(BeEmpty(), "a stale digest refuses before emitting a plan or record")
 	Expect(stale.stderr).To(MatchRegexp("(?i)digest|preview"))
-	for _, path := range []string{filepath.Join(f.records, "context-calls"), filepath.Join(checkout, ".factory/budget.json")} {
+	callsPath := filepath.Join(f.records, "context-calls")
+	for _, path := range []string{callsPath, filepath.Join(checkout, ".factory/budget.json")} {
 		_, err := os.Lstat(path)
 		Expect(err).To(MatchError(os.ErrNotExist), "expected no admission at %s", path)
+	}
+	expectLaunches := func(want int) {
+		GinkgoHelper()
+		calls, err := os.ReadFile(callsPath)
+		Expect(err).NotTo(HaveOccurred())
+		Expect(strings.Count(string(calls), "launch\n")).To(Equal(want), "recorded Claude calls: %s", calls)
 	}
 	writeContextFixture(checkout, adopterSkill, inputs[adopterSkill])
 	managed := budgetRun("inspected", flags...)
 	Expect(managed.status).To(BeZero(), "%+v", managed)
+	expectLaunches(1)
 	captured, err := os.ReadFile(filepath.Join(f.records, "context-stdin"))
 	Expect(err).NotTo(HaveOccurred())
 	Expect(strings.Count(string(captured), string(approval.Payload))).To(Equal(1))
@@ -113,6 +125,7 @@ printf '%s\n' '{"type":"result","subtype":"success","result":"reviewed","usage":
 	Expect(row).To(HaveKeyWithValue("context_delivery", "written"))
 	plain := budgetRun("ordinary")
 	Expect(plain.status).To(BeZero(), "%+v", plain)
+	expectLaunches(2)
 	Expect(os.ReadFile(filepath.Join(f.records, "context-stdin"))).To(Equal([]byte("application canary\n")))
 	ledgerPath := filepath.Join(installed, ".factory/budget.json")
 	_, err = os.Lstat(ledgerPath)

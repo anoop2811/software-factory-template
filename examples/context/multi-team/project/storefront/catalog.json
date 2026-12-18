@@ -1,0 +1,7 @@
+{
+  "version": 1,
+  "namespace": "storefront",
+  "entries": [
+    {"id": "refund", "kind": "source", "description": "Pending refunds in the storefront", "path": "storefront/refund.md"}
+  ]
+}

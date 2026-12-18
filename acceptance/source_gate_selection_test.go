@@ -1100,7 +1100,9 @@ exit 3
 		// Five cases add source-bound summaries to preview and managed consent.
 		// per specs/003-task-context-and-skills.md:47
 		// per specs/003-task-context-and-skills.md:50
-		expectedCounts := map[string]int{"base": 3189, "installation": 104, "release-handoff": 26, "release-retention": 18, "release-ci": 28, "initialized-ci": 8, "ci-migration": 25, "historical-recipe": 20, "local-init": 10, "local-upgrade": 7, "local-upgrade-predecessor": 2, "local-upgrade-go": 2, "local-recovery": 2, "default-init": 10, "default-upgrade": 14, "source-entrypoints": 127}
+		// One disposable multi-team handoff covers the three managed harnesses.
+		// per specs/003-task-context-and-skills.md:511
+		expectedCounts := map[string]int{"base": 3190, "installation": 104, "release-handoff": 26, "release-retention": 18, "release-ci": 28, "initialized-ci": 8, "ci-migration": 25, "historical-recipe": 20, "local-init": 10, "local-upgrade": 7, "local-upgrade-predecessor": 2, "local-upgrade-go": 2, "local-recovery": 2, "default-init": 10, "default-upgrade": 14, "source-entrypoints": 127}
 		expectedTotal := 0
 		for _, count := range expectedCounts {
 			expectedTotal += count

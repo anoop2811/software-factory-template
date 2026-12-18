@@ -5,6 +5,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -27,7 +28,9 @@ var _ = Describe("Disposable multi-team context rehearsal", func() {
 		imageGit(project, "commit", "--quiet", "-m", "test: capture team-owned inputs")
 		revision := imageGit(project, "rev-parse", "HEAD")
 		writeContextFixture(project, "selected.yaml", configuredModels()+"budget_enabled: true\nbudget_max_attempts: 3\n")
+		var commands [][]string
 		cli := func(args ...string) cliResult {
+			commands = append(commands, slices.Clone(args))
 			return handoffNativeExactProcess(project, env, "", filepath.Join(owner, "factory"), args...)
 		}
 		preview := func(request string) fileContextEnvelope {
@@ -55,22 +58,36 @@ var _ = Describe("Disposable multi-team context rehearsal", func() {
 			return items[0].Text
 		}
 		approved := preview("review.json")
+		// per docs/DECISION_LOG.md:9627
+		Expect(approved.PayloadBytes).To(Equal(1082))
+		Expect(approved.Digest).To(Equal("36b5ca7389551e887aa64024f256194f813a4060e6b7e04d40c90631152d2c7f"))
 		payments := expectItems(approved, source{"payments:refund", "payments/refund.feature"}, source{"", "shared/refund.yaml"}, source{"payments:review", "handbook/review.md"})
 		writeContextFixture(project, "counterpart.json", `{"version":1,"catalogs":["payments/catalog.json","storefront/catalog.json"],"select":[{"source":"storefront:refund"}]}`)
 		storefront := expectItems(preview("counterpart.json"), source{"storefront:refund", "storefront/refund.md"})
 		Expect(payments).NotTo(Equal(storefront), "two independent team requirements must have distinct evidence")
 
 		const session, task = "multi-team", "refund-review"
+		reviewFlags := []string{"--session", session, "--task", task, "--role", "reviewer", "--prompt-file", "prompt.txt", "--context-request", "review.json", "--expect-context", approved.Digest, "--json"}
 		var receipts []map[string]any
 		var ids []string
+		var afterFirst int
 		callsRead := 0
-		for _, h := range []struct{ name, verb string }{{"codex", "exec"}, {"claude", "-p"}, {"opencode", "run"}} {
-			result := cli("budget", "run", "--session", session, "--task", task, "--role", "reviewer", "--harness", h.name,
-				"--prompt-file", "prompt.txt", "--context-request", "review.json", "--expect-context", approved.Digest, "--json")
+		for i, h := range []struct{ name, verb string }{{"codex", "exec"}, {"claude", "-p"}, {"opencode", "run"}} {
+			result := cli(append([]string{"budget", "run", "--harness", h.name}, reviewFlags...)...)
 			Expect(result.status).To(BeZero(), "%s: %s", h.name, result.stderr)
-			events := strings.Split(strings.TrimSpace(result.stdout), "\n")
-			Expect(events).To(HaveLen(2), "expected the plan and run receipt for %s", h.name)
-			row := budgetDecode([]byte(events[1])).(map[string]any)
+			if i == 0 {
+				afterFirst = len(commands)
+			}
+			var runRows []map[string]any
+			for line := range strings.Lines(result.stdout) {
+				event, ok := budgetDecode([]byte(line)).(map[string]any)
+				Expect(ok).To(BeTrue(), "expected a %s JSON event object", h.name)
+				if _, hasID := event["id"]; hasID {
+					runRows = append(runRows, event)
+				}
+			}
+			Expect(runRows).To(HaveLen(1), "expected one %s receipt with a run ID", h.name)
+			row := runRows[0]
 			Expect(row).To(HaveKeyWithValue("harness", h.name))
 			Expect(row).To(HaveKeyWithValue("role", "reviewer"))
 			Expect(row).To(HaveKeyWithValue("task", task))
@@ -100,12 +117,17 @@ var _ = Describe("Disposable multi-team context rehearsal", func() {
 			Expect(launches).To(Equal(1), "actual %s task invocations", h.name)
 			callsRead = len(calls)
 		}
+		switches := commands[afterFirst:]
+		Expect(switches).To(HaveLen(2), "all factory commands between first delivery and the final report")
+		for i, harness := range []string{"claude", "opencode"} {
+			Expect(switches[i]).To(Equal(append([]string{"budget", "run", "--harness", harness}, reviewFlags...)))
+		}
 		report := cli("budget", "report", "--session", session, "--json")
 		Expect(report.status).To(BeZero(), "%s", report.stderr)
 		Expect(budgetDecode([]byte(report.stdout))).To(HaveKeyWithValue("runs", ConsistOf(receipts)))
 		Expect(imageGit(project, "rev-parse", "HEAD")).To(Equal(revision))
 		Expect(imageGit(project, append([]string{"status", "--porcelain", "--untracked-files=all", "--"}, paths...)...)).To(BeEmpty())
 		AddReportEntry("multi-team.context", map[string]any{"digest": approved.Digest, "payload_bytes": approved.PayloadBytes,
-			"switch_commands_after_first": len(receipts) - 1, "run_ids": ids, "source_tree": strings.TrimSpace(imageGit(project, "rev-parse", "HEAD^{tree}"))}, ReportEntryVisibilityAlways)
+			"switch_commands_after_first": len(switches), "switch_argv": switches, "run_ids": ids, "source_tree": strings.TrimSpace(imageGit(project, "rev-parse", "HEAD^{tree}"))}, ReportEntryVisibilityAlways)
 	})
 })

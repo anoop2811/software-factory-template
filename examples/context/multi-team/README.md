@@ -64,6 +64,6 @@ After the Codex run, switching to Claude Code took **one additional launch
 command**. Switching to the local OpenCode 1.x recording fixture took one more.
 Both reused the same role, task, request and approved digest. The count starts
 after setup and approval and excludes the optional report command. The four
-team-owned source files required **zero edits**. Each recording received the
-same 1,082-byte context payload once; each run had its own receipt.
+source files required **zero edits**. Each recording received one copy of the
+approved payload and each run had its own receipt.
 [Revisions and observed results](../../../docs/DECISION_LOG.md#decision-204-2026-12-18-utc-rehearse-a-shared-context-selection-across-teams-and-harnesses)

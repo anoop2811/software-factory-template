@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"crypto/sha256"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"maps"
 	"os"
@@ -23,6 +24,20 @@ func pairRead(path string) []byte {
 }
 
 func pairHash(data []byte) string { return fmt.Sprintf("%x", sha256.Sum256(data)) }
+
+func pairLogLines(path string) int {
+	GinkgoHelper()
+	body, err := os.ReadFile(path)
+	if errors.Is(err, os.ErrNotExist) {
+		return 0
+	}
+	Expect(err).NotTo(HaveOccurred(), "%s", path)
+	lines := 0
+	for range strings.Lines(string(body)) {
+		lines++
+	}
+	return lines
+}
 
 func pairComparisonID(inputs map[string]any) string {
 	GinkgoHelper()
@@ -105,24 +120,37 @@ var _ = Describe("Offline paired context evaluation", func() {
 
 		// The denied control never enters the scorer's attempted-run denominator.
 		denied, deniedWork := maps.Clone(env), t.TempDir()
-		denied["PAIR_EVIDENCE"], denied["FACTORY_CONFIG"] = t.TempDir(), filepath.Join(root, "disabled.yaml")
+		deniedEvidence := filepath.Join(t.TempDir(), "receipts")
+		denied["PAIR_EVIDENCE"], denied["FACTORY_CONFIG"] = deniedEvidence, filepath.Join(root, "disabled.yaml")
 		writeFixture(denied["FACTORY_CONFIG"], []byte(strings.Replace(enabledConfig, "budget_enabled: true", "budget_enabled: false", 1)), 0600)
 		Expect(os.CopyFS(deniedWork, source)).To(Succeed())
 		refused := handoffNativeExactProcess(root, denied, "", runner, deniedWork)
 		Expect(refused.status).To(Equal(2), "%s", refused.stderr)
-		blocked, none := pairBudgetEvents(denied["PAIR_EVIDENCE"])
+		blocked, none := pairBudgetEvents(deniedEvidence)
 		Expect(blocked["blockers"]).To(ContainElement(ContainSubstring("disabled")))
+		Expect(blocked["configuration"]).To(HaveKeyWithValue("enabled", false))
+		Expect(blocked["active_runs"]).To(Equal(json.Number("0")))
 		Expect(none).To(BeNil())
-		for _, file := range []string{"calls", "probes", "oracle-cases"} {
-			_, err := os.Lstat(filepath.Join(denied["PAIR_EVIDENCE"], file))
-			Expect(err).To(MatchError(os.ErrNotExist), "%s", file)
-		}
+		probes := pairLogLines(filepath.Join(deniedEvidence, "probes"))
+		launches := pairLogLines(filepath.Join(deniedEvidence, "calls"))
+		Expect(probes).To(BeZero())
+		Expect(launches).To(BeZero())
+		_, err = os.Lstat(filepath.Join(deniedEvidence, "oracle-cases"))
+		Expect(err).To(MatchError(os.ErrNotExist))
+
+		before, retryWork := installationSnapshot(deniedEvidence), t.TempDir()
+		Expect(os.CopyFS(retryWork, source)).To(Succeed())
+		retry := handoffNativeExactProcess(root, denied, "", runner, retryWork)
+		Expect(retry.status).NotTo(BeZero())
+		_, err = os.Lstat(filepath.Join(retryWork, ".git"))
+		Expect(err).To(MatchError(os.ErrNotExist))
+		Expect(installationSnapshot(deniedEvidence)).To(Equal(before))
 
 		arms := map[string]map[string]any{}
 		var worktrees []string
 		var limits any
 		for _, arm := range []string{"baseline", "treatment"} {
-			scorer, evidence := t.TempDir(), t.TempDir()
+			scorer, evidence := t.TempDir(), filepath.Join(t.TempDir(), "receipts")
 			task := filepath.Join(scorer, "eval/golden-tasks/refund")
 			Expect(os.CopyFS(task, source)).To(Succeed())
 			variables := maps.Clone(env)
@@ -206,7 +234,7 @@ var _ = Describe("Offline paired context evaluation", func() {
 		AddReportEntry("context-pair", map[string]any{
 			"comparison_id": id, "inputs": inputs, "arms": arms, "passed_difference": arms["treatment"]["passed"].(int) - arms["baseline"]["passed"].(int),
 			"excerpt_bytes": len(excerpt), "payload_bytes": approved.PayloadBytes,
-			"denied_control":   map[string]any{"admitted": false, "budget_exit": refused.status, "native_probes": 0, "native_launches": 0, "scored": false},
+			"denied_control":   map[string]any{"admitted": false, "budget_exit": refused.status, "native_probes": probes, "native_launches": launches, "scored": false},
 			"provider_billing": "unknown", "live_comparison": "unmeasured",
 		}, ReportEntryVisibilityAlways)
 	})

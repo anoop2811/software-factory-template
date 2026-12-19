@@ -9656,7 +9656,7 @@ Publish a reproducible comparison with its input identities and receipts. A
 mock can establish admission, delivery and scoring mechanics; live comparison
 remains unmeasured. [Spec 003 success metrics](../specs/003-task-context-and-skills.md#12-success-metrics)
 
-The [reproduction command](../eval/experiments/context-pair/README.md#reproduce-the-comparison)
+The [first experiment revision](https://github.com/anoop2811/software-factory-template/tree/c5bdddd3643b8a1cf226f99b11955007b5877e26/eval/experiments/context-pair)
 ran twice on macOS arm64 with factory sources from
 `92442252e232ba57320344a25fd2b11fd93d587c` and experiment task tree
 `a226fd473463d663d24b1fca0c8a385c2bd87895`. Both reports had comparison ID
@@ -9666,3 +9666,7 @@ this build. The baseline passed 0/1 and the treatment passed 1/1. At $100
 the submitted answers were `manual` and `automatic`, respectively. The
 excerpt was 70 bytes, with 265 bytes in the serialized payload. The disabled
 control returned 2 with zero client starts, probes or scored attempts.
+
+Each invocation now reserves a new external receipt directory before running
+Git or the factory. A repeated path leaves the first attempt's evidence intact.
+Changes to the fixture yield a new comparison ID. The [reproduction command](../eval/experiments/context-pair/README.md#reproduce-the-comparison) prints the ID for the current build.

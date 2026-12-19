@@ -3,12 +3,27 @@
 set -eu
 
 : "${PAIR_FACTORY:?expected an absolute path to the built factory}"
-: "${PAIR_EVIDENCE:?expected a private, empty evidence directory}"
+: "${PAIR_EVIDENCE:?expected an absolute path for a new evidence directory}"
 : "${FACTORY_CONFIG:?expected the experiment budget configuration}"
+# The golden scorer supplies an absolute runner path. Pin its sibling mock
+# before touching either the disposable worktree or the external evidence path.
+case "$0" in
+  /*) ;;
+  *) printf '%s\n' 'Select budget-runner.sh by absolute path.' >&2; exit 2 ;;
+esac
 fixture_dir=$(CDPATH='' cd -P -- "${0%/*}" && pwd -P)
 resolved=$(command -v claude) || resolved=''
 if ! [ "$resolved" -ef "$fixture_dir/claude" ]; then
   printf '%s\n' 'Refusing to run without the sibling offline Claude fixture first on PATH.' >&2
+  exit 2
+fi
+
+case "$PAIR_EVIDENCE" in
+  /*) ;;
+  *) printf '%s\n' 'PAIR_EVIDENCE must be an absolute path.' >&2; exit 2 ;;
+esac
+if ! /bin/mkdir -m 700 "$PAIR_EVIDENCE"; then
+  printf '%s\n' 'Cannot reserve a new PAIR_EVIDENCE directory. Choose an unused path under an existing writable directory.' >&2
   exit 2
 fi
 

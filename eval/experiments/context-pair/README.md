@@ -35,6 +35,10 @@ disabled checks that the factory refuses admission before launching the
 client. It contributes no oracle attempt to either arm. The project's
 ordinary golden-task baselines stay separate.
 
+The scorer passes the absolute path to `budget-runner.sh`. Keep the scripted
+`claude` beside it. The test supplies a new receipt directory for each
+invocation; the runner creates it exclusively before changing the worktree.
+
 Keep `pair.json` with the source revision you ran. For two reports produced by
 the command above, this check succeeds when both have the same comparison ID.
 A different task tree, request, approved payload, runner, client, factory

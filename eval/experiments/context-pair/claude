@@ -17,7 +17,10 @@ esac
 
 : "${PAIR_EVIDENCE:?expected a private evidence directory}"
 printf '%s\n' "$$" >> "$PAIR_EVIDENCE/calls"
-[ "${1:-}" = -p ] || exit 2
+case "${1:-}" in
+  -p|--print) ;;
+  *) exit 2 ;;
+esac
 /bin/cat > "$PAIR_EVIDENCE/stdin"
 case "$(/bin/cat "$PAIR_EVIDENCE/stdin")" in
   *'Only refunds over 100 dollars require manual review.'*) comparison=-gt ;;

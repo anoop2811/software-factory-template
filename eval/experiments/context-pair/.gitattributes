@@ -1,0 +1,4 @@
+# Preserve executable scripts, source bytes and recorded context digests on checkout.
+budget-runner.sh text eol=lf
+claude text eol=lf
+task/** text eol=lf

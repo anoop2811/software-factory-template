@@ -13,7 +13,7 @@ case "$0" in
 esac
 fixture_dir=$(CDPATH='' cd -P -- "${0%/*}" && pwd -P)
 resolved=$(command -v claude) || resolved=''
-if ! [ "$resolved" -ef "$fixture_dir/claude" ]; then
+if [ -z "$resolved" ] || ! [ "$resolved" -ef "$fixture_dir/claude" ]; then
   printf '%s\n' 'Refusing to run without the sibling offline Claude fixture first on PATH.' >&2
   exit 2
 fi

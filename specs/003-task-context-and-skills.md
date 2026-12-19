@@ -1,6 +1,6 @@
 # Task context and on-demand skills
 
-**Spec 003 · Five implementation milestones in source · Updated 2026-12-19**
+**Spec 003 · Approved for incremental implementation · Five implementation milestones in source · Updated 2026-12-19**
 
 Direction from Anoop Gopalakrishnan. Draft by Codex. Decision 183. All three tracker profiles and the [factory corpus rehearsal](../docs/DECISION_LOG.md#decision-198-2026-12-13-utc-qualify-context-retrieval-on-the-factory-corpus) qualify the 60% milestone. Recording fixtures cover managed delivery for Codex, Claude Code and [local OpenCode 1.x](../docs/DECISION_LOG.md#decision-201-2026-12-14-utc-deliver-approved-task-context-through-opencode) at the [80% milestone](#12-success-metrics). Development builds include [source-bound summaries](../docs/CLI.md#select-a-source-bound-summary). [Installed adopter checks](../docs/DECISION_LOG.md#decision-203-2026-12-18-utc-exercise-task-context-from-installed-adopter-projects) cover fresh initialization and upgrades. The [multi-team rehearsal](../examples/context/multi-team/README.md) and [paired golden-task evaluation](../eval/experiments/context-pair/README.md) complete the final source milestone. Live comparison unmeasured.
 

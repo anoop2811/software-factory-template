@@ -9670,3 +9670,7 @@ control returned 2 with zero client starts, probes or scored attempts.
 Each invocation now reserves a new external receipt directory before running
 Git or the factory. A repeated path leaves the first attempt's evidence intact.
 Changes to the fixture yield a new comparison ID. The [reproduction command](../eval/experiments/context-pair/README.md#reproduce-the-comparison) prints the ID for the current build.
+
+Together with the installed and multi-team rehearsals, this passes the fifth
+of the five source milestones in the approved spec. The source roadmap reaches
+100% on merge. Release and live model quality have separate evidence.

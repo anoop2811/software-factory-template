@@ -173,8 +173,11 @@ var _ = Describe("Offline paired context evaluation", func() {
 				limits = plan["configuration"]
 			}
 			Expect(plan["configuration"]).To(Equal(limits))
-			Expect(limits).To(HaveKeyWithValue("timeout_seconds", json.Number("30")))
-			Expect(limits).To(HaveKeyWithValue("session_seconds", json.Number("60")))
+			Expect(limits).To(Equal(map[string]any{
+				"enabled": true, "action": "stop", "estimated_usd": nil,
+				"max_attempts": json.Number("1"), "max_session_runs": json.Number("1"), "max_concurrent": json.Number("1"),
+				"timeout_seconds": json.Number("30"), "session_seconds": json.Number("60"),
+			}))
 			Expect(row).To(HaveKeyWithValue("model", model))
 			Expect(row).To(HaveKeyWithValue("role", "implementer"))
 			Expect(row).To(HaveKeyWithValue("harness", "claude"))

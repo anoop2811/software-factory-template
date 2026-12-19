@@ -393,7 +393,8 @@ Find the run ID in the report. `context_digest` identifies the preview,
 `context_delivery: written` means the factory wrote the complete framed input
 to the child's pipe. An incomplete or unobserved write stays `unconfirmed`,
 including when the process exits successfully. Model use of the material is
-unobserved.
+unobserved. The [multi-team example](../examples/context/multi-team/README.md)
+shows how to reuse one reviewer request across all three harnesses.
 
 ## Command map
 

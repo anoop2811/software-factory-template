@@ -1,0 +1,5 @@
+type: object
+properties:
+  settlement_date:
+    type: string
+    format: date

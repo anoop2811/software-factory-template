@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "role": "reviewer",
+  "catalogs": ["payments/catalog.json", "storefront/catalog.json"],
+  "select": [
+    {"source": "payments:refund"},
+    {"file": "shared/refund.yaml"},
+    {"skill": "payments:review"}
+  ]
+}

@@ -9601,3 +9601,44 @@ An edit to the selected skill blocked the recording Claude executable before a
 budget record was created. Restoring the skill allowed delivery. A subsequent
 run without context flags received only the adopter's original prompt. The
 v0.1.6 journey also checked the four adopter-owned input files after rollback.
+
+## Decision 204 (2026-12-18 UTC): rehearse a shared context selection across teams and harnesses
+
+Use a disposable Git monorepo to exercise the cross-team handoff in
+[Spec 003 §12](../specs/003-task-context-and-skills.md#12-success-metrics).
+Give each team a different refund requirement under the same local catalog ID.
+Select one team's requirement, a shared contract and a reviewer skill, then
+carry one approved request and digest across the three recording harnesses.
+Count the operator commands needed to switch harnesses after the first delivery
+and compare the adopter's source material with its starting Git snapshot.
+Keep fixture results and setup costs explicit. The paired evaluation and any
+external-team pilot have separate evidence requirements.
+
+**Internal rehearsal, 2026-12-18, darwin/arm64.** Built the CLI with
+`go build -o "$demo/factory" ./cmd/factory` at factory revision
+`322d3e59c7f9dfd6a991502468eeaaf6c6cf14a0`. The [example and commands](../examples/context/multi-team/README.md)
+use the same eight project files as the disposable adopter tree
+`3817bc3c028713ad4a5863e02992e74cf685609b`. In the rehearsal repository,
+commit `d4e4abc7aaf365db8e5f6c0053fc77230c8860e0` recorded the four existing
+source files. Commit `23ac88243b52bd5816880c6d961b279db69003ef` added the two
+catalogs, request and task prompt. Comparing the four sources with their first
+commit using `git diff --exit-code` exited 0 after the handoffs.
+
+`context preview --request review.json --json` produced 1,082 payload bytes and
+digest `36b5ca7389551e887aa64024f256194f813a4060e6b7e04d40c90631152d2c7f`.
+It cited the Payments feature, the shared schema and the reviewer skill. A
+control request selecting only `storefront:refund` returned a single 336-byte
+payload citing `storefront/refund.md`. The Payments preview excluded that file.
+
+The CLI ran with a private executable search path containing Git and recording
+adapters. Keeping the `reviewer` role, task, request and digest fixed, the
+operator switched from Codex to Claude Code with one further `budget run`
+and to OpenCode with one more. All three captured inputs contained the approved
+payload once. `budget report --session team-handoff --json` returned distinct
+run IDs, each with delivery `written` and the approved digest. These are
+internal fixture observations. Independent adopter usability and live model
+quality are unmeasured.
+
+The automated rehearsal snapshots the same final sample tree in one commit.
+Its disposable budget configuration, control request and runtime receipts are
+outside that tree.

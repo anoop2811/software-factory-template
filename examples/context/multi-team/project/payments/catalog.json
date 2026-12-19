@@ -1,0 +1,8 @@
+{
+  "version": 1,
+  "namespace": "payments",
+  "entries": [
+    {"id": "refund", "kind": "source", "description": "Settlement date in the payments API", "path": "payments/refund.feature"},
+    {"id": "review", "kind": "skill", "description": "Check settlement evidence", "path": "handbook/review.md", "roles": ["reviewer"]}
+  ]
+}

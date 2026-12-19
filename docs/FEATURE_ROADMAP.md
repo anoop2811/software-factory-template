@@ -16,7 +16,7 @@ estimates. Update only from observed acceptance results.
 |---|---|---|---|---|---|
 | P0 — First | Budgeting and observability | Run plan, enforced invocation limits, truthful usage metadata and reports | Task/session limits; estimate warning or stop; JSON export | No model calls for reporting; unknown usage stays unknown | 100% — shipped in v0.2.0, deterministic acceptance (Decision 46) |
 | P1 | Loop engineering | Bounded implement/test/review/repair, progress detection and checkpoints | Manual, bounded repair, explicitly unattended | Manual first; limited opt-in attempts | 100% — shipped in v0.2.0, deterministic acceptance (Decision 47) |
-| P1 | Context engineering and Skills | [Task-specific context and on-demand procedures](../specs/003-task-context-and-skills.md) | Explicit files, local retrieval, optional summaries | Local selection and bounded context | 80% — [factory corpus retrieval](DECISION_LOG.md#decision-198-2026-12-13-utc-qualify-context-retrieval-on-the-factory-corpus), three tracker profiles, [source-bound summaries](CLI.md#select-a-source-bound-summary), 3/3 recording adapters and [installed adopter checks](DECISION_LOG.md#decision-203-2026-12-18-utc-exercise-task-context-from-installed-adopter-projects). [Multi-team handoff rehearsed](../examples/context/multi-team/README.md). Paired evaluation pending. |
+| P1 | Context engineering and Skills | [Task-specific context and on-demand procedures](../specs/003-task-context-and-skills.md) | Explicit files, local retrieval, optional summaries | Local selection and bounded context | 100% in source — five milestones, including [installed adopter checks](DECISION_LOG.md#decision-203-2026-12-18-utc-exercise-task-context-from-installed-adopter-projects), a [three-harness handoff](../examples/context/multi-team/README.md) and the [offline paired evaluation](../eval/experiments/context-pair/README.md). Live comparison unmeasured. |
 | P1 | Memory engineering | Scoped records, provenance, freshness, supersession and handoffs using [Spec 003 for retrieval](../specs/003-task-context-and-skills.md#memory-handoff) | Off, session, project, explicitly shared team | Local files and lexical search | 0% |
 | P1 | Harness engineering | Capability probes, isolation and evidence tied to tested code | Existing gates, isolated execution, stricter boundaries | Shared scripts and native controls | 0% |
 | P2 — Next | Graph engineering | Executable resumable recipes, typed handoffs and deterministic aggregation. [First proposed pilot](#work-order-pilot) | Serial, bounded parallel, task-specific graphs | One active role; preserve role separation | 0% |
@@ -39,8 +39,7 @@ checks may resume. See [LOOPS.md](LOOPS.md) for completion scope and evidence.
 
 ### MCP and tool follow-ups
 
-Finish [Spec 003](../specs/003-task-context-and-skills.md#12-success-metrics) first.
-The following items are pending, in order.
+The following items build on [Spec 003](../specs/003-task-context-and-skills.md#12-success-metrics) and are pending, in order.
 
 1. Generate local MCP server settings for Codex, Claude Code and OpenCode from one
    declaration. Exercise sync with a second server and with that server disabled.

@@ -1,0 +1,38 @@
+#!/bin/sh
+# Offline native client. The decision uses only the material delivered on stdin.
+set -eu
+case "${1:-}" in
+  --version|--help)
+    if [ -n "${PAIR_EVIDENCE:-}" ]; then
+      printf '%s\n' "$1" >> "$PAIR_EVIDENCE/probes"
+    fi
+    if [ "$1" = --version ]; then
+      printf '%s\n' 'refund-mock/1'
+    else
+      printf '%s\n' '--print --output-format --agent --permission-mode --model'
+    fi
+    exit 0
+    ;;
+esac
+
+: "${PAIR_EVIDENCE:?expected a private evidence directory}"
+printf '%s\n' "$$" >> "$PAIR_EVIDENCE/calls"
+case "${1:-}" in
+  -p|--print) ;;
+  *) exit 2 ;;
+esac
+/bin/cat > "$PAIR_EVIDENCE/stdin"
+case "$(/bin/cat "$PAIR_EVIDENCE/stdin")" in
+  *'Only refunds over 100 dollars require manual review.'*) comparison=-gt ;;
+  *) comparison=-ge ;;
+esac
+/bin/cat > refund.sh <<EOF
+if [ "\$1" $comparison 100 ]; then
+  printf '%s\n' manual
+else
+  printf '%s\n' automatic
+fi
+EOF
+
+# This synthetic client estimate lets the ordinary Claude accounting path finish.
+printf '%s\n' '{"type":"result","subtype":"success","result":"Implemented refund.sh","usage":{"input_tokens":8,"output_tokens":3,"cache_creation_input_tokens":0,"cache_read_input_tokens":0},"total_cost_usd":0}'

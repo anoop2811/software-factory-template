@@ -1,0 +1,4 @@
+# Use LF for the shell fixtures and byte-counted task inputs on every checkout.
+budget-runner.sh text eol=lf
+claude text eol=lf
+task/** text eol=lf

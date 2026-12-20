@@ -9642,3 +9642,35 @@ quality are unmeasured.
 The automated rehearsal snapshots the same final sample tree in one commit.
 Its disposable budget configuration, control request and runtime receipts are
 outside that tree.
+
+## Decision 205 (2026-12-19 UTC): score an offline context pair using the golden-task runner
+
+Run one refund task twice through the existing golden scorer's custom-runner
+interface, in fresh Git worktrees with equivalent budgets. Both arms use the
+same task, oracle, role, model and offline harness. Only the treatment sends an
+approved context request. A separate disabled-budget control must launch zero
+harness processes and contributes to neither arm's score.
+
+Keep this source experiment outside the default golden tasks and baselines.
+Publish a reproducible comparison with its input identities and receipts. A
+mock can establish admission, delivery and scoring mechanics; live comparison
+remains unmeasured. [Spec 003 success metrics](../specs/003-task-context-and-skills.md#12-success-metrics)
+
+The [first experiment revision](https://github.com/anoop2811/software-factory-template/tree/c5bdddd3643b8a1cf226f99b11955007b5877e26/eval/experiments/context-pair)
+ran twice on macOS arm64 with factory sources from
+`92442252e232ba57320344a25fd2b11fd93d587c` and experiment task tree
+`a226fd473463d663d24b1fca0c8a385c2bd87895`. Both reports had comparison ID
+`54c8a7aad1525f204804fdeb21bac64d31faa663cacf96a7c876c8788f24ed1b`.
+That ID covers the factory executable, runner, client, inputs and limits for
+this build. The baseline passed 0/1 and the treatment passed 1/1. At $100
+the submitted answers were `manual` and `automatic`, respectively. The
+excerpt was 70 bytes, with 265 bytes in the serialized payload. The disabled
+control returned 2 with zero client starts, probes or scored attempts.
+
+Each invocation now reserves a new external receipt directory before running
+Git or the factory. A repeated path leaves the first attempt's evidence intact.
+Changes to the fixture yield a new comparison ID. The [reproduction command](../eval/experiments/context-pair/README.md#reproduce-the-comparison) prints the ID for the current build.
+
+Together with the installed and multi-team rehearsals, this passes the fifth
+of the five source milestones in the approved spec. The source roadmap reaches
+100% on merge. Release and live model quality have separate evidence.

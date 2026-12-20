@@ -51,6 +51,9 @@ Real runs cost tokens and need your credentials, which is why `mock` remains the
 default: it calls no model, so the scorer stays provable in CI. The mock runner solves the shipped reference-answer task. A custom oracle can
 fail it. The metrics report labels mock results separately from real-agent scores.
 
+To see how the scorer measures the same task with and without an approved
+context excerpt, try the [offline refund experiment in the factory source checkout](https://github.com/anoop2811/software-factory-template/tree/main/eval/experiments/context-pair).
+
 ### A task
 
 A directory `eval/golden-tasks/<name>/` with:

@@ -182,3 +182,79 @@ var _ = Describe("Read-only Factory Console", func() {
 		Eventually(session, 5*time.Second).Should(gexec.Exit(0))
 	}, SpecTimeout(25*time.Second))
 })
+
+// specs/004-factory-console.md:70
+var _ = Describe("Optional Factory Console history", func() {
+	It("retains daily totals locally across restarts and ledger rotation without changing the live records", func(ctx SpecContext) {
+		root, cwd := fixture()
+		state := filepath.Join(cwd, ".factory")
+		Expect(os.Mkdir(state, 0700)).To(Succeed())
+		path := filepath.Join(state, "budget.json")
+		db := filepath.Join(state, "telemetry.sqlite")
+		day := time.Now().UTC().AddDate(0, 0, -1).Format(time.DateOnly)
+		a, b := budgetRow("private-run-one"), budgetRow("private-run-two")
+		for _, run := range []map[string]any{a, b} {
+			run["started_at"] = day + "T12:00:00Z"
+			run["session"] = "private-session"
+			run["model"] = "private-model"
+			run["task"] = "private-task"
+		}
+		b["estimated_usd"], b["outcome"] = nil, "failed"
+		original := budgetHistory(a, b)
+		writeFixture(path, original, 0600)
+		snapshot := func() []byte {
+			GinkgoHelper()
+			cmd := exec.CommandContext(ctx, filepath.Join(root, "factory"), "ui", "--history") // #nosec G204 -- compiled fixture
+			cmd.Dir = cwd
+			cmd.Env = []string{"PATH=/usr/bin:/bin"}
+			proc, err := gexec.Start(cmd, nil, GinkgoWriter)
+			Expect(err).NotTo(HaveOccurred())
+			defer func() { proc.Kill().Wait(5 * time.Second) }()
+			const address = `http://127\.0\.0\.1:[0-9]+/[a-f0-9]{48}/`
+			Eventually(proc.Out, 12*time.Second).Should(gbytes.Say(address))
+			url := regexp.MustCompile(address).FindString(string(proc.Out.Contents())) + "snapshot"
+			req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
+			Expect(err).NotTo(HaveOccurred())
+			client := &http.Client{Timeout: 5 * time.Second, Transport: &http.Transport{DisableKeepAlives: true}}
+			res, err := client.Do(req) // #nosec G704 -- compiled test server on IPv4 loopback
+			Expect(err).NotTo(HaveOccurred())
+			defer func() { Expect(res.Body.Close()).To(Succeed()) }()
+			Expect(res.StatusCode).To(Equal(http.StatusOK))
+			body, err := io.ReadAll(res.Body)
+			Expect(err).NotTo(HaveOccurred())
+			proc.Signal(syscall.SIGTERM)
+			Eventually(proc, 5*time.Second).Should(gexec.Exit(0))
+			return body
+		}
+		check := func() {
+			GinkgoHelper()
+			var data struct {
+				History struct{ Days []map[string]any }
+			}
+			Expect(json.Unmarshal(snapshot(), &data)).To(Succeed())
+			Expect(data.History.Days).To(HaveLen(1))
+			Expect(data.History.Days[0]).To(Equal(map[string]any{"day": day, "runs": float64(2), "unsuccessful": float64(1), "seconds": float64(2), "known": float64(1), "estimate": 0.1}))
+		}
+		check()
+		image, err := os.ReadFile(db)
+		Expect(err).NotTo(HaveOccurred())
+		Expect(string(image)).To(HavePrefix("SQLite format 3\x00"))
+		Expect(image).NotTo(ContainSubstring("private-"))
+		info, err := os.Stat(db)
+		Expect(err).NotTo(HaveOccurred())
+		Expect(info.Mode().Perm()).To(Equal(os.FileMode(0600)))
+		check()
+		after, err := os.Stat(db)
+		Expect(err).NotTo(HaveOccurred())
+		Expect(os.SameFile(info, after)).To(BeTrue(), "identical imports should not republish the image")
+		Expect(os.ReadFile(path)).To(Equal([]byte(original)))
+		Expect(os.Remove(path)).To(Succeed())
+		check()
+		writeFixture(path, original, 0600)
+		writeFixture(db, []byte("foreign history"), 0600)
+		body := snapshot()
+		Expect(body).To(ContainSubstring(`"unavailable":true`))
+		Expect(body).To(ContainSubstring("private-run-one"))
+		Expect(os.ReadFile(db)).To(Equal([]byte("foreign history")))
+	}, SpecTimeout(60*time.Second))
+})

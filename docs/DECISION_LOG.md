@@ -9702,3 +9702,20 @@ amd64 and arm64. Use these [platform reports](https://github.com/anoop2811/softw
 for the homepage matrix. The [separate macOS arm64 rehearsal](https://github.com/anoop2811/software-factory-template/releases/tag/v0.3.0)
 covered a fresh Go project and a signed v0.2.1 upgrade. The 103-file pilot
 belongs to v0.2.0. Keep each release's claims with its own evidence.
+
+## Decision 207 (2026-12-20 UTC): inspect managed activity in a local Factory Console
+
+Anoop requested a task-first view of the work shared by multiple coding
+harnesses. After v0.3.0, start with read-only observation of the existing
+budget and loop stores. [Spec 004](../specs/004-factory-console.md) adopts
+the proposal's separation of local observations, human handoff and remote
+readiness. The downloaded verified-changes draft used a provisional number.
+Its independent check plans and remote policy decisions remain separate work.
+
+Serve embedded assets on a temporary loopback port only while the user runs
+`factory ui`. Print a private per-launch URL. Require its capability and exact
+host on every request. Read validated local metadata on demand, never a raw
+ledger, shell transcript, command, prompt or answer. Allow no mutations,
+outbound services, background installation or model calls. A checkpoint is
+a recorded state, not a process probe or a decision to merge. Keep the
+existing metrics report, CLI admission, state formats and upgrade paths.

@@ -9688,6 +9688,8 @@ schemas and the offline experiment are available in the tagged source.
 Use the reviewed release revision for the published GitHub Release. Keep
 v0.2.1 as Latest through signing and four-target qualification. Exercise a
 signed v0.2.1 project upgrade with a project-owned file and a local context
-preview before promoting v0.3.0. Keep public installers pointed at qualified
-assets during cutover. The offline paired result measures delivery and
+preview before promoting v0.3.0. Tag the human-reviewed revision while the
+cutover PR is open. Merge its website and installer defaults only after the
+published assets pass qualification and the signed upgrade rehearsal.
+The offline paired result measures delivery and
 scoring; it supplies no live model quality estimate.

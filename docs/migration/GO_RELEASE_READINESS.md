@@ -3,8 +3,8 @@
 ## v0.3.0 task context and skills
 
 The [release guide](../releases/v0.3.0.md) covers the new commands and upgrade
-path. The [v0.3.0 GitHub Release](https://github.com/anoop2811/software-factory-template/releases/tag/v0.3.0)
-is the publication record for this version's signed assets and qualification.
+path. When choosing a version to install, check its signed downloads and published
+qualification results on the [v0.3.0 GitHub Release](https://github.com/anoop2811/software-factory-template/releases/tag/v0.3.0).
 
 ## v0.2.1 onboarding and recovery patch
 

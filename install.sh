@@ -2,7 +2,7 @@
 set -eu
 
 # Pin the qualified publisher release for ordinary init and upgrade.
-# docs/DECISION_LOG.md:9681.
+# Version selection and public cutover: docs/DECISION_LOG.md:9681, docs/DECISION_LOG.md:9692.
 FACTORY_DEFAULT_REF=v0.3.0
 
 # Candidate selection is reserved before the legacy parser (which re-splits its

@@ -158,8 +158,10 @@ Go-tag advice re-enters authenticated initialization, and native-branch advice
 explicitly selects local source. It never executes the fetched initializer.
 The tracked developer launcher and direct init/upgrade scripts now enter Go.
 
-A Go release containing ordinary upgrade selection can preview its declared
-stable release with `./factory upgrade --dry-run --json`. A v0.2.1 controller defaults to v0.2.1. Pass `--ref v0.3.0` to select this release.
+With `./factory upgrade --dry-run --json`, the running controller supplies the
+default target. The v0.2.1 controller selects v0.2.1, and the controller built
+from this v0.3.0 source selects v0.3.0. Pass `--ref v0.3.0` to select this
+release explicitly from either controller.
 Selection is one explicit `--ref TAG`, then `FACTORY_REF`, then the declared
 default. Upgrade does not implicitly reuse the installed version.
 

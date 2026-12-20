@@ -124,7 +124,7 @@
       </div>
       <figure class="hero-art" aria-labelledby="matrix-title">
         <div class="matrix">
-          <div class="matrix-title"><strong id="matrix-title">v0.2.0 qualification</strong><a href="https://github.com/anoop2811/software-factory-template/actions/runs/44789814756">Run evidence ↗</a></div>
+          <div class="matrix-title"><strong id="matrix-title">v0.3.0 qualification</strong><a href="https://github.com/anoop2811/software-factory-template/actions/runs/50665633943">Run evidence ↗</a></div>
           <div class="matrix-stage" aria-hidden="true">
             <div class="tile-grid">
               <div class="tile-row linux-amd"><i></i><i></i><i></i><i></i><i></i></div>
@@ -143,13 +143,13 @@
           <div class="matrix-reading">
             <span class="linux-amd">Ubuntu 24.04.5 LTS · amd64</span>
             <span class="linux-arm">Ubuntu 24.04.5 LTS · arm64</span>
-            <span class="mac-amd">macOS 15.7.9 · amd64</span>
-            <span class="mac-arm">macOS 15.8.2 · arm64</span>
+            <span class="mac-amd">macOS 15.8.3 · amd64</span>
+            <span class="mac-arm">macOS 15.8.3 · arm64</span>
             <strong>5/5 scenarios passed</strong>
           </div>
         </div>
         <figcaption class="term">
-          <span class="term-title">Captured v0.2.0 output · macOS arm64</span>
+          <span class="term-title">Captured v0.3.0 output · macOS arm64</span>
           <pre class="term-body"><span>$ ./factory selftest</span>
 selftest: 14 shipped gates proved, 0 failed</pre>
         </figcaption>
@@ -255,16 +255,16 @@ selftest: 14 shipped gates proved, 0 failed</pre>
 
   <section id="why" class="band" aria-labelledby="qualification-heading">
     <div class="wrap">
-      <h2 id="qualification-heading">What passed for <em>v0.2.0</em></h2>
+      <h2 id="qualification-heading">What passed for <em>v0.3.0</em></h2>
       <div class="stats">
         <div class="stat"><div class="n">4</div><p>Native release targets. Ubuntu 24.04 and macOS 15, each on amd64 and arm64.</p></div>
         <div class="stat"><div class="n">20/20</div><p>Published release checks passed. Each target exercised fresh setup, upgrades from v0.1.6 and an earlier Bash baseline, rollback, and recovery after interruption.</p></div>
-        <div class="stat"><div class="n">14</div><p>Core gate proofs passed in the installed self-test. Each gate rejected a deliberately broken fixture and accepted its healthy control.</p></div>
+        <div class="stat"><div class="n">14</div><p>Gates passed the installed self-test on macOS arm64, both in a fresh Go project and after upgrading from v0.2.1. Each gate rejected a broken example and accepted its healthy counterpart.</p></div>
       </div>
-      <p class="table-note">The release workflow attested three assets per target: the bootstrap executable, installation image and runtime archive. That makes 12 platform assets. <a href="https://github.com/anoop2811/software-factory-template/actions/runs/44789814756">Release run</a> · <a href="https://github.com/anoop2811/software-factory-template/releases/download/v0.2.0/factory-qualification-v0.2.0-44789814756.tar.gz">Download the per-target evidence</a>. For the onboarding and interrupted-recovery changes, see the <a href="https://github.com/anoop2811/software-factory-template/releases/tag/v0.2.1">v0.2.1 release notes</a>.</p>
+      <p class="table-note">All 12 platform assets passed GitHub attestation checks, covering the bootstrap executable, installation image and runtime archive for each target. <a href="https://github.com/anoop2811/software-factory-template/actions/runs/50665633943">View the release run</a> · <a href="https://github.com/anoop2811/software-factory-template/releases/download/v0.3.0/factory-qualification-v0.3.0-50665633943.tar.gz">Download the platform reports</a>.</p>
       <div class="callout green">
-        <h3>A migration with application code in place</h3>
-        <p>On macOS arm64, we upgraded a disposable copy of a supported v0.1.6 installation. All 103 application files kept their contents and modes. The installed factory caught a new failing feature test, passed after the implementation, and passed again after we reverted the exercise. We also exercised recovery and restored the Bash installation. <a href="https://github.com/anoop2811/software-factory-template/releases/tag/v0.2.0">Pilot scope and release notes</a>.</p>
+        <h3>From v0.2.1 to a first context preview</h3>
+        <p>On macOS arm64, the installed CLI and the website installer produced the same upgrade plan. The upgrade preserved the project’s README, configuration, application file, Git HEAD and index. We then used the upgraded CLI to preview the application’s refund policy. In a separate two-team example, it selected the requirement, shared schema and reviewer-only skill with no omissions. <a href="https://github.com/anoop2811/software-factory-template/releases/tag/v0.3.0">See the upgrade results and doctor warnings</a>.</p>
       </div>
     </div>
   </section>

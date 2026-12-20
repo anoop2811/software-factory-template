@@ -37,7 +37,7 @@ inspection of earlier invocations without changing the current selection on refr
 Lead with the reason for attention, the next step and a copyable read-only
 command. Use swimlanes by session or harness and distinct columns for attention,
 recorded activity and local completion. Follow system appearance initially and
-offer explicit light and dark modes. Never run a command from the page.
+offer explicit light and dark modes. Hide commands for filtered-out tasks. Never execute commands from the page.
 
 ## 6. Non-Functional Requirements
 

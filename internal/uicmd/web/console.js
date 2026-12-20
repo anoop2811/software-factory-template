@@ -89,20 +89,26 @@ function taskCard(t) {
   return button('task-'+t.id,body,()=>choose(t),'task g'+t.group,t.id===selected);
 }
 
-function board(){
+function board(panel){
   const list=div('lanes');
+  const notice=div('hint','The selected task is hidden by your search. Select a result or clear the search to see its next step.');
+  notice.setAttribute('role','status');
   function fill(){
     const lanes=new Map();
     const counts=[0,0,0];
+    let selectionVisible=false;
     for(const t of tasks) {
       const r=primary(t);
       const harness=r.mode==='manual'?'Manual':labels[r.harness];
       if(!(t.id+' '+harness+' '+(r.role||'')).toLowerCase().includes(query.toLowerCase())) continue;
+      if(t.id===selected) selectionVisible=true;
       const name=lane==='Session'?t.session:harness;
       if(!lanes.has(name)) lanes.set(name,[[],[],[]]);
       lanes.get(name)[t.group].push(t);
       counts[t.group]++;
     }
+    panel.hidden=Boolean(query) && !selectionVisible;
+    notice.hidden=!panel.hidden;
     const columns=groups.map((label,i)=>div('column',div('dot g'+i),label,code(String(counts[i]))));
     list.replaceChildren(div('lane headings',small(lane),...columns));
     for(const [name,cells] of lanes) {
@@ -126,7 +132,7 @@ function board(){
   input.dataset.key='search';
   const modes=div('switch',...['Session','Harness'].map(name=>button(name,name,()=>{lane=name;render()},'mode',lane===name)));
   fill();
-  return node('section','board',div('between',node('h2','','Work board'),div('row',input,modes)),list);
+  return node('section','board',div('between',node('h2','','Work board'),div('row',input,modes)),notice,list);
 }
 
 function guidance(t){
@@ -241,7 +247,7 @@ function render() {
   const t=tasks.find(x=>x.id===selected);
   const panel=t?decision(t):div('decision',node('h2','','Selected task unavailable'),
     small(selected+' is absent from this snapshot. Choose a task or wait for the next update.'));
-  app.append(panel,board());
+  app.append(panel,board(panel));
   if(key){
     const target=Array.from(app.querySelectorAll('[data-key]')).find(n=>n.dataset.key===key);
     target?.focus({preventScroll:true});

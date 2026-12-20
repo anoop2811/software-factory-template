@@ -9728,3 +9728,8 @@ from validated identifiers. Keep execution in the user's terminal.
 If one history becomes unreadable, warn across the board. Keep the other
 history's classifications and inspection commands usable. Show partial
 coverage on cards without inferring failure from missing information.
+
+Keep the selected task during search, but hide its inspection action when
+the task is filtered out. A developer looking at one result should never
+be offered a command for a different, invisible task. Clearing the query
+restores the prior selection unless the developer chose another card.

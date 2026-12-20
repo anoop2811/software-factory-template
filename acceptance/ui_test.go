@@ -92,6 +92,9 @@ var _ = Describe("Read-only Factory Console", func() {
 		a["task"], a["session"], a["extension"], a["model"] = "t", "s", "private-data", "private-model"
 		a["context_digest"], a["context_delivery"], a["context_payload_bytes"] = strings.Repeat("f", 64), "written", 619
 		a["process_pid"] = 123
+		// specs/004-factory-console.md:61
+		a["tokens"] = map[string]any{"input_tokens": json.Number("9007199254740993"), "output_tokens": 0, "private_counter": 42}
+		b["tokens"] = nil
 		b["task"], b["outcome"], b["estimated_usd"] = "t", "interrupted", nil
 		ledger := budgetHistory(a, b)
 		writeFixture(filepath.Join(state, "budget.json"), ledger, 0600)
@@ -103,6 +106,10 @@ var _ = Describe("Read-only Factory Console", func() {
 		Expect(json.Unmarshal([]byte(body), &snapshot)).To(Succeed())
 		Expect(snapshot.Runs).To(HaveLen(2))
 		Expect(snapshot.Runs[0]).To(HaveKeyWithValue("delivery", "written"))
+		Expect(snapshot.Runs[0]).To(HaveKeyWithValue("inputTokens", "9007199254740993"))
+		Expect(snapshot.Runs[0]).To(HaveKeyWithValue("outputTokens", "0"))
+		Expect(body).NotTo(ContainSubstring("private_counter"))
+		Expect(snapshot.Runs[1]).NotTo(HaveKey("inputTokens"))
 		Expect(snapshot.Runs[0]).To(HaveKeyWithValue("bytes", BeNumerically("==", 619)))
 		Expect(snapshot.Runs[0]).To(HaveKeyWithValue("session", "s"))
 		Expect(snapshot.Runs[1]).To(HaveKeyWithValue("session", "session"))

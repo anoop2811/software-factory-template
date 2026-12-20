@@ -121,7 +121,9 @@ The packaging/staging utilities are maintainer tools; regular users keep the one
 Run `./factory ui` from the project root and open the private URL it prints.
 Start with **Needs you** to see why a task stopped and which command to run
 to inspect it. Switch between session and harness swimlanes to see who last
-worked on each task. The [read-only console](docs/CLI.md#factory-console-in-development-builds)
+worked on each task. **Usage** shows where agent time went, which tasks
+needed repeat attempts and how many runs reported tokens and cost estimates.
+The [read-only console](docs/CLI.md#factory-console-in-development-builds)
 was added after v0.3.0 and is available from source.
 
 ## The idea

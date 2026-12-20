@@ -406,8 +406,9 @@ after v0.3.0.
 
 Start with **Needs you**. Select a task to see why it needs attention.
 **Copy command** gives you a read-only status or report command to run in
-your terminal. **Inspect activity** shows checkpoints, invocation attempts
-and context delivery receipts. A receipt records delivery, never whether the
+your terminal. The task panel shows **Overview**, **Attempts** and **Context**.
+On a narrow screen, use **Back to board** to return to the selected card.
+A receipt records delivery, never whether the
 model followed the instructions. Unknown costs remain unknown.
 
 | Column | What to do |
@@ -420,6 +421,20 @@ Use **Session** to separate tasks with identical names. Switch to **Harness**
 to group by the active or latest recorded agent, or the loop when no agent
 invocation is available. Earlier roles remain under **Attempts**. The page
 follows system appearance at startup and offers a light/dark toggle.
+
+Open **Usage** to compare all recorded agent runs in this checkout. Sort
+**Tasks to inspect** by agent time, unsuccessful runs or repeated work, then
+select a row to open its attempts. A repeat means another invocation of the
+same role for the same session and task. An implementer handing off to a
+reviewer counts as two runs and zero repeats. Unsuccessful runs include
+interruptions and timeouts. They do not measure test failures.
+
+Agent time sums elapsed seconds for ended invocations. Parallel work can
+overlap. Loop time and manual checks are excluded. The cost figure adds
+available client estimates and shows how many ended runs reported a value.
+Input and output tokens have independent coverage. Harnesses can count
+cached and reasoning tokens differently. These figures describe recorded
+usage and cannot establish a bill, productivity or time saved.
 
 The console reads local [budget history](BUDGETS.md) and [loop checkpoints](LOOPS.md)
 independently every five seconds while visible. Ordinary interactive chats and

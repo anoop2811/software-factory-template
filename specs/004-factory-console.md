@@ -58,6 +58,13 @@ process liveness. A local pass establishes neither current source freshness nor 
 Reject operands and unknown flags with exit 2. Startup failure exits 1. The browser reads
 a private, version-local projection. Existing automation should keep using documented CLI JSON.
 
+Show task guidance and evidence alongside the board. A local usage view must
+distinguish attempts within a role from role handoffs, count unsuccessful
+invocations separately and link back to the task. Sum elapsed time for ended
+invocations only. Expose only the input and output token counters as exact
+decimal strings when present. Label estimate and token coverage. No billing,
+productivity or time-saved claims.
+
 ## 9. Out of Scope
 
 No execution, approvals, raw logs, generic terminal observation, tracker synchronization, CI

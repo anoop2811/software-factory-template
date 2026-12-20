@@ -9733,3 +9733,11 @@ Keep the selected task during search, but hide its inspection action when
 the task is filtered out. A developer looking at one result should never
 be offered a command for a different, invisible task. Clearing the query
 restores the prior selection unless the developer chose another card.
+
+After the walkthrough, keep the board and selected task together. Separate
+immediate decisions from a Usage view of local history. Count invocations
+independently from tasks and manual checks. Show elapsed agent time, outcomes,
+repeat attempts within a role, reported input and output tokens and estimate
+coverage. Never add loop time to invocation time, count a role change as a
+retry, infer spend from tokens or treat a finished invocation as a passed test.
+Use only the existing snapshot. No analytics collector or third-party runtime.

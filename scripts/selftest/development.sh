@@ -1203,12 +1203,19 @@ if [ -f "$REVIEW_TEMPLATE" ]; then
   # proof that a repo which has not migrated still has its settings honoured
   # (Decision 41). factory.yaml defines none of these keys.
   printf 'project_name: t\n' > "$PENDROOT/factory.yaml"
+  # Decision 208. A managed check exports the real project's review settings.
+  # Only the fixture's legacy file should decide its provider, lane and secret.
+  fixture_pending_output() (
+    cd "$PENDROOT" || exit 1
+    unset MODEL_PROVIDER REVIEW_LANE REVIEW_API_KEY_SECRET
+    ./scripts/factory-review-lane.sh pending 2>/dev/null || true
+  )
   printf 'MODEL_PROVIDER="openrouter"\nREVIEW_LANE="on"\nREVIEW_API_KEY_SECRET="OPENROUTER_API_KEY"\n' > "$PENDROOT/factory.config"
   check "pending names the secret when the lane is on" "1" \
-    "$( ( cd "$PENDROOT" && ./scripts/factory-review-lane.sh pending 2>/dev/null || true ) | grep -c 'OPENROUTER_API_KEY' || true )"
+    "$(fixture_pending_output | grep -c 'OPENROUTER_API_KEY' || true)"
   printf 'MODEL_PROVIDER="openrouter"\nREVIEW_LANE="off"\n' > "$PENDROOT/factory.config"
   check "pending is silent when the lane is off" "0" \
-    "$( ( cd "$PENDROOT" && ./scripts/factory-review-lane.sh pending 2>/dev/null || true ) | grep -c . || true )"
+    "$(fixture_pending_output | grep -c . || true)"
   check "a repo that declined is not asked again" "0" "$(cap_offer_output 'REVIEW_LANE="off"
   ')"
   check "a repo that enabled it is not asked again" "0" "$(cap_offer_output 'REVIEW_LANE="on"

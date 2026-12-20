@@ -9764,3 +9764,9 @@ the checkout. Use the existing statefile lock and atomic publication for
 the SQLite image. Keep the compiler-free installation and CGO-free build.
 Check exact dependency notices before distribution. See the [SQLite safety
 guidance](https://sqlite.org/security.html) for handling untrusted files.
+
+The console rehearsal exposed a configuration leak in the development
+self-test. A manual check inherits this repository's enabled review lane.
+The historical pending-work fixture tests its own legacy file, so clear the
+three competing caller values only inside that fixture's child process.
+Preserve normal caller precedence and both positive and negative assertions.

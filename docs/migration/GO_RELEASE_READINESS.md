@@ -1,5 +1,11 @@
 # Go replacement release readiness
 
+## v0.3.0 task context and skills
+
+The [release guide](../releases/v0.3.0.md) covers the new commands and upgrade
+path. When choosing a version to install, check its signed downloads and published
+qualification results on the [v0.3.0 GitHub Release](https://github.com/anoop2811/software-factory-template/releases/tag/v0.3.0).
+
 ## v0.2.1 onboarding and recovery patch
 
 The [patch release](https://github.com/anoop2811/software-factory-template/releases/tag/v0.2.1) updates the scaffold README and guides. It also preserves file identity when an upgrade and its recovery are both interrupted. See its release notes for patch-specific qualification. The platform results and adopter pilot below belong to v0.2.0.

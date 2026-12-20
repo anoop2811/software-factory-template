@@ -12,8 +12,9 @@ import (
 )
 
 // DefaultVersion is prepared for stable activation, not a publication claim.
-// docs/adr/0118-default-packaged-go-initialization.md:12.
-const DefaultVersion = "v0.2.1"
+// The release selection and promotion conditions are in docs/DECISION_LOG.md:9681
+// and docs/DECISION_LOG.md:9692.
+const DefaultVersion = "v0.3.0"
 
 const minimumGoRelease = "v0.2.0"
 

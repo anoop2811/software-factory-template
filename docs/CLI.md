@@ -1,30 +1,30 @@
 # Factory CLI reference
 
-The [v0.2.1 stable release](https://github.com/anoop2811/software-factory-template/releases/tag/v0.2.1) provides one project command, `./factory`. Use it to bootstrap language packs and CI, configure Codex, Claude Code and OpenCode, run checks, plan agent work and upgrade the installation. Start with `./factory help`. Options such as `--json` and `--dry-run` belong to particular commands.
+The [v0.3.0 stable release](https://github.com/anoop2811/software-factory-template/releases/tag/v0.3.0) provides one project command, `./factory`. Use it to bootstrap language packs and CI, configure Codex, Claude Code and OpenCode, run checks, plan agent work and upgrade the installation. Start with `./factory help`. Options such as `--json` and `--dry-run` belong to particular commands.
 
-The v0.2.1 scaffold includes the updated README. An existing project keeps its own README during an upgrade. If yours still describes v0.2.0 as pending, use this reference and the [upgrade guide](UPGRADING.md).
+The v0.3.0 scaffold includes the updated README. An existing project keeps its own README during an upgrade. If yours still describes v0.2.0 as pending, use this reference and the [upgrade guide](UPGRADING.md).
 
 ## Which runtime am I using?
 
-A v0.2.1 installation runs a packaged Go binary. Read the `version` field in `.factory/installation.current` at the project root. A v0.1.6 installation still runs Bash until you preview and confirm a migration. Follow the [upgrade guide](UPGRADING.md) from that project. Contributors running the source checkout use the same `./factory` entrypoint with a local Go toolchain and module cache.
+A v0.3.0 installation runs a packaged Go binary. Read the `version` field in `.factory/installation.current` at the project root. A v0.1.6 installation still runs Bash until you preview and confirm a migration. Follow the [upgrade guide](UPGRADING.md) from that project. Contributors running the source checkout use the same `./factory` entrypoint with a local Go toolchain and module cache.
 
-With a new project, start with the [initializer and pack choices](ADAPTING.md). The table below describes the released v0.2.1 CLI. **Go only** identifies commands absent from the v0.1.6 dispatcher.
+With a new project, start with the [initializer and pack choices](ADAPTING.md). The table below describes the released v0.3.0 CLI. **Go only** identifies commands absent from the v0.1.6 dispatcher.
 
-## Preview project context in a development build
+<a id="preview-project-context-in-a-development-build"></a>
 
-Context commands are available in development builds after v0.2.1. If your project
-has one of these builds installed, run `./factory context preview --file docs/refunds.md`
+## Preview project context
+
+With v0.3.0 installed, run `./factory context preview --file docs/refunds.md`
 at the project root. From a direct subdirectory such as `tests/`, run
 `../factory context preview --file docs/refunds.md`. Both commands select the same
 project file. From any depth, use `"$(git rev-parse --show-toplevel)/factory"` as
 the launcher. You can repeat `--file` to preview several files with budgets disabled
-and no catalog. To try it in a project still on v0.2.1, invoke a separate development binary
-from that project's Git worktree.
+and no catalog. For a project on v0.2.1, [preview the upgrade](UPGRADING.md#ordinary-go-upgrades) first.
 
 ```sh
-factory context preview --file docs/refunds.md --file tests/refunds.feature
-factory context preview --file docs/refunds.md --max-bytes 8192 --json
-factory context preview --request tasks/refund.json --json
+./factory context preview --file docs/refunds.md --file tests/refunds.feature
+./factory context preview --file docs/refunds.md --max-bytes 8192 --json
+./factory context preview --request tasks/refund.json --json
 ```
 
 Every path starts at the worktree root, even when you run the command from a subdirectory. Preview
@@ -95,11 +95,11 @@ The [rejected examples](../schemas/context/v1/examples/invalid) show a selector
 that combines two kinds and a range pin that omits the line numbers.
 
 Next, run the factory against the worktree that contains the declared paths.
-With a development binary built after v0.2.1, try the shipped example:
+From the v0.3.0 factory source checkout, try the schema example:
 
 ```sh
-factory context validate --catalog schemas/context/v1/examples/valid/catalog-payments.json
-factory context preview --request schemas/context/v1/examples/valid/request-review.json
+./factory context validate --catalog schemas/context/v1/examples/valid/catalog-payments.json
+./factory context preview --request schemas/context/v1/examples/valid/request-review.json
 ```
 
 The preview shows the refund threshold as source evidence and the review
@@ -142,11 +142,11 @@ valid there. Preview records the declared scope in the digest.
 }
 ```
 
-Inspect a catalog from the same development build:
+Inspect a catalog with the project-local CLI:
 
 ```sh
-factory context skills --catalog team/checkout.json
-factory context validate --catalog team/checkout.json
+./factory context skills --catalog team/checkout.json
+./factory context validate --catalog team/checkout.json
 ```
 
 Use `--catalog` again to inspect another team's catalog in the same command.
@@ -174,7 +174,7 @@ Save a request such as `tasks/review.json`:
 }
 ```
 
-Run `factory context preview --request tasks/review.json`. The preview labels
+Run `./factory context preview --request tasks/review.json`. The preview labels
 the design note as source evidence and the runbook as a skill procedure. A
 restricted procedure requires a matching role. Omit `roles` on a skill to allow
 any role. The factory reads selected procedure bodies as text, including front
@@ -206,7 +206,7 @@ acceptance criterion on line 2. Save this catalog as `team/jira.json`:
 ```
 
 Save the following as `tasks/refund-source.json` and run
-`factory context preview --request tasks/refund-source.json`:
+`./factory context preview --request tasks/refund-source.json`:
 
 ```json
 {"version":1,"catalogs":["team/jira.json"],"select":[{"source":"jira:PAY-42"}]}
@@ -225,7 +225,7 @@ payload cap.
 
 ### Select a source-bound summary
 
-In a development build after v0.2.1, a team can provide a shorter account of
+A team can provide a shorter account of
 a named source. Write it against the original excerpt you reviewed and save it
 as a worktree file, for example `exports/refund-brief.md`. With the single
 source request above, this command prints the `summary` field to add to the
@@ -233,12 +233,12 @@ source request above, this command prints the `summary` field to add to the
 and supplies `null` for an absent upstream origin.
 
 ```sh
-factory context preview --request tasks/refund-source.json --json |
+./factory context preview --request tasks/refund-source.json --json |
   jq '.payload.items[0].citations[0] | {summary: {path: "exports/refund-brief.md", for: {id, path, lines, sha256, origin}}}'
 ```
 
 Save a second request, for example `tasks/refund-brief.json`, and run
-`factory context preview --request tasks/refund-brief.json`.
+`./factory context preview --request tasks/refund-brief.json`.
 
 ```json
 {"version":1,"catalogs":["team/jira.json"],"select":[{"source":"jira:PAY-42","use_summary":true}]}
@@ -257,7 +257,7 @@ makes zero model calls. [Managed delivery](#managed-context-delivery)
 
 ### Find relevant context in a monorepo
 
-In a development build after v0.2.1, add `search` to a saved request. For
+Add `search` to a saved request. For
 example, the payments team can require a shared policy file and use the rest
 of its 8 KiB allowance for matching catalog entries:
 
@@ -271,7 +271,7 @@ of its 8 KiB allowance for matching catalog entries:
 }
 ```
 
-Save this as `tasks/refund.json` and run `factory context preview --request
+Save this as `tasks/refund.json` and run `./factory context preview --request
 tasks/refund.json --json`. A catalog entry's `scope` identifies the directory
 that consumes it. A payments rule can point to a file under `shared/`. The
 query includes entries scoped to `services/payments` or its descendants.
@@ -314,7 +314,7 @@ ordered selections changes the digest, even if the excerpts stay the same.
 
 ### Generate a source catalog from existing Markdown
 
-Use a development build after v0.2.1 to make sections of a handbook, decision
+Use the Markdown generator to make sections of a handbook, decision
 log or set of design notes available to context requests. From the factory
 repository root, this example indexes level-2 headings in the decision log.
 It preserves an existing catalog if generation fails.
@@ -324,14 +324,14 @@ It preserves an existing catalog if generation fails.
   set -e
   tmp=$(mktemp ./decisions.json.XXXXXX)
   trap 'rm -f "$tmp"' EXIT
-  factory context catalog markdown --namespace decisions --level 2 -- docs/DECISION_LOG.md > "$tmp"
-  factory context validate --catalog "$tmp"
+  ./factory context catalog markdown --namespace decisions --level 2 -- docs/DECISION_LOG.md > "$tmp"
+  ./factory context validate --catalog "$tmp"
   mv "$tmp" decisions.json
 )
 ```
 
 For several files, pass their paths after `--`. For example, use
-`factory context catalog markdown --namespace lessons --level 1 -- memory/lessons/*.md`
+`./factory context catalog markdown --namespace lessons --level 1 -- memory/lessons/*.md`
 to print one catalog covering the factory's lesson files. Each entry describes a
 section by its original heading. In a saved request, include the generated catalog
 in `catalogs` and select `{"source":"decisions:h-…"}` using the full `id` from the
@@ -360,8 +360,8 @@ matching headings contribute no entries.
 
 ### Deliver an approved preview to a managed coding agent
 
-With a factory binary built from this source after v0.2.1, enable `budget_enabled: true` in the project's
-`factory.yaml`. Run `factory context preview --request tasks/review.json`, read
+Enable `budget_enabled: true` in the project's
+`factory.yaml`. Run `./factory context preview --request tasks/review.json`, read
 the excerpts, and copy the 64-character digest from that preview. Put the work
 you want the reviewer to do in `task.md`. From the same worktree, replace the
 placeholder with the digest you inspected. Choose `--harness claude`,
@@ -369,9 +369,9 @@ placeholder with the digest you inspected. Choose `--harness claude`,
 
 ```sh
 digest='PASTE_YOUR_REVIEWED_DIGEST_HERE'
-factory budget run --harness claude --role reviewer --session checkout --task release \
+./factory budget run --harness claude --role reviewer --session checkout --task release \
   --prompt-file task.md --context-request tasks/review.json --expect-context "$digest"
-factory budget report --session checkout --json
+./factory budget report --session checkout --json
 ```
 
 A request with a `role` requires that exact budget role. A file-only request
@@ -401,9 +401,9 @@ shows how to reuse one reviewer request across all three harnesses.
 | Command | When to use it | Example and effects |
 |---|---|---|
 | `help` | Discover the public commands | `./factory help` prints the selected runtime's command list. No model call. |
-| `init` | Set up a new project | Go `./factory init ../new-project --pack go,typescript` uses the selected installed release, or v0.2.1 from this source revision. To choose another release, pass `--ref TAG` for a stable tag or `--go-candidate TAG` for a prerelease. `--local --source /path/to/clean-factory` builds committed local source. Prompts for settings and consent, installs the selected runtime and proves gates. May install project dependencies; no model call. See [initialization](migration/INIT.md). |
+| `init` | Set up a new project | Go `./factory init ../new-project --pack go,typescript` uses the selected installed release, or v0.3.0 from this source revision. To choose another release, pass `--ref TAG` for a stable tag or `--go-candidate TAG` for a prerelease. `--local --source /path/to/clean-factory` builds committed local source. Prompts for settings and consent, installs the selected runtime and proves gates. May install project dependencies; no model call. See [initialization](migration/INIT.md). |
 | `doctor` | Diagnose installed factory health | `./factory doctor` reports armed, inert and stale gates and runs isolated break/fix probes. It does not repair configuration. No model call. |
-| `upgrade` | Update the factory installation | Go `./factory upgrade --dry-run --json` previews the stable release declared by the running controller (v0.2.1 in this release). Override with an exact stable `--ref TAG` or `FACTORY_REF`; use `--go-candidate TAG` for an explicit candidate. `upgrade --local --source DIR` builds committed source and needs `--before-source DIR` for Go predecessors. Apply with `--confirm PROPOSAL_DIGEST --quiescent` after reviewing a fresh preview. See [ordinary Go upgrades](UPGRADING.md#ordinary-go-upgrades). The direct source upgrade adapter uses this same Go controller. |
+| `upgrade` | Update the factory installation | Go `./factory upgrade --dry-run --json` previews the stable release declared by the running controller (v0.3.0 in this release). Override with an exact stable `--ref TAG` or `FACTORY_REF`; use `--go-candidate TAG` for an explicit candidate. `upgrade --local --source DIR` builds committed source and needs `--before-source DIR` for Go predecessors. Apply with `--confirm PROPOSAL_DIGEST --quiescent` after reviewing a fresh preview. See [ordinary Go upgrades](UPGRADING.md#ordinary-go-upgrades). The direct source upgrade adapter uses this same Go controller. |
 | `ci prepare` **Go only** | Prepare a disposable checkout's missing private runtime | Invoke a separately trusted native binary: `/path/to/trusted/factory ci prepare --go-candidate TAG --origin-target darwin/arm64 --ephemeral`, or use the [authenticated installer entrypoint](migration/CI_PREPARATION.md#bootstrap-without-an-existing-native-executable). Authenticates exact origin/host release images and reprojects clean tracked factory assets for this job. No model call. This is not an upgrade or repair command. |
 | `ci review-client` **Go only** | Acquire a standalone review executable in disposable scratch | `/path/to/trusted/factory ci review-client --go-candidate TAG --expected-revision COMMIT --output /absolute/new/client-directory`. Requires an exact release and matching full source commit; writes one private executable and emits a JSON identity receipt. The trusted installer exposes the same operation. No project mutation, compiler, Python or model call. See [bootstrap scope and prerequisites](migration/CI_PREPARATION.md#standalone-review-client). |
 | `ci workflow` **Go only** | Render a workflow for an installed factory | `./factory ci workflow --go-candidate TAG --origin-target darwin/arm64 --installer-revision COMMIT` prints GitHub Actions YAML. All selectors are explicit; `COMMIT` is a reviewed lowercase forty-character installer commit SHA. No project inspection, acquisition, file publication or model call. Review application setup and existing workflows before installation; see [workflow generation](migration/CI_PREPARATION.md#render-a-workflow-for-review). |
@@ -417,11 +417,12 @@ shows how to reuse one reviewer request across all three harnesses.
 | `review-lane` | Manage advisory PR review | `./factory review-lane status`, `enable`, `disable`, `pending` or `secret-name`. Enable/disable changes configuration/workflow files; later review jobs consume provider usage. See [review lane](REVIEW_LANE.md). |
 | `metrics` | Inspect local repository activity and enforcement | `./factory metrics --json`, `./factory metrics --days 7`, or `./factory metrics --html --no-open`. HTML writes a local page; without `--no-open` it opens your browser. No model calls or upload. See [metrics](METRICS.md). |
 | `report` | Read gate/block history and a labelled cost estimate | `./factory report` reports locally; `./factory report --clear` resets the block log. This is distinct from actual invocation accounting in `budget report`. |
+| `context` **Go only** | Preview cited files or a saved request, list skills, validate a catalog or generate one from Markdown headings. | `./factory context preview --file README.md --json`. Local preview makes zero model calls. [Context walkthrough](#preview-project-context) |
 | `budget` **Go only** | Plan, bound or report factory-managed model invocations | `./factory budget plan --harness codex --session work --task issue-1`, `run ... --prompt-file task.md`, or `report --session work --json`. Only explicit `run` invokes a model, with `budget_enabled: true`. See [budgets](BUDGETS.md). |
 | `loop` **Go only** | Run a manual check or a bounded implementation/review/repair loop | `./factory loop plan --harness codex --session work --task issue-1`; actions are `plan`, `run`, `resume` and `status`. Manual mode runs the configured check once; bounded mode requires explicit enablement and shares budget accounting. See [loops](LOOPS.md). |
 | `migrate-config` | Convert old flat configuration safely | `./factory migrate-config --dry-run` previews conversion of `factory.config` to `factory.yaml`. Remove `--dry-run` only after reviewing; conversion preserves an adjacent backup and refuses conflicting state. It does not activate a Go installation. See [configuration migration](migration/CONFIG_MIGRATION.md). |
 
-The three `ci` subcommands use the flag name `--go-candidate` for both stable and prerelease tags. Use `v0.2.1` for `TAG` to select this release. Generated workflows pin the installer revision and record the installation’s actual origin target.
+The three `ci` subcommands use the flag name `--go-candidate` for both stable and prerelease tags. Use `v0.3.0` for `TAG` to select this release. Generated workflows pin the installer revision and record the installation’s actual origin target.
 
 **Go-pack prerequisite check.** The initializer can write a two-part `go_min_version` such as `1.26`. The released `prereq` command requires a three-part minimum and reports “cannot be compared” even for a newer installed Go. Set `go_min_version` in `factory.yaml` to the full minimum patch your project supports, then run `./factory prereq` again.
 
@@ -444,7 +445,7 @@ Use `--harness claude` or `--harness opencode` for those adapters. `doctor` exec
 gate probes, and `check`/manual loops execute your configured project commands;
 review those commands as you would any build/test tooling.
 
-Authenticated v0.2.1 initialization also writes
+Authenticated v0.3.0 initialization also writes
 `.github/workflows/factory.yml` with installed-runtime preparation and the selected
 language-pack setup. Its ordinary PR evaluation is mock-only. Existing application
 workflows are preserved; an occupied `factory.yml` refuses initialization before
@@ -511,7 +512,7 @@ go build -o factory-go ./cmd/factory
 ```
 
 Keep the tracked `factory` launcher intact. Ordinary source-built Go init selects
-an authenticated release rather than copying the checkout's scaffold. The default is v0.2.1. Use `--ref TAG` to pin a stable release,
+an authenticated release rather than copying the checkout's scaffold. The default is v0.3.0. Use `--ref TAG` to pin a stable release,
 `--go-candidate TAG` to select a prerelease, or `--local` to build committed source. Other
 source commands can still require assets beside the invoked executable. A detached
 development binary does not acquire installed identity.

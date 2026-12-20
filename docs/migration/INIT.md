@@ -6,7 +6,7 @@ provisioned local toolchain/module cache. Direct `scripts/factory-init.sh` forwa
 to that same `init` owner. From the factory source checkout, select the released initializer explicitly:
 
 ```sh
-./factory init /path/to/project --ref v0.2.1 --pack go,typescript
+./factory init /path/to/project --ref v0.3.0 --pack go,typescript
 ```
 
 Keep the tracked `factory` file intact. Ordinary Go initialization authenticates
@@ -16,7 +16,7 @@ Go compiler or Python; the source launcher itself requires Go. Git, GitHub CLI a
 the tools required by retained gates and project setup are still needed.
 
 Selection order is `--ref TAG`, nonempty `FACTORY_REF`, the admitted installed
-release version, then the prepared source default `v0.2.1`. Explicit and environment
+release version, then the prepared source default `v0.3.0`. Explicit and environment
 refs must be exact stable Go tags at or after v0.2.0; `main`, old Bash tags and
 implicit prereleases refuse. An installed official prerelease can reuse its own
 version. A local installation must explicitly choose local source or an official

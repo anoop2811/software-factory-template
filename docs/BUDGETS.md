@@ -57,8 +57,9 @@ Commands (flags use separate values or `--flag=value`):
   `--prompt-file PATH`. Exactly one invocation; no automatic retry, repair,
   model escalation, or task verification. Run again explicitly for another
   attempt. Print the plan before starting and record the result afterwards.
-  The source CLI after v0.2.1 also accepts a paired `--context-request PATH` and
-  `--expect-context DIGEST` on Claude Code, Codex and compatible local OpenCode runs. The budget report ties the delivery
+  The v0.3.0 CLI accepts a paired `--context-request PATH` and
+  `--expect-context DIGEST` on Claude Code, Codex and compatible local OpenCode 1.x runs.
+  For OpenCode 2.x, use the manual preview handoff. The budget report ties the delivery
   outcome to its run ID. See [the CLI walkthrough](CLI.md#managed-context-delivery).
 - `factory budget report [--session ID] [--json]`: list metadata and totals;
   absent history reports no runs without creating files. Unknown cost is never

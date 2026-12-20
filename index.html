@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Software AI Factory v0.2.1 — Project setup for AI coding agents</title>
-<meta name="description" content="Bootstrap language packs, agent roles and GitHub Actions in your repo. Use Codex, Claude Code or OpenCode, budget model runs and preview upgrades with one Go CLI.">
-<meta property="og:title" content="Software AI Factory v0.2.1 — Project setup for AI coding agents">
-<meta property="og:description" content="Bootstrap language packs, agent roles and GitHub Actions in your repo. Use Codex, Claude Code or OpenCode, budget model runs and preview upgrades with one Go CLI.">
+<title>Software AI Factory v0.3.0 — Project setup for AI coding agents</title>
+<meta name="description" content="Set up your repo for Codex, Claude Code and OpenCode. Preview cited task context locally, share role-specific skills and set limits on agent runs with one Go CLI.">
+<meta property="og:title" content="Software AI Factory v0.3.0 — Project setup for AI coding agents">
+<meta property="og:description" content="Set up your repo for Codex, Claude Code and OpenCode. Preview cited task context locally, share role-specific skills and set limits on agent runs with one Go CLI.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://softwareaifactory.sh/">
 <meta property="og:image" content="https://softwareaifactory.sh/site-assets/share-card.png">
@@ -19,8 +19,8 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://softwareaifactory.sh/site-assets/share-card.png">
 <meta name="twitter:image:alt" content="Software AI Factory. Your repo, ready for coding agents. Codex, Claude Code and OpenCode.">
-<meta name="twitter:title" content="Software AI Factory v0.2.1 — Project setup for AI coding agents">
-<meta name="twitter:description" content="Bootstrap language packs, agent roles and GitHub Actions in your repo. Use Codex, Claude Code or OpenCode, budget model runs and preview upgrades with one Go CLI.">
+<meta name="twitter:title" content="Software AI Factory v0.3.0 — Project setup for AI coding agents">
+<meta name="twitter:description" content="Set up your repo for Codex, Claude Code and OpenCode. Preview cited task context locally, share role-specific skills and set limits on agent runs with one Go CLI.">
 <link rel="canonical" href="https://softwareaifactory.sh/">
 <!-- Site/source identity, not a claim of search ranking or app rich-result eligibility.
      per docs/DECISION_LOG.md:4569 -->
@@ -35,13 +35,13 @@
       "name": "Software AI Factory",
       "alternateName": "softwareaifactory.sh",
       "inLanguage": "en",
-      "description": "Bootstrap language packs, agent roles and GitHub Actions in your repo. Use Codex, Claude Code or OpenCode, budget model runs and preview upgrades with one Go CLI."
+      "description": "Set up your repo for Codex, Claude Code and OpenCode. Preview cited task context locally, share role-specific skills and set limits on agent runs with one Go CLI."
     },
     {
       "@type": "WebPage",
       "@id": "https://softwareaifactory.sh/#webpage",
       "url": "https://softwareaifactory.sh/",
-      "name": "Software AI Factory v0.2.1 — Project setup for AI coding agents",
+      "name": "Software AI Factory v0.3.0 — Project setup for AI coding agents",
       "inLanguage": "en",
       "isPartOf": {"@id": "https://softwareaifactory.sh/#website"},
       "about": {"@id": "https://softwareaifactory.sh/#source"}
@@ -51,10 +51,10 @@
       "@id": "https://softwareaifactory.sh/#source",
       "name": "Software AI Factory",
       "url": "https://softwareaifactory.sh/",
-      "description": "Bootstrap language packs, agent roles and GitHub Actions in your repo. Use Codex, Claude Code or OpenCode, budget model runs and preview upgrades with one Go CLI.",
+      "description": "Set up your repo for Codex, Claude Code and OpenCode. Preview cited task context locally, share role-specific skills and set limits on agent runs with one Go CLI.",
       "codeRepository": "https://github.com/anoop2811/software-factory-template",
       "codeSampleType": "template",
-      "version": "0.2.1",
+      "version": "0.3.0",
       "programmingLanguage": ["Go", "Shell", "TypeScript"],
       "license": "https://github.com/anoop2811/software-factory-template/blob/main/LICENSE"
     }
@@ -114,12 +114,12 @@
   <section class="hero">
     <div class="wrap hero-grid">
       <div class="hero-copy">
-      <div class="pills"><a class="pill green" href="https://github.com/anoop2811/software-factory-template/releases/tag/v0.2.1">v0.2.1 <span>Patch release notes</span></a></div>
+      <div class="pills"><a class="pill green" href="https://github.com/anoop2811/software-factory-template/releases/tag/v0.3.0">v0.3.0 <span>Release notes</span></a></div>
       <h1>Your repo, ready for <em>coding agents.</em></h1>
-      <p class="sub">A new repo can mean wiring up tests, CI and instructions for each coding agent by hand. Software AI Factory bootstraps that setup in a new or existing project. Codex, Claude Code and OpenCode share the project’s roles and checks, and you choose when to spend tokens on review or repair.</p>
+      <p class="sub">A new repo can mean wiring up tests, CI and instructions for each coding agent by hand. Software AI Factory bootstraps that setup in a new or existing project. Codex, Claude Code and OpenCode share the project’s roles and checks, and you can preview the project material for a task before spending tokens on a run.</p>
       <div class="cta-row">
         <a class="btn primary" href="#install">Install or upgrade <span aria-hidden="true">↗</span></a>
-        <a class="btn" href="#runtime">See what gets installed <span aria-hidden="true">↓</span></a>
+        <a class="btn" href="#task-context">Explore task context <span aria-hidden="true">↓</span></a>
       </div>
       </div>
       <figure class="hero-art" aria-labelledby="matrix-title">
@@ -154,6 +154,27 @@
 selftest: 14 shipped gates proved, 0 failed</pre>
         </figcaption>
       </figure>
+    </div>
+  </section>
+
+  <section id="task-context" aria-labelledby="context-heading">
+    <div class="wrap">
+      <h2 id="context-heading">Give an agent the <em>right project context.</em></h2>
+      <p class="lede">A ticket asks for a refund change. The rule lives in a handbook, the API contract lives in another folder, and the reviewer has a checklist. In v0.3.0 you can select those passages once, see their sources and decide exactly what to send.</p>
+      <div class="grid3">
+        <article class="cell c-blue">
+          <h3>Start with a file</h3>
+          <p>Run <code>./factory context preview --file README.md</code> in your project. Inspect the text, citations, byte count and approval digest. Preview is local and makes zero model calls. Save a request to reuse a selection of files or line ranges.</p>
+        </article>
+        <article class="cell">
+          <h3>Find a rule or a skill</h3>
+          <p>Generate a catalog from Markdown headings or supply your own. Search its descriptions and tags by project scope, select a role-specific procedure, or request a shorter summary tied to its source. <a href="https://github.com/anoop2811/software-factory-template/tree/v0.3.0/examples/context/tracker-export">Local export examples for Jira, Aha! and Linear</a> show how a ticket can point to the same evidence.</p>
+        </article>
+        <article class="cell c-violet">
+          <h3>Send what you reviewed</h3>
+          <p>Pass the request and its digest to an enabled budget run. A changed selection or incompatible role stops the launch before it uses an attempt. Managed delivery supports Codex, Claude Code and compatible local OpenCode 1.x. For OpenCode 2.x, hand off the preview manually. <a href="https://github.com/anoop2811/software-factory-template/blob/v0.3.0/docs/CLI.md#managed-context-delivery">See the commands and run receipt</a>.</p>
+        </article>
+      </div>
     </div>
   </section>
 
@@ -250,25 +271,25 @@ selftest: 14 shipped gates proved, 0 failed</pre>
 
   <section id="install">
     <div class="wrap">
-      <h2>Install v0.2.1 <em>in your project.</em></h2>
+      <h2>Install v0.3.0 <em>in your project.</em></h2>
       <p class="lede">Run these commands from the project directory. The installer uses Git, Bash and an authenticated GitHub CLI. Check <code>gh auth status</code> first. The packaged Go CLI needs neither a Go compiler nor Python to initialize a new project. Project builds, retained hooks and coding harnesses have their own prerequisites.</p>
       <div class="install-commands">
         <div class="command"><h3>New project</h3>
-          <pre tabindex="0"><code id="cmd-init">curl -fsSL https://softwareaifactory.sh/install.sh | sh -s -- init --ref v0.2.1 --pack go</code></pre>
+          <pre tabindex="0"><code id="cmd-init">curl -fsSL https://softwareaifactory.sh/install.sh | sh -s -- init --ref v0.3.0 --pack go</code></pre>
           <button type="button" data-copy="cmd-init" aria-label="Copy the new project command" hidden>Copy</button>
         </div>
-        <div class="command"><h3>Preview a v0.1.6 upgrade</h3>
-          <pre tabindex="0"><code id="cmd-preview">curl -fsSL https://softwareaifactory.sh/install.sh | sh -s -- upgrade --ref v0.2.1 --dry-run --json</code></pre>
+        <div class="command"><h3>Preview an upgrade</h3>
+          <pre tabindex="0"><code id="cmd-preview">curl -fsSL https://softwareaifactory.sh/install.sh | sh -s -- upgrade --ref v0.3.0 --dry-run --json</code></pre>
           <button type="button" data-copy="cmd-preview" aria-label="Copy the preview command" hidden>Copy</button>
         </div>
         <div class="command"><h3>Confirm the reviewed upgrade</h3>
           <p>Pause other factory work and replace <code>PROPOSAL_DIGEST</code> with the digest from your preview.</p>
-          <pre tabindex="0"><code id="cmd-confirm">curl -fsSL https://softwareaifactory.sh/install.sh | sh -s -- upgrade --ref v0.2.1 --confirm PROPOSAL_DIGEST --quiescent</code></pre>
+          <pre tabindex="0"><code id="cmd-confirm">curl -fsSL https://softwareaifactory.sh/install.sh | sh -s -- upgrade --ref v0.3.0 --confirm PROPOSAL_DIGEST --quiescent</code></pre>
           <button type="button" data-copy="cmd-confirm" aria-label="Copy the confirmation command" hidden>Copy</button>
         </div>
         <span id="copy-status" class="visually-hidden" role="status"></span>
       </div>
-      <p class="table-note">The preview reports file actions and blockers. Modified or unrecognized factory files can block automatic migration. A confirmed upgrade retains a Git-ignored local recovery backup. Existing v0.1.6 projects choose when to migrate. <a href="https://github.com/anoop2811/software-factory-template/blob/main/docs/UPGRADING.md">Upgrade and recovery guide</a>.</p>
+      <p class="table-note">The preview reports file actions and blockers. Modified or unrecognized factory files can block automatic migration. A confirmed upgrade retains a Git-ignored local recovery backup. For a v0.2.1 Go installation, you can also run <code>./factory upgrade --ref v0.3.0 --dry-run --json</code>. <a href="https://github.com/anoop2811/software-factory-template/blob/main/docs/UPGRADING.md">Upgrade and recovery guide</a>.</p>
 
       <div class="docs-strip">
         <a href="https://github.com/anoop2811/software-factory-template/blob/main/docs/CLI.md"><span class="dt">CLI.md</span><span class="dd">Commands, options and side effects</span></a>
@@ -281,9 +302,9 @@ selftest: 14 shipped gates proved, 0 failed</pre>
   <section id="roadmap" class="band" aria-labelledby="roadmap-heading">
     <div id="graph" class="wrap">
       <h2 id="roadmap-heading">What’s <em>next?</em></h2>
-      <p class="lede">Today v0.2.1 ships workflow recipes for review and evaluation. The following proposals are planned work beyond this release.</p>
+      <p class="lede">v0.3.0 adds local task context and skills. These proposals are still on the roadmap.</p>
       <div class="grid3">
-        <div class="cell"><h3>Context and memory</h3><p>Task-specific context selection, searchable project memory and handoffs with source references.</p></div>
+        <div class="cell"><h3>Project memory</h3><p>Records of decisions, lessons and handoffs that can be checked for freshness across sessions.</p></div>
         <div class="cell c-blue"><h3>Harness and graph engineering</h3><p>Capability probes, isolated execution and resumable workflows with explicit handoffs.</p></div>
         <div class="cell c-violet"><h3>Repository retrieval and MCP</h3><p>Cited retrieval over code and specs, and a catalog of tools with configurable permissions and output limits.</p></div>
       </div>

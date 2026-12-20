@@ -17,7 +17,7 @@ import (
 	. "github.com/onsi/gomega"
 )
 
-const defaultInitTag = "v0.2.1"
+const defaultInitTag = "v0.3.0"
 const defaultInitMarker = "INDEPENDENT_SELECTED_DEFAULT_INITIALIZER_20261030"
 
 type defaultInitImage struct {

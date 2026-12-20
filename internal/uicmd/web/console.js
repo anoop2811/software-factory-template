@@ -200,7 +200,7 @@ function guidance(t){
 }
 
 function copyButton(command) {
-  return button('copy','Copy command',async e=>{
+  return button('copy-'+command,'Copy command',async e=>{
     const b=e.currentTarget;
     try{await navigator.clipboard.writeText(command);b.textContent='Copied'}
     catch{b.textContent='Select the command to copy'}

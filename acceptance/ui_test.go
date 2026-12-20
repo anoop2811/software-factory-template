@@ -98,8 +98,16 @@ var _ = Describe("Read-only Factory Console", func() {
 		b["task"], b["outcome"], b["estimated_usd"] = "t", "interrupted", nil
 		ledger := budgetHistory(a, b)
 		writeFixture(filepath.Join(state, "budget.json"), ledger, 0600)
-		checkpoint := strings.NewReplacer(`"uncertain":false`, `"uncertain":true`, `"prompt":"prompt"`, `"prompt":"secret-text"`).Replace(checkpointRecord)
-		writeFixture(filepath.Join(state, "loops.json"), []byte(checkpointHistory(checkpoint)), 0600)
+		var checkpoint map[string]any
+		Expect(json.Unmarshal([]byte(checkpointRecord), &checkpoint)).To(Succeed())
+		checkpoint["uncertain"], checkpoint["prompt"] = true, "secret-text"
+		writeCheckpoint := func(row map[string]any) {
+			GinkgoHelper()
+			record, err := json.Marshal(row)
+			Expect(err).NotTo(HaveOccurred())
+			writeFixture(filepath.Join(state, "loops.json"), []byte(checkpointHistory(string(record))), 0600)
+		}
+		writeCheckpoint(checkpoint)
 		body := get("GET", data, "", "", 200)
 		Expect(body).NotTo(MatchRegexp("private-data|private-model|secret-text|owner_pid|process_pid|policy|prompt|extension"))
 		var snapshot struct{ Runs, Loops []map[string]any }
@@ -145,13 +153,15 @@ var _ = Describe("Read-only Factory Console", func() {
 			Expect(partial).To(ContainSubstring(`"uncertain":true`))
 		}
 		writeFixture(filepath.Join(state, "budget.json"), ledger, 0600)
-		for _, bad := range []string{
-			strings.Replace(checkpoint, `"uncertain":true,`, "", 1),
-			strings.Replace(checkpoint, `"attempts":1`, `"attempts":"one"`, 1),
-			strings.Replace(checkpoint, `"task":"t"`, `"task":"bad;task"`, 1),
+		for _, change := range []func(map[string]any){
+			func(row map[string]any) { delete(row, "uncertain") },
+			func(row map[string]any) { delete(row, "phase") },
+			func(row map[string]any) { row["attempts"] = "one" },
+			func(row map[string]any) { row["task"] = "bad;task" },
 		} {
-			Expect(json.Valid([]byte(bad))).To(BeTrue())
-			writeFixture(filepath.Join(state, "loops.json"), []byte(checkpointHistory(bad)), 0600)
+			bad := maps.Clone(checkpoint)
+			change(bad)
+			writeCheckpoint(bad)
 			partial := get("GET", data, "", "", 200)
 			Expect(partial).To(ContainSubstring(`"loops":[]`))
 			Expect(partial).To(ContainSubstring(`"unavailable":["loops"]`))

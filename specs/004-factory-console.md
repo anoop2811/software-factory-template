@@ -65,9 +65,26 @@ invocations only. Expose only the input and output token counters as exact
 decimal strings when present. Label estimate and token coverage. No billing,
 productivity or time-saved claims.
 
+### Optional local history
+
+With `factory ui --history` only, synchronize completed budget invocations
+at startup and every 30 seconds while serving. Keep the current UTC date
+and 89 prior dates by start time. Omit undated and future days. Re-imports
+must not double count. Preserve prior days across ledger rotation. Report
+daily counts, unsuccessful runs, summed elapsed agent seconds and only
+known cost estimates with coverage. Exclude active runs and manual checks.
+
+Store only a digest of the run ID, UTC day, harness, outcome, elapsed time
+and nullable estimated USD in `.factory/telemetry.sqlite`. Never persist
+transcripts, arbitrary ledger fields or credentials. Use bounded private
+atomic storage. Reject corrupt or foreign databases without replacing them.
+A failed sync must be visible and leave live data usable. GET requests must
+never write. The default invocation ignores history. No migrations of budget
+or loop JSON. Users may remove the database with all recorders stopped.
+
 ## 9. Out of Scope
 
-No execution, approvals, raw logs, generic terminal observation, tracker synchronization, CI
+No agent execution, approvals, raw logs, generic terminal observation, tracker synchronization, CI
 queries, automatic merging or persistent service. The existing metrics report remains separate.
 
 ## 10. Open Questions

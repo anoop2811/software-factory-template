@@ -9741,3 +9741,26 @@ repeat attempts within a role, reported input and output tokens and estimate
 coverage. Never add loop time to invocation time, count a role change as a
 retry, infer spend from tokens or treat a finished invocation as a passed test.
 Use only the existing snapshot. No analytics collector or third-party runtime.
+
+## Decision 208 (2026-12-20 UTC): opt in to local SQLite usage history
+
+The maintainer requested durable telemetry without changing budget admission,
+recovery or loop state. Extend [Spec 004](../specs/004-factory-console.md)
+with `factory ui --history`. Keep plain `ui` non-creating. The optional recorder
+imports validated ended invocations at startup and periodically while serving.
+HTTP requests only read the latest result. A recorder failure leaves the live
+view and command execution independent. No provider, account or daemon.
+
+Use one row per invocation ID digest, retaining 90 UTC start dates including
+today. Exclude prompts, paths, task and session IDs, raw invocation IDs,
+context contents and model names. Preserve missing estimates as NULL.
+The daily report includes time, outcomes and cost coverage. It is independent
+of the live ledger totals and never authorizes a run.
+
+Use the [Go SQLite driver v0.39.0](https://github.com/ncruces/go-sqlite3/releases/tag/v0.39.0)
+(released 2026-12-09, MIT) with its [memory VFS](https://pkg.go.dev/github.com/ncruces/go-sqlite3/vfs/memdb).
+The SQL engine operates on a bounded private snapshot, never on a path from
+the checkout. Use the existing statefile lock and atomic publication for
+the SQLite image. Keep the compiler-free installation and CGO-free build.
+Check exact dependency notices before distribution. See the [SQLite safety
+guidance](https://sqlite.org/security.html) for handling untrusted files.

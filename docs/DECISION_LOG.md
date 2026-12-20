@@ -9693,3 +9693,12 @@ cutover PR is open. Merge its website and installer defaults only after the
 published assets pass qualification and the signed upgrade rehearsal.
 The offline paired result measures delivery and
 scoring; it supplies no live model quality estimate.
+
+### Published v0.3.0 evidence
+
+On 2026-12-20 UTC, [run 50665633943](https://github.com/anoop2811/software-factory-template/actions/runs/50665633943)
+passed five scenarios on each of Ubuntu 24.04.5 LTS and macOS 15.8.3, on both
+amd64 and arm64. Use these [platform reports](https://github.com/anoop2811/software-factory-template/releases/download/v0.3.0/factory-qualification-v0.3.0-50665633943.tar.gz)
+for the homepage matrix. The [separate macOS arm64 rehearsal](https://github.com/anoop2811/software-factory-template/releases/tag/v0.3.0)
+covered a fresh Go project and a signed v0.2.1 upgrade. The 103-file pilot
+belongs to v0.2.0. Keep each release's claims with its own evidence.

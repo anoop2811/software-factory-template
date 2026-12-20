@@ -54,7 +54,7 @@ func newSourceEntrypointFixture() sourceEntrypointFixture {
 	// per docs/adr/0137-go-source-shared-helpers.md:77
 	sourceHelperLibraryAssets(root)
 	// Include the embedded web assets in the private source compiler fixture.
-	// specs/004-factory-console.md:39
+	// specs/004-factory-console.md:44
 	for _, asset := range []string{"index.html", "console.css", "console.js"} {
 		path := filepath.Join("internal", "uicmd", "web", asset)
 		data, err := os.ReadFile(filepath.Join(repository, path))

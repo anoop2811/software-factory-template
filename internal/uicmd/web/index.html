@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Factory Console</title>
+  <link rel="stylesheet" href="console.css">
+  <script defer src="console.js"></script>
+</head>
+<body>
+  <header><div class="wrap bar">
+    <svg width="32" height="32" viewBox="0 0 32 32" fill="currentColor" aria-hidden="true">
+      <path d="M2 9 16 2l14 7-14 7z"/><path opacity=".75" d="m2 13 14 7 14-7v5l-14 7-14-7z"/><path opacity=".48" d="m2 22 14 7 14-7v3l-14 7-14-7z"/>
+    </svg>
+    <h1>Factory Console</h1><span class="local">Local · Read only</span>
+    <div class="sync"><span id="sync" role="status">Connecting…</span><button id="refresh">Refresh</button>
+      <button id="theme" aria-label="Switch theme">Theme</button></div>
+  </div></header>
+  <main class="wrap">
+    <noscript>Enable JavaScript for automatic updates, or run factory budget report in the terminal.</noscript>
+    <div id="warning" role="alert" hidden></div>
+    <div id="app"></div>
+    <footer>Factory-managed runs only · Active records may outlive a process · Local results do not establish CI or merge readiness.</footer>
+  </main>
+</body>
+</html>

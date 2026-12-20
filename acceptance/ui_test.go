@@ -20,7 +20,7 @@ import (
 )
 
 var _ = Describe("Read-only Factory Console", func() {
-	// specs/004-factory-console.md:52
+	// specs/004-factory-console.md:57
 	It("validates arguments before listening", func() {
 		root, cwd := fixture()
 		out := publicCommand(root, cwd, "ui", []string{"--help"}, nil)
@@ -42,8 +42,9 @@ var _ = Describe("Read-only Factory Console", func() {
 		session, err := gexec.Start(cmd, nil, GinkgoWriter)
 		Expect(err).NotTo(HaveOccurred())
 		DeferCleanup(func() { session.Kill().Wait(5 * time.Second) })
-		Eventually(session.Out, 5*time.Second).Should(gbytes.Say("http://127[.]0[.]0[.]1:"))
-		raw := regexp.MustCompile(`http://127\.0\.0\.1:[0-9]+/[a-f0-9]{48}/`).FindString(string(session.Out.Contents()))
+		const address = `http://127\.0\.0\.1:[0-9]+/[a-f0-9]{48}/`
+		Eventually(session.Out, 5*time.Second).Should(gbytes.Say(address))
+		raw := regexp.MustCompile(address).FindString(string(session.Out.Contents()))
 		Expect(raw).NotTo(BeEmpty())
 		base, err := url.Parse(raw)
 		Expect(err).NotTo(HaveOccurred())
@@ -66,12 +67,19 @@ var _ = Describe("Read-only Factory Console", func() {
 			Expect(resp.StatusCode).To(Equal(code))
 			Expect(resp.Header.Get("Access-Control-Allow-Origin")).To(BeEmpty())
 			if code == 200 {
+				types := map[string]string{"console.css": "text/css", "console.js": "text/javascript", "snapshot": "application/json", "": "text/html"}
+				Expect(resp.Header.Get("Content-Type")).To(HavePrefix(types[strings.TrimPrefix(path, base.Path)]))
 				Expect(resp.Header.Get("Cache-Control")).To(ContainSubstring("no-store"))
 				Expect(resp.Header.Get("Content-Security-Policy")).To(ContainSubstring("frame-ancestors 'none'"))
 			}
 			return string(body)
 		}
 		Expect(get("GET", base.Path, "", "", 200)).To(ContainSubstring("Factory Console"))
+		for _, asset := range []string{"console.css", "console.js"} {
+			want, err := os.ReadFile(filepath.Join("..", "internal", "uicmd", "web", asset))
+			Expect(err).NotTo(HaveOccurred())
+			Expect(get("GET", base.Path+asset, "", "", 200)).To(Equal(string(want)))
+		}
 		data := base.Path + "snapshot"
 		Expect(get("GET", data, "", "", 200)).To(MatchJSON(`{"runs":[],"loops":[],"unavailable":[]}`))
 		_, err = os.Stat(filepath.Join(cwd, ".factory"))

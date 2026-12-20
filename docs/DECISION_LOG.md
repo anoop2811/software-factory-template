@@ -9719,3 +9719,8 @@ ledger, shell transcript, command, prompt or answer. Allow no mutations,
 outbound services, background installation or model calls. A checkpoint is
 a recorded state, not a process probe or a decision to merge. Keep the
 existing metrics report, CLI admission, state formats and upgrade paths.
+
+After the first walkthrough, lead with the recommended action, reason and
+inspection command. Let developers switch between session and harness
+swimlanes and choose a light or dark appearance. Copy only commands built
+from validated identifiers. Keep execution in the user's terminal.

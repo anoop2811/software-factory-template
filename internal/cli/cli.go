@@ -34,6 +34,7 @@ import (
 	"github.com/anoop2811/software-factory-template/internal/reviewci"
 	"github.com/anoop2811/software-factory-template/internal/reviewlanecmd"
 	"github.com/anoop2811/software-factory-template/internal/synccmd"
+	"github.com/anoop2811/software-factory-template/internal/uicmd"
 	"github.com/anoop2811/software-factory-template/internal/upgradecmd"
 	"github.com/spf13/cobra"
 )
@@ -59,6 +60,7 @@ Usage: factory <command> [args]
   selftest    Run the break/fix self-test (watch every gate fire)
   review-batch Review complete PR diffs in bounded, budgeted model batches
   review-lane Enable or disable the advisory adversarial PR review (opt-in, costs tokens)
+  ui          Inspect managed tasks, agent runs and handoffs in a local read-only console
   metrics     What the factory is doing to this repo (--json, --html); local only
               (--html opens the page; --no-open just writes it)
   report      Cost report: gates enforced at 0 tokens, blocks caught, one labeled
@@ -84,6 +86,7 @@ var commands = map[string]struct{}{
 	"loop":           {},
 	"context":        {},
 	"metrics":        {},
+	"ui":             {},
 	"review-lane":    {},
 	"migrate-config": {},
 	"sync":           {},
@@ -125,7 +128,7 @@ func Run(ctx context.Context, args []string) int {
 	// New orchestration owns cancellation until every child has been reconciled.
 	// docs/adr/0099-native-factory-orchestration.md:81.
 	switch command {
-	case "sync", "prereq", "check", "eval", "review", "selftest", "context":
+	case "sync", "prereq", "check", "eval", "review", "selftest", "context", "ui":
 		var stop context.CancelFunc
 		ctx, stop = signal.NotifyContext(ctx, os.Interrupt, syscall.SIGTERM)
 		defer stop()
@@ -159,6 +162,10 @@ func Run(ctx context.Context, args []string) int {
 			DisableFlagParsing: true,
 			Args:               cobra.ArbitraryArgs,
 			RunE: func(cmd *cobra.Command, forwarded []string) error {
+				if name == "ui" {
+					status = uicmd.Run(cmd.Context(), forwarded, os.Stdout, os.Stderr)
+					return nil
+				}
 				if name == "context" {
 					status = contextcmd.Run(cmd.Context(), forwarded, os.Stdout, os.Stderr)
 					return nil

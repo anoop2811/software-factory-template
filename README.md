@@ -116,6 +116,14 @@ For rollback, interrupted recovery and `upgrade --keep-backup MIGRATION_ID` /
 The packaging/staging utilities are maintainer tools; regular users keep the one
 `factory` CLI. See [maintainer tools](https://github.com/anoop2811/software-factory-template/blob/main/docs/CLI.md#maintainer-tools-and-compatibility-adapters).
 
+### Factory Console in development builds
+
+Run `./factory ui` from the project root and open the private URL it prints.
+Start with **Needs you** to see why a task stopped and which command to run
+to inspect it. Switch between session and harness swimlanes to see who last
+worked on each task. The [read-only console](docs/CLI.md#factory-console-in-development-builds)
+is available from source and is absent from v0.3.0.
+
 ## The idea
 
 A prompt that says "never edit test files" is a request an agent may or may not honor. A shell hook that exits 2 on the edit is a fact. Put the control in a hook, not in the prompt — that principle is due to Birgitte Böckeler (Thoughtworks), and this template applies it to commit discipline, push gates, role separation, and citation integrity.

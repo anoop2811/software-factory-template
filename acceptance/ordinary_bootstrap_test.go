@@ -22,6 +22,8 @@ func ordinaryBootstrapStableProvider(f handoffBootstrapFixture) {
 	data, err := os.ReadFile(path)
 	Expect(err).NotTo(HaveOccurred())
 	original := `release-view) printf '%s\tfalse\n' "$3" ;;`
+	// An absent release fails the lookup. A wrong-tag lookup succeeds but returns
+	// a different supported stable tag, isolating the installer's exact-tag check.
 	replacement := `release-view)
   [ "$HANDOFF_SCENARIO" != release-absent ] || exit 44
   tag="$3"; draft=false; prerelease=false

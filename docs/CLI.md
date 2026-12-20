@@ -401,8 +401,8 @@ shows how to reuse one reviewer request across all three harnesses.
 From a source checkout containing [Spec 004](../specs/004-factory-console.md),
 run `./factory ui` at the project root. Open the printed URL on the same machine.
 Keep that URL private. Anyone who can reach the listener with the URL can read
-task metadata. Stop it with Ctrl+C before upgrading. This command is absent
-from the v0.3.0 binary.
+task metadata. Stop it with Ctrl+C before upgrading. This command was added
+after v0.3.0.
 
 Start with **Needs you**. Select a task to see why it needs attention.
 **Copy command** gives you a read-only status or report command to run in

@@ -122,7 +122,7 @@ Run `./factory ui` from the project root and open the private URL it prints.
 Start with **Needs you** to see why a task stopped and which command to run
 to inspect it. Switch between session and harness swimlanes to see who last
 worked on each task. The [read-only console](docs/CLI.md#factory-console-in-development-builds)
-is available from source and is absent from v0.3.0.
+was added after v0.3.0 and is available from source.
 
 ## The idea
 

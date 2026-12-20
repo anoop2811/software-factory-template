@@ -124,7 +124,9 @@ var _ = Describe("Read-only Factory Console", func() {
 		// store boundary before it can reach a card or a copyable command.
 		for _, change := range []func(map[string]any){
 			func(row map[string]any) { delete(row, "elapsed_seconds") },
+			func(row map[string]any) { row["elapsed_seconds"] = nil },
 			func(row map[string]any) { delete(row, "context_payload_bytes") },
+			func(row map[string]any) { row["context_payload_bytes"] = 0 },
 			func(row map[string]any) { row["session"] = "bad;session" },
 		} {
 			bad := maps.Clone(a)
@@ -138,6 +140,7 @@ var _ = Describe("Read-only Factory Console", func() {
 		writeFixture(filepath.Join(state, "budget.json"), ledger, 0600)
 		for _, bad := range []string{
 			strings.Replace(checkpoint, `"uncertain":true,`, "", 1),
+			strings.Replace(checkpoint, `"attempts":1`, `"attempts":"one"`, 1),
 			strings.Replace(checkpoint, `"task":"t"`, `"task":"bad;task"`, 1),
 		} {
 			Expect(json.Valid([]byte(bad))).To(BeTrue())

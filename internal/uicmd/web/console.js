@@ -52,7 +52,7 @@ function classify(data) {
   const result = Array.from(map.values());
   for (const t of result) {
     t.runs.reverse();
-    t.group = data.unavailable.length ? 0 : group(t);
+    t.group = group(t);
   }
   return result.sort((a,b) => a.group-b.group || b.started.localeCompare(a.started));
 }
@@ -72,7 +72,6 @@ function primary(t) {
   return t.runs.find(active) || (t.loop && active(t.loop) ? t.loop : t.runs[0] || t.loop);
 }
 function cardState(t) {
-  if (snapshot.unavailable.length) return 'Incomplete history';
   if (t.loop?.uncertain || t.runs.some(r=>active(r) && r.outcome!=='running')) return 'Ownership uncertain';
   if (t.group===1) return 'Last seen active';
   if (t.loop && !['approved','manual_passed'].includes(t.loop.outcome)) return pretty(t.loop.outcome);
@@ -82,7 +81,7 @@ function taskCard(t) {
   const r=primary(t);
   const name=r.mode==='manual'?'Manual':labels[r.harness];
   const role=r.role?pretty(r.role):pretty(r.phase);
-  const result=cardState(t);
+  const result=cardState(t)+(snapshot.unavailable.length?' · Partial history':'');
   const icon=node('span','avatar '+r.harness,div('bot'));
   icon.setAttribute('aria-hidden','true');
   const body=div('stack',div('between',node('strong','',t.task),node('span','arrow',t.id===selected?'●':'→')),
@@ -132,7 +131,6 @@ function board(){
 
 function guidance(t){
   const l=t.loop, r=primary(t);
-  if(snapshot.unavailable.length) return ['Check the missing history','The view is partial. Inspect the unavailable source before starting or retrying work.'];
   if(l?.uncertain || t.runs.some(a=>active(a)&&a.outcome!=='running'))
     return ['Confirm the previous process stopped','The factory could not confirm shutdown. Check the owning terminal and any child processes before recovery.'];
   if(t.group===1) return ['Let the current run finish','The last record was active. Check the owning terminal if progress has stopped. Starting a second run risks overlapping work.'];
@@ -166,7 +164,7 @@ function copyButton(command) {
 }
 function decision(t) {
   const [title,why]=guidance(t);
-  const inspect=snapshot.unavailable.includes('loops') || (t.loop && !snapshot.unavailable.includes('budget'))
+  const inspect=t.loop
     ? './factory loop status --session '+t.session+' --task '+t.task
     : './factory budget report --session '+t.session;
   const action=button('inspect',expanded?'Hide details':'Inspect activity →',()=>{expanded=!expanded;render()},'inspect');
@@ -266,7 +264,7 @@ async function refresh(){
       lastResponse=text;
     }
     warning.hidden=!snapshot.unavailable.length;
-    warning.textContent='Incomplete history · Unavailable: '+snapshot.unavailable.join(', ')+'. Check permissions and file integrity.';
+    warning.textContent='Incomplete history · Unavailable: '+snapshot.unavailable.join(', ')+'. Only readable records are shown. Check permissions and file integrity before retrying work.';
     lastRead=new Date().toLocaleTimeString();
     byId('sync').textContent='Updated '+lastRead;
   }catch{

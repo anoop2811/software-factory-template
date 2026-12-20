@@ -9724,3 +9724,7 @@ After the first walkthrough, lead with the recommended action, reason and
 inspection command. Let developers switch between session and harness
 swimlanes and choose a light or dark appearance. Copy only commands built
 from validated identifiers. Keep execution in the user's terminal.
+
+If one history becomes unreadable, warn across the board. Keep the other
+history's classifications and inspection commands usable. Show partial
+coverage on cards without inferring failure from missing information.

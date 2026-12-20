@@ -23,7 +23,7 @@ A stopped loop may need intervention even when its last model invocation exited 
 1. Given an empty checkout, opening and refreshing the console leaves storage absent.
 2. Given overlapping task IDs, selecting a session shows only its own attempts and checkpoint.
 3. Given a stopped or uncertain checkpoint, show the recorded state and a safe inspection step.
-4. Given invalid storage, label the source unavailable while keeping the independent source visible.
+4. Given invalid storage, warn about the source and retain the independent source's task states and inspection commands.
 5. Given an unrelated web origin, missing capability or write request, disclose no records.
 6. Given interruption, stop serving and exit without starting or canceling any work.
 

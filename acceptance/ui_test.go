@@ -3,6 +3,7 @@ package acceptance_test
 import (
 	"encoding/json"
 	"io"
+	"maps"
 	"net/http"
 	"net/url"
 	"os"
@@ -102,6 +103,7 @@ var _ = Describe("Read-only Factory Console", func() {
 		Expect(json.Unmarshal([]byte(body), &snapshot)).To(Succeed())
 		Expect(snapshot.Runs).To(HaveLen(2))
 		Expect(snapshot.Runs[0]).To(HaveKeyWithValue("delivery", "written"))
+		Expect(snapshot.Runs[0]).To(HaveKeyWithValue("bytes", BeNumerically("==", 619)))
 		Expect(snapshot.Runs[0]).To(HaveKeyWithValue("session", "s"))
 		Expect(snapshot.Runs[1]).To(HaveKeyWithValue("session", "session"))
 		Expect(snapshot.Runs[1]).To(HaveKeyWithValue("outcome", "interrupted"))
@@ -118,6 +120,33 @@ var _ = Describe("Read-only Factory Console", func() {
 			Expect(get(test.method, test.path, test.host, test.origin, test.status)).NotTo(ContainSubstring("interrupted"))
 		}
 		// specs/004-factory-console.md:26
+		// Valid JSON with an invalid schema or identifier must fail at the
+		// store boundary before it can reach a card or a copyable command.
+		for _, change := range []func(map[string]any){
+			func(row map[string]any) { delete(row, "elapsed_seconds") },
+			func(row map[string]any) { delete(row, "context_payload_bytes") },
+			func(row map[string]any) { row["session"] = "bad;session" },
+		} {
+			bad := maps.Clone(a)
+			change(bad)
+			writeFixture(filepath.Join(state, "budget.json"), budgetHistory(bad), 0600)
+			partial := get("GET", data, "", "", 200)
+			Expect(partial).To(ContainSubstring(`"runs":[]`))
+			Expect(partial).To(ContainSubstring(`"unavailable":["budget"]`))
+			Expect(partial).To(ContainSubstring(`"uncertain":true`))
+		}
+		writeFixture(filepath.Join(state, "budget.json"), ledger, 0600)
+		for _, bad := range []string{
+			strings.Replace(checkpoint, `"uncertain":true,`, "", 1),
+			strings.Replace(checkpoint, `"task":"t"`, `"task":"bad;task"`, 1),
+		} {
+			Expect(json.Valid([]byte(bad))).To(BeTrue())
+			writeFixture(filepath.Join(state, "loops.json"), []byte(checkpointHistory(bad)), 0600)
+			partial := get("GET", data, "", "", 200)
+			Expect(partial).To(ContainSubstring(`"loops":[]`))
+			Expect(partial).To(ContainSubstring(`"unavailable":["loops"]`))
+			Expect(partial).To(ContainSubstring(`"bytes":619`))
+		}
 		writeFixture(filepath.Join(state, "loops.json"), []byte("bad-private-data"), 0600)
 		partial := get("GET", data, "", "", 200)
 		Expect(partial).To(ContainSubstring(`"unavailable":["loops"]`))

@@ -2,7 +2,7 @@
 
 ## Availability and the command you keep
 
-[v0.2.1](https://github.com/anoop2811/software-factory-template/releases/tag/v0.2.1) is the stable Go release. Pass `--ref v0.2.1` for both preview and confirmation. This selects the published Go release even when your copy of the shell installer has an older default. **Include the ref on the preview.** A shell installer that selects the v0.1.6 Bash updater can apply framework changes because its legacy handoff omits `--dry-run --json`.
+[v0.3.0](https://github.com/anoop2811/software-factory-template/releases/tag/v0.3.0) is the stable Go release. Pass `--ref v0.3.0` for both preview and confirmation. This selects the published Go release even when your copy of the shell installer has an older default. **Include the ref on the preview.** A shell installer that selects the v0.1.6 Bash updater can apply framework changes because its legacy handoff omits `--dry-run --json`.
 
 You continue to use `./factory` in your project. Thin executable and sourceable
 adapters retain supported old paths for hooks and automation. Regular users do
@@ -55,10 +55,10 @@ experimental Go readers into direct-upgrade-compatible programs. See
 From inside your existing project (a project subdirectory is also supported):
 
 ```sh
-curl -fsSL https://softwareaifactory.sh/install.sh | sh -s -- upgrade --ref v0.2.1 --dry-run --json
+curl -fsSL https://softwareaifactory.sh/install.sh | sh -s -- upgrade --ref v0.3.0 --dry-run --json
 ```
 
-For a published prerelease, replace `--ref v0.2.1` with `--go-candidate TAG` in
+For a published prerelease, replace `--ref v0.3.0` with `--go-candidate TAG` in
 both preview and confirmation, using its exact tag. The command obtains the matching native binary and installation
 image, checks their attestation against the official release workflow, tag and
 source revision, and computes a proposal. The preview uses temporary private
@@ -97,7 +97,7 @@ is your explicit affirmation of this maintenance condition.
 Replace `PROPOSAL_DIGEST` below with the full digest from your reviewed preview:
 
 ```sh
-curl -fsSL https://softwareaifactory.sh/install.sh | sh -s -- upgrade --ref v0.2.1 --confirm PROPOSAL_DIGEST --quiescent
+curl -fsSL https://softwareaifactory.sh/install.sh | sh -s -- upgrade --ref v0.3.0 --confirm PROPOSAL_DIGEST --quiescent
 ```
 
 Repeat any `--project-input` overrides from the preview. Omit `--json` on apply;
@@ -136,7 +136,7 @@ If a command fails, preserve the diagnostics and migration evidence. An exit tha
 reports activation succeeded but cleanup failed requires cleanup reconciliation;
 it is not permission to reinstall or discard recovery files.
 
-If recovery itself is interrupted, use the recovery arguments reported by the factory to generate a fresh preview. In v0.2.1, the journal carries forward the identity of each file selected for replacement. A file with identical contents at a different inode still requires reconciliation when the journal cannot establish its ownership.
+If recovery itself is interrupted, use the recovery arguments reported by the factory to generate a fresh preview. Since v0.2.1, the journal carries forward the identity of each file selected for replacement. A file with identical contents at a different inode still requires reconciliation when the journal cannot establish its ownership.
 
 ## Ordinary Go upgrades
 
@@ -159,15 +159,15 @@ explicitly selects local source. It never executes the fetched initializer.
 The tracked developer launcher and direct init/upgrade scripts now enter Go.
 
 A Go release containing ordinary upgrade selection can preview its declared
-stable release with `./factory upgrade --dry-run --json`. Current source selects v0.2.1.
+stable release with `./factory upgrade --dry-run --json`. A v0.2.1 controller defaults to v0.2.1. Pass `--ref v0.3.0` to select this release.
 Selection is one explicit `--ref TAG`, then `FACTORY_REF`, then the declared
 default. Upgrade does not implicitly reuse the installed version.
 
 Pin the same exact stable selection for preview and confirmation:
 
 ```sh
-./factory upgrade --ref v0.2.1 --dry-run --json
-./factory upgrade --ref v0.2.1 --confirm PROPOSAL_DIGEST --quiescent
+./factory upgrade --ref v0.3.0 --dry-run --json
+./factory upgrade --ref v0.3.0 --confirm PROPOSAL_DIGEST --quiescent
 ```
 
 Ordinary refs reject moving aliases such as `main`, old Bash tags and

@@ -9,7 +9,7 @@ the shared response schema and the Payments review procedure. Selecting
 
 ## Try the preview
 
-From the factory source checkout, use a development build after v0.2.1. These
+From the v0.3.0 factory source checkout, build the CLI for this example. These
 commands create a disposable Git project and run the preview without starting a harness.
 
 ```sh

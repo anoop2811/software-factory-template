@@ -25,7 +25,7 @@ func ordinaryBootstrapStableProvider(f handoffBootstrapFixture) {
 	replacement := `release-view)
   [ "$HANDOFF_SCENARIO" != release-absent ] || exit 44
   tag="$3"; draft=false; prerelease=false
-  case "$HANDOFF_SCENARIO" in wrong-tag) tag=v0.3.0 ;; draft) draft=true ;; marked-prerelease) prerelease=true ;; esac
+  case "$HANDOFF_SCENARIO" in wrong-tag) tag="${tag}-wrong" ;; draft) draft=true ;; marked-prerelease) prerelease=true ;; esac
   case "$*" in *isPrerelease*) printf '%s\t%s\t%s\n' "$tag" "$draft" "$prerelease" ;; *) printf '%s\t%s\n' "$tag" "$draft" ;; esac ;;
 `
 	changed := strings.Replace(string(data), original, replacement, 1)

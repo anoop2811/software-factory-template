@@ -9674,3 +9674,20 @@ Changes to the fixture yield a new comparison ID. The [reproduction command](../
 Together with the installed and multi-team rehearsals, this passes the fifth
 of the five source milestones in the approved spec. The source roadmap reaches
 100% on merge. Release and live model quality have separate evidence.
+
+## Decision 206 (2026-12-20 UTC): release task context and skills as v0.3.0
+
+Package the five accepted [Spec 003 milestones](../specs/003-task-context-and-skills.md#12-success-metrics)
+in the next minor release. The installer and Go controller select v0.3.0.
+Keep v0.2.0 as the minimum stable Go target and preserve historical release
+tags and evidence. Update the homepage, packaged README and CLI guide together.
+Describe local catalog search, role-scoped skills, source-bound summaries and
+digest-checked delivery. The shipped CLI reads local data. Tracker exporters,
+schemas and the offline experiment are available in the tagged source.
+
+Use the reviewed release revision for the published GitHub Release. Keep
+v0.2.1 as Latest through signing and four-target qualification. Exercise a
+signed v0.2.1 project upgrade with a project-owned file and a local context
+preview before promoting v0.3.0. Keep public installers pointed at qualified
+assets during cutover. The offline paired result measures delivery and
+scoring; it supplies no live model quality estimate.

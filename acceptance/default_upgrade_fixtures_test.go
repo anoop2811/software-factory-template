@@ -10,8 +10,8 @@ import (
 )
 
 // The fixture builds these later images locally to exercise backup retention.
-const defaultUpgradeNextTag = "v0.2.2"
-const defaultUpgradeThirdTag = "v0.2.3"
+const defaultUpgradeNextTag = "v0.3.1"
+const defaultUpgradeThirdTag = "v0.3.2"
 const defaultUpgradeBeforeRC = "v0.2.0-rc.3"
 
 type defaultUpgradeJourneyFixtures struct {

@@ -137,6 +137,12 @@ footer {padding:22px 0 26px}
 .empty code {padding:12px;background:var(--soft);border-radius:7px;display:block}
 .command {display:grid;grid-template-columns:minmax(0,1fr);gap:9px}
 .usage {max-width:1210px;margin:auto}
+.periods {border-top:0;padding:0;margin:8px 0 20px;justify-content:flex-start}
+.dayLine {display:grid;grid-template-columns:1.2fr .7fr 1.1fr 2fr 1.2fr;gap:4%;align-items:center;font-size:.9rem;font-variant-numeric:tabular-nums;padding:15px 0;border-bottom:1px solid var(--rule)}
+.dayLine.headerRow {margin-top:14px}
+.dayLine progress {margin-bottom:0}
+.coverage {font-size:.77rem;color:var(--muted)}
+.dayLine+.sub {margin-top:18px}
 .intro {margin-top:6px}
 .totals,.split {display:grid;gap:16px;margin:20px 0}
 .totals {grid-template-columns:1.2fr 1fr 1fr 1fr;gap:8px;padding:20px 24px}
@@ -209,8 +215,8 @@ progress::-moz-progress-bar {background:var(--brand)}
   .tabs {gap:10px;justify-content:space-between;padding-inline:14px}
   .analysis,.ranking,.totals,.empty {padding:16px}
   .totals {gap:14px}
-  .rankLine {grid-template-columns:repeat(2,minmax(0,1fr));padding:15px 0}
-  .rankLine.headerRow {display:none}
+  .rankLine,.dayLine {grid-template-columns:repeat(2,minmax(0,1fr));padding:15px 0;gap:10px}
+  .rankLine.headerRow,.dayLine.headerRow {display:none}
   .metric>.sub {display:block}
   .identity {grid-column:1/-1}
   .rank svg {grid-column:2;justify-self:end}

@@ -12,6 +12,7 @@ const price = row => row.estimate == null ? 'Unknown cost' : '$'+row.estimate.to
 const key = row => row.session+'/'+row.task;
 const active = row => row.status === 'active';
 let lane = 'Session', view = 'work', order = 'seconds';
+let showDaily = false;
 let snapshot, tasks=[], selected, query = '', tab = 'Overview', lastResponse, lastRead;
 
 // All project values become text nodes, never executable markup or navigation targets.
@@ -298,9 +299,52 @@ function tokenTotal(rows,field) {
   const value=reported.reduce((total,r)=>total+BigInt(r[field]),0n);
   return div('quantity',reported.length?value.toLocaleString():'Unknown',small(reported.length+' of '+rows.length+' reported'));
 }
+// The daily rollup survives ledger rotation, so never add it to live totals.
+// specs/004-factory-console.md:70
+function dailyHistory({days,skipped,unavailable}) {
+  const panel=div('ranking daily');
+  if(unavailable) {
+    panel.append(node('h3','','Daily history unavailable'),
+      small('Check permissions and file integrity in .factory/. The recorder retries every 30 seconds. You can still inspect the current ledger.'));
+    return panel;
+  }
+  panel.append(node('h3','','Last 90 days'),
+    small('Ended runs by UTC start date. Only recorded days appear. History updates every 30 seconds.'));
+  if(skipped) panel.append(small('Skipped '+plural(skipped,'run')+' with missing, invalid or future dates.'));
+  if(!days.length) {
+    panel.append(node('p','intro','No eligible runs yet. Active runs appear once they end.'));
+    return panel;
+  }
+  const peak=Math.max(...days.map(d=>d.seconds));
+  panel.append(headers('dayLine','Date (UTC)','Runs','Unsuccessful','Agent time','Known cost'));
+  for(const d of days) {
+    const bar=node('progress','');
+    bar.max=peak||1;
+    bar.value=d.seconds;
+    bar.setAttribute('aria-hidden','true');
+    const field=(label,...values)=>div('metric',small(label),...values);
+    panel.append(div('dayLine',node('strong','identity',d.day),
+      field('Runs',d.runs),field('Unsuccessful',d.unsuccessful),
+      field('Agent time',duration(d.seconds),bar),
+      field('Known cost',d.estimate==null?'Unknown':price(d),div('coverage',d.known+' of '+d.runs+' reported'))));
+  }
+  panel.append(small('Bars compare elapsed agent time with the busiest recorded day. Parallel runs overlap. Costs include only reported estimates.'));
+  return panel;
+}
 function usage() {
   const rows=snapshot.runs;
   const view=node('section','usage',node('h2','','Agent usage'));
+  if(snapshot.history) {
+    view.append(div('tabs periods',
+      button('current','Current ledger',()=>{showDaily=false;render()},'tab',!showDaily),
+      button('daily','Daily history',()=>{showDaily=true;render()},'tab',showDaily)));
+    if(showDaily){
+      view.append(dailyHistory(snapshot.history));
+      return view;
+    }
+  } else {
+    view.append(node('p','intro','For 90 days of local daily totals, start the console with ',code('./factory ui --history'),'.'));
+  }
   if(!rows.length) {
     view.append(div('empty',node('h3','',snapshot.unavailable.includes('budget')?'Budget history unavailable':'No agent runs recorded'),
       small('Usage comes from managed agent invocations. Manual checks appear on the board and do not add agent time.')));
@@ -308,7 +352,7 @@ function usage() {
   }
   const all=telemetry(rows);
   const totalTime=all.ended.length?duration(all.seconds):'No ended runs';
-  view.append(node('p','intro','All recorded sessions in this checkout. Board filters do not apply.'),
+  view.append(node('p','intro','All runs in the current ledger. Board filters do not apply.'),
     div('totals',row('Agent runs',rows.length+' · '+(rows.length-all.ended.length)+' active at last write'),
       row('Unsuccessful runs',all.issues+' of '+all.ended.length+' ended'),
       row('Same-role repeats',String(all.repeats)),
@@ -396,6 +440,12 @@ async function refresh(){
   const warning=byId('warning');
   try{
     const response=await fetch('./snapshot',{cache:'no-store',mode:'same-origin',redirect:'error',signal:AbortSignal.timeout(12000)});
+    if(response.status===503){
+      byId('sync').textContent='Busy · retrying';
+      warning.hidden=false;
+      warning.textContent='Snapshot busy or timed out. Retrying automatically.'+(lastRead?' Showing data from '+lastRead+'.':'');
+      return;
+    }
     if(!response.ok) throw Error();
     const text=await response.text();
     if(text!==lastResponse){
@@ -404,8 +454,12 @@ async function refresh(){
       render();
       lastResponse=text;
     }
-    warning.hidden=!snapshot.unavailable.length;
-    warning.textContent='Incomplete history · Unavailable: '+snapshot.unavailable.join(', ')+'. Only readable records are shown. Check permissions and file integrity before retrying work.';
+    const alerts=[];
+    if(snapshot.unavailable.length) alerts.push('Incomplete history · Unavailable: '+snapshot.unavailable.join(', ')+'. Only readable records are shown. Check permissions and file integrity before retrying work.');
+    if(snapshot.history?.unavailable) alerts.push('Daily history unavailable. Retrying in the background.');
+    warning.hidden=!alerts.length;
+    warning.textContent=alerts.join(' ');
+    byId('mode').textContent=snapshot.history?'Local history enabled':'Read only';
     lastRead=new Date().toLocaleTimeString();
     byId('sync').textContent='Read at '+lastRead;
   }catch{
@@ -437,3 +491,105 @@ function theme(dark){
 }
 theme(system.matches);
 themeButton.onclick=()=>theme(document.documentElement.dataset.theme!=='dark');
+
+/*! Third-party notices for the embedded SQLite backend
+
+github.com/ncruces/go-sqlite3@v0.39.0
+MIT License
+
+Copyright (c) 2023 Nuno Cruces
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+
+github.com/ncruces/julianday@v1.0.0
+MIT License
+
+Copyright (c) 2022 Nuno Cruces
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+
+github.com/ncruces/go-sqlite3-wasm/v6@v6.8.35500
+MIT No Attribution License
+
+Copyright (c) 2026 Nuno Cruces
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+
+golang.org/x/sys, golang.org/x/mod and golang.org/x/tools
+Copyright 2009 The Go Authors.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are
+met:
+
+   * Redistributions of source code must retain the above copyright
+notice, this list of conditions and the following disclaimer.
+   * Redistributions in binary form must reproduce the above
+copyright notice, this list of conditions and the following disclaimer
+in the documentation and/or other materials provided with the
+distribution.
+   * Neither the name of Google LLC nor the names of its
+contributors may be used to endorse or promote products derived from
+this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
+"AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
+LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR
+A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT
+OWNER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
+SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT
+LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
+DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
+THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+*/

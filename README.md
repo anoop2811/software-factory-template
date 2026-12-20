@@ -123,8 +123,10 @@ Start with **Needs you** to see why a task stopped and which command to run
 to inspect it. Switch between session and harness swimlanes to see who last
 worked on each task. **Usage** shows where agent time went, which tasks
 needed repeat attempts and how many runs reported tokens and cost estimates.
-The [read-only console](docs/CLI.md#factory-console-in-development-builds)
-was added after v0.3.0 and is available from source.
+The [console](docs/CLI.md#factory-console-in-development-builds) is available
+from source after v0.3.0. It is read-only by default. To keep daily totals
+locally across ledger rotation, run `./factory ui --history` and open
+**Usage → Daily history**. No separate database installation is needed.
 
 ## The idea
 

@@ -447,6 +447,35 @@ If you trust the command, run `./factory loop run --mode manual --harness codex 
 This executes the project check and records a checkpoint without launching
 an agent. The plan alone leaves the board empty.
 
+### Optional daily history
+
+Run `./factory ui --history`, then open **Usage → Daily history**. The
+recorder reads completed invocations from the local budget ledger on
+startup and every 30 seconds while the console runs. It needs no SQLite
+installation, account or model call. Plain `./factory ui` ignores the
+database. The web page cannot start recording.
+
+Each day shows runs, unsuccessful outcomes, total agent time and estimated
+USD with coverage. Days use the UTC start date. A successful sync keeps
+today and the previous 89 dates, skips undated or future dates, and counts
+each run ID once. Missing days mean no records were captured. Runs removed
+from the ledger before an import cannot be recovered. A manual check appears
+on the board only. **Current ledger** can cover a different period and is
+the place to inspect individual attempts.
+
+The recorder keeps a private, unencrypted SQLite file at
+`.factory/telemetry.sqlite` and coordinates writers with `.factory/telemetry.lock`.
+It stores a hash of each run ID, UTC day, harness, outcome, elapsed seconds and
+optional estimated cost. It excludes prompts, responses, task and session
+names, and model names. The JSON ledger and checkpoints remain authoritative.
+Keep `.factory/` out of version control.
+
+The recorder retries if the database is unreadable or exceeds its 32 MiB
+limit. The board still reads its original sources. To reset, stop **all**
+recorders and move or remove only `.factory/telemetry.sqlite`. The next
+`--history` launch imports eligible records still in the ledger. Stop using
+the flag to leave recording off. There is no background cleanup while stopped.
+
 ## Command map
 
 | Command | When to use it | Example and effects |

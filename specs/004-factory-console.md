@@ -1,6 +1,6 @@
 # Inspect work in the Factory Console
 
-**Spec 004 · Read-only slice approved for implementation · Codex · 2026-12-20 · Tier 1**
+**Spec 004 · Read-only console and opt-in history approved · Codex · 2026-12-20 · Tier 1**
 
 ## 1. Overview
 
@@ -20,7 +20,7 @@ A stopped loop may need intervention even when its last model invocation exited 
 
 ## 4. Acceptance Criteria
 
-1. Given an empty checkout, opening and refreshing the console leaves storage absent.
+1. Given an empty checkout, opening and refreshing the default console leaves storage absent.
 2. Given overlapping task IDs, selecting a session shows only its own attempts and checkpoint.
 3. Given a stopped or uncertain checkpoint, show the recorded state and a safe inspection step.
 4. Given invalid storage, warn about the source and retain the independent source's task states and inspection commands.
@@ -97,6 +97,9 @@ Which independent observers can establish check results on a particular revision
 Decision 207. Adapt the handoff and trust boundaries in the maintainer-supplied verified-changes
 proposal. Defer its new work-order schema, proof engine and coordinator. See [budgets](../docs/BUDGETS.md),
 [loops](../docs/LOOPS.md) and [role-specific context](003-task-context-and-skills.md).
+
+Decision 208 adds optional local history. Test re-import, retention, rotation
+and failed sync independently from the live view.
 
 ## 12. Success Metrics
 

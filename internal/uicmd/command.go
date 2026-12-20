@@ -13,10 +13,12 @@ import (
 	"net"
 	"net/http"
 	"strings"
+	"sync/atomic"
 	"time"
 
 	"github.com/anoop2811/software-factory-template/internal/budget"
 	"github.com/anoop2811/software-factory-template/internal/loop"
+	"github.com/anoop2811/software-factory-template/internal/telemetry"
 	"github.com/spf13/cobra"
 )
 
@@ -32,13 +34,15 @@ var script []byte
 // Run accepts no address or checkout overrides.
 func Run(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 	status := 2
+	var history bool
 	cmd := &cobra.Command{Use: "factory ui", Short: "Serve the current directory’s managed activity on a private loopback URL until Ctrl+C.",
 		Args: cobra.NoArgs, SilenceUsage: true, SilenceErrors: true,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			status = 1
-			return serve(cmd.Context(), stdout)
+			return serve(cmd.Context(), stdout, history)
 		},
 	}
+	cmd.Flags().BoolVar(&history, "history", false, "Store 90 days of local usage in .factory/telemetry.sqlite while serving")
 	cmd.SetArgs(args)
 	cmd.SetOut(stdout)
 	cmd.SetErr(stderr)
@@ -49,7 +53,7 @@ func Run(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 	return 0
 }
 
-func serve(ctx context.Context, out io.Writer) error {
+func serve(ctx context.Context, out io.Writer, history bool) error {
 	listener, err := (&net.ListenConfig{}).Listen(ctx, "tcp4", "127.0.0.1:0")
 	if err != nil {
 		return errors.New("cannot start loopback listener")
@@ -58,10 +62,16 @@ func serve(ctx context.Context, out io.Writer) error {
 	var token [24]byte
 	rand.Read(token[:])
 	c := &console{host: listener.Addr().String(), prefix: "/" + hex.EncodeToString(token[:]) + "/", reading: make(chan struct{}, 1)}
+	mode := "read-only"
+	if history {
+		mode = "local history enabled"
+		stopHistory := c.record(ctx)
+		defer stopHistory()
+	}
 	server := &http.Server{Handler: c, ReadHeaderTimeout: 4 * time.Second, ReadTimeout: 5 * time.Second, WriteTimeout: 15 * time.Second,
 		IdleTimeout: 15 * time.Second, MaxHeaderBytes: 8192, BaseContext: func(net.Listener) context.Context { return ctx },
 		DisableGeneralOptionsHandler: true}
-	if _, err := fmt.Fprintf(out, "Factory Console · read-only · Ctrl+C to stop\nhttp://%s%s\n", c.host, c.prefix); err != nil {
+	if _, err := fmt.Fprintf(out, "Factory Console · %s · Ctrl+C to stop\nhttp://%s%s\n", mode, c.host, c.prefix); err != nil {
 		return errors.New("cannot print console address")
 	}
 	stop := context.AfterFunc(ctx, func() { _ = server.Close() })
@@ -75,6 +85,38 @@ func serve(ctx context.Context, out io.Writer) error {
 type console struct {
 	host, prefix string
 	reading      chan struct{}
+	history      atomic.Pointer[telemetry.Report]
+}
+
+// Recording belongs to the explicit CLI invocation. HTTP never triggers a write.
+// specs/004-factory-console.md:70
+func (c *console) record(parent context.Context) func() {
+	ctx, cancel := context.WithCancel(parent)
+	update := func() {
+		readCtx, stop := context.WithTimeout(ctx, 10*time.Second)
+		defer stop()
+		report, err := telemetry.Sync(readCtx, ".", time.Now())
+		if err != nil {
+			report = telemetry.Report{Unavailable: true}
+		}
+		c.history.Store(&report)
+	}
+	update()
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		ticker := time.NewTicker(30 * time.Second)
+		defer ticker.Stop()
+		for {
+			select {
+			case <-ctx.Done():
+				return
+			case <-ticker.C:
+				update()
+			}
+		}
+	}()
+	return func() { cancel(); <-done }
 }
 
 func (c *console) ServeHTTP(w http.ResponseWriter, r *http.Request) {
@@ -124,6 +166,7 @@ type snapshot struct {
 	Runs        []budget.Activity `json:"runs"`
 	Loops       []loop.Activity   `json:"loops"`
 	Unavailable []string          `json:"unavailable"`
+	History     *telemetry.Report `json:"history,omitempty"`
 }
 
 // Each store validates its own snapshot. A partial read never implies zero runs.
@@ -139,6 +182,7 @@ func (c *console) snapshot(w http.ResponseWriter, r *http.Request) {
 	ctx, cancel := context.WithTimeout(r.Context(), 8*time.Second)
 	defer cancel()
 	data := snapshot{Runs: []budget.Activity{}, Loops: []loop.Activity{}, Unavailable: []string{}}
+	data.History = c.history.Load()
 	// The CLI never changes cwd. Resolve both reads against the pinned
 	// working directory even if its former absolute path gets reused.
 	if h, err := budget.NewLedger(".").Read(ctx); err == nil {

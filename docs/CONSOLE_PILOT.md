@@ -1,0 +1,57 @@
+# Factory Console pilot with an installed CLI
+
+On 2026-12-21, a local OpenCode reviewer timed out and a second invocation
+completed while the Console was closed. The installed CLI recorded both.
+After restart, **Usage** showed one unsuccessful run and one same-role repeat.
+The two manual project checks stayed on the board and added no agent usage.
+
+## Setup
+
+This was a fresh local-source install of
+[f28b241](https://github.com/anoop2811/software-factory-template/commit/f28b241b7c54286006147699c6ae3a8b95ac809b)
+on macOS 26.6.2 arm64. A disposable Git project contained a Go function that
+rejected a value equal to its inclusive limit. The installer ran with
+`init . --local --source <clean-checkout> --pack none` and reported
+`selftest: 14 shipped gates proved, 0 failed`.
+
+The project allowed two attempts per task and one concurrent invocation.
+OpenCode ran as reviewer with a local Ollama model (`deepseek-r1:32b`).
+The project check was `go test -count=1 ./internal/limit`.
+
+## What happened
+
+| Action | Evidence |
+| --- | --- |
+| Start a budgeted review of the boundary condition. | **Recorded active** showed the reviewer. A plan for a concurrent task reported `checkout concurrency limit reached`. |
+| Let the first invocation reach its 150-second deadline. | **Needs you** showed a timeout. The attempt had unknown cost and token counts. |
+| Run the project check in manual mode as `limit-check`. | The check exited 1. The board showed a test failure and the check duration. A private marker from the assertion was absent from the displayed diagnostic. |
+| Correct the comparison locally from `<` to `<=`. | Resuming the old checkpoint stopped with exit 2. A fresh manual task, `limit-fixed`, passed with check exit 0. The original failed task remained visible. See [resume rules](LOOPS.md). |
+| Stop the Console and explicitly retry the reviewer with a 360-second allowance. | The second invocation completed in 98.74 seconds. SQLite already held two distinct runs before restart. A third attempt plan reported `task attempt limit reached`. |
+| Reopen the Console. | **Attempts** retained both outcomes. **Current ledger** and **Daily history** agreed on two ended runs, one unsuccessful, and 4m 8s of agent time. |
+
+Only the completed invocation reported usage. Its 2,482 input tokens, 296 output
+tokens and $0 client estimate each had **1 of 2** coverage. The session cost
+remained unknown. The reviewer did not make the code change.
+
+## History and browser checks
+
+These history tests used separate disposable copies of the project state.
+
+- With the budget ledger absent, the daily view retained both SQLite records.
+- With `ui --no-history` and just the ledgers, the live view retained both
+  invocations and no database appeared.
+- With an invalid file at the database path, the board remained readable and
+  warned that daily history was unavailable. The file was unchanged. After
+  the tester moved it aside, background sync rebuilt two distinct rows from
+  the intact ledger. SQLite `PRAGMA quick_check` returned `ok`. This tested
+  reimport only. History absent from the ledger cannot be rebuilt this way.
+
+Chrome checks covered a 1,360-pixel light viewport and a 390-pixel dark
+viewport. The inspected pages had no horizontal overflow or off-origin
+browser requests. Requests without the private URL token returned 404,
+requests with a foreign Origin returned 403 and POST returned 405.
+
+This pilot covers [Console behavior](../specs/004-factory-console.md) in one
+local installation. It did not exercise a release download, upgrade, Homebrew,
+live Codex or Claude Code sessions, or an automated repair loop. It measured
+recording and recovery, without grading the reviewer's answer.

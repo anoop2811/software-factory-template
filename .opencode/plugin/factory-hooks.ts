@@ -69,9 +69,12 @@ export default async function factoryHooks({ directory }: { directory: string })
               FACTORY_AGENT_ROLE: role,
             },
             timeout: 5000,
+            killSignal: "SIGKILL",
           }, (err) => {
+            // A timed-out child can trap SIGTERM and return success.
+            if (child.killed) return resolve(null)
             if (!err) return resolve(0)
-            resolve(typeof err.code === "number" ? err.code : null)
+            resolve(err.code === 2 ? 2 : null)
           })
 
           // Write the JSON payload to the child's stdin and close it.

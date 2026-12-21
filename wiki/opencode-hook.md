@@ -1,7 +1,7 @@
 # OpenCode hook checks
 
 The evidence here applies to `.opencode/plugin/factory-hooks.ts` at Git blob
-`663d7e169e0b87d9a5acf3bf78eb5f3e656274c4`. See docs/DECISION_LOG.md:9833
+`6a8d6aad21ad752b49080cbf85a2259d2070abb3`. See docs/DECISION_LOG.md:9833
 for setup and docs/DECISION_LOG.md:9867 for the timeout correction.
 
 Observed 2026-12-21 by calling the exported hook from Node in an isolated

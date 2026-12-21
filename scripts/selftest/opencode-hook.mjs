@@ -49,8 +49,17 @@ ${result}
   await before("edit", "reviewer")
   assert.equal(readFileSync(script + ".role", "utf8"), "")
 
+  // A check can trap the timeout signal and exit successfully. Bound the
+  // wait even if the adapter never sends a signal, then fail the assertion.
+  const lateSuccess = `trap 'exit 0' TERM
+i=0
+while [ "$i" -lt 50 ]; do
+  sleep 0.2
+  i=$((i + 1))
+done
+exit 0`
   // The same stderr must not turn a failed check into a policy decision.
-  for (const command of ["exit 1", "kill -TERM $$", "exec sleep 15"]) {
+  for (const command of ["exit 1", "kill -TERM $$", lateSuccess]) {
     install(command)
     await assert.rejects(before("write"), /could not confirm/i, command)
   }

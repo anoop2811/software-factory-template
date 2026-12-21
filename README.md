@@ -11,20 +11,20 @@ Both setup methods use Git and an authenticated GitHub CLI (`gh`). For the OpenC
 ### Install with Homebrew
 
 Install the prebuilt CLI once per machine. [Supported platforms](https://github.com/anoop2811/software-factory-template/blob/v0.3.0/docs/UPGRADING.md#before-upgrading) are macOS 15+ and Ubuntu 24.04+ on arm64 and amd64.
-Review the [formula](https://github.com/anoop2811/homebrew-tap/blob/main/Formula/factory.rb) first. This command adds the third-party tap and installs `gh` as a dependency.
+Review the [formula](https://github.com/anoop2811/homebrew-tap/blob/main/Formula/factory.rb) first. Homebrew executes Ruby code from this third-party tap and installs `gh` as a dependency.
+Use the full name to distinguish this CLI from the [unrelated Factory.app cask](https://formulae.brew.sh/cask/factory).
+If Homebrew requests [trust](https://docs.brew.sh/Tap-Trust), limit it to the formula with `brew trust --formula anoop2811/tap/factory`.
 
 ```sh
 brew install anoop2811/tap/factory
 factory help
 ```
 
-Use the full name. The shorter `brew install factory` can select the [unrelated Factory.app cask](https://formulae.brew.sh/cask/factory).
-If Homebrew asks for trust, approve only `anoop2811/tap/factory`.
-
 ### Set up a project
 
 Already have a project-local `./factory`? [Preview an upgrade](#updating-the-cli-and-your-project) instead of running `init` again.
 For a new setup, check `gh auth status` and run `gh auth login` if needed.
+The Homebrew CLI defaults to its bundled release for initialization. Check `factory init --help` for the default. An explicit `--ref` takes precedence over `FACTORY_REF`, which overrides that default.
 From the root of the Git repository you want to initialize, run the following commands.
 
 ```sh
@@ -52,6 +52,7 @@ installer=$(mktemp) &&
 ```
 
 If the download succeeded and you trust the script, continue in the same terminal.
+To fetch the template cache without initializing your project, run `sh "$installer"` alone. To initialize the project, run the following commands.
 
 ```sh
 sh "$installer" init --ref v0.3.0 --pack go && ./factory doctor

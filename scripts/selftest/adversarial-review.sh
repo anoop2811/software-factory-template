@@ -210,8 +210,24 @@ repository_default_provider() {
 # docs/adr/0100-batched-review.md:83.
 trusted_workflow_guard() {
   local workflow="$1" guard checkout runs head_uses unsafe_head_uses allowed_head_uses
+  local lane="$2" expected_guard expected_ref resolver
+  # Require each lane's own contract even when testing a temporary mutation.
+  # docs/DECISION_LOG.md:9892.
+  case "$lane" in
+    repository)
+      resolver="$(sed -n '/^  resolve:$/,/^    runs-on:/s/^    if: //p' "$workflow")"
+      [ "$resolver" = "github.ref == format('refs/heads/{0}', github.event.repository.default_branch) && (github.event_name == 'workflow_dispatch' || (github.event_name == 'workflow_run' && github.event.workflow_run.event == 'pull_request' && github.event.workflow_run.path == '.github/workflows/ci.yml' && github.event.workflow_run.head_repository.full_name == github.repository && github.event.workflow_run.run_attempt == 1 && github.run_attempt == 1))" ] || return 1
+      expected_guard="needs.resolve.outputs.pr != '' && needs.resolve.outputs.sha != '' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)"
+      expected_ref='          ref: ${{ github.sha }}'
+      ;;
+    adopter)
+      expected_guard="(github.event_name == 'pull_request_target' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.base.ref == github.event.repository.default_branch) || (github.event_name == 'workflow_dispatch' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch))"
+      expected_ref='          ref: ${{ github.event.pull_request.base.sha || github.sha }}'
+      ;;
+    *) return 1 ;;
+  esac
   guard="$(sed -n '/^  review:$/,/^    runs-on:/s/^    if: //p' "$workflow")"
-  if [ "$guard" != "(github.event_name == 'pull_request_target' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.base.ref == github.event.repository.default_branch) || (github.event_name == 'workflow_dispatch' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch))" ]; then
+  if [ "$guard" != "$expected_guard" ]; then
     printf 'unexpected privileged-job guard: %s\n' "$workflow" >&2
     return 1
   fi
@@ -237,19 +253,22 @@ trusted_workflow_guard() {
     return 1
   }
   if ! printf '%s\n' "$checkout" | grep -qE '^      (  uses:|- uses:) actions/checkout@[[:xdigit:]]{40}( #.*)?$' ||
-     [ "$(printf '%s\n' "$checkout" | grep '^          ref:')" != '          ref: ${{ github.event.pull_request.base.sha || github.sha }}' ] ||
+     [ "$(printf '%s\n' "$checkout" | grep '^          ref:')" != "$expected_ref" ] ||
      [ "$(printf '%s\n' "$checkout" | grep '^          persist-credentials:')" != '          persist-credentials: false' ] ||
      grep -qE 'github\.event\.pull_request\.head\.ref|github\.head_ref' "$workflow"; then
     printf 'unexpected trusted checkout configuration: %s\n' "$workflow" >&2
     return 1
   fi
 
-  # Head SHA is allowed only in the expected-identity environment binding and
-  # inert cache keys. It must never select executable source or enter run code
-  # as an Actions expression. Default-branch dispatch is guarded above, so its
-  # github.sha fallback still names trusted executable source.
-  head_uses="$(grep 'github.event.pull_request.head.sha' "$workflow" || true)"
-  unsafe_head_uses="$(printf '%s\n' "$head_uses" | grep -vE '^      EXPECTED_HEAD: \$\{\{ github\.event\.pull_request\.head\.sha \}\}$|^          key: factory-review-v1-.*\$\{\{ github\.event\.pull_request\.head\.sha \|\| github\.sha \}\}.*$' || true)"
+  # Permit head identity only in admission, environment bindings and inert
+  # cache keys. It must never enter run code as an Actions expression.
+  head_uses="$(grep -E 'github\.event\.(pull_request\.head\.sha|workflow_run\.head_(sha|branch))|needs\.resolve\.outputs\.sha' "$workflow" || true)"
+  if [ "$lane" = repository ]; then
+    unsafe_head_uses="$(printf '%s\n' "$head_uses" | grep -vxF "    if: $expected_guard" |
+      grep -vE '^          SOURCE_BRANCH: \$\{\{ github\.event\.workflow_run\.head_branch \}\}$|^          SOURCE_SHA: \$\{\{ github\.event\.workflow_run\.head_sha \}\}$|^      EXPECTED_HEAD: \$\{\{ needs\.resolve\.outputs\.sha \}\}$|^          key: factory-review-v1-.*\$\{\{ needs\.resolve\.outputs\.sha \}\}.*$' || true)"
+  else
+    unsafe_head_uses="$(printf '%s\n' "$head_uses" | grep -vE '^      EXPECTED_HEAD: \$\{\{ github\.event\.pull_request\.head\.sha \}\}$|^          key: factory-review-v1-.*\$\{\{ github\.event\.pull_request\.head\.sha \|\| github\.sha \}\}.*$' || true)"
+  fi
   [ -z "$unsafe_head_uses" ] || {
     printf 'head identity appears outside inert bindings: %s\n' "$workflow" >&2
     return 1
@@ -280,17 +299,20 @@ IDENTITY_ARGUMENTS
 }
 
 trusted_base_guard() {
-  local workflow mutation
+  local workflow mutation lane
   for workflow in "$ROOT/packs/review-lane/review-pr.yml" "$ROOT/.github/workflows/adversarial-review.yml"; do
-    trusted_workflow_guard "$workflow" || return 1
+    lane=adopter
+    if [ "$workflow" = "$ROOT/.github/workflows/adversarial-review.yml" ]; then lane=repository; fi
+    trusted_workflow_guard "$workflow" "$lane" || return 1
 
     # Negative controls retain the old untrusted-checkout/missing-guard checks
     # and cover the newly permitted manual-dispatch and data-only head paths.
-    for mutation in missing-guard untrusted-checkout missing-default-target unguarded-dispatch persisted-credentials execute-head-expression execute-head-variable checkout-derived-head; do
+    for mutation in missing-guard untrusted-checkout missing-default-target unguarded-dispatch persisted-credentials execute-head-expression execute-head-variable checkout-derived-head execute-source-branch; do
       case "$mutation" in
         missing-guard) sed '/^    if: /d' "$workflow" ;;
-        untrusted-checkout) sed 's/ref: \${{ github.event.pull_request.base.sha || github.sha }}/ref: ${{ github.event.pull_request.head.sha }}/' "$workflow" ;;
-        missing-default-target) sed 's/ \&\& github.event.pull_request.base.ref == github.event.repository.default_branch//' "$workflow" ;;
+        untrusted-checkout) sed 's/^          ref: .*/          ref: ${{ github.event.pull_request.head.sha }}/' "$workflow" ;;
+        missing-default-target) sed -e 's/ \&\& github.event.pull_request.base.ref == github.event.repository.default_branch//' \
+          -e "s|^    if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch) \&\& |    if: |" "$workflow" ;;
         unguarded-dispatch) sed "s/ \&\& github.ref == format('refs\/heads\/{0}', github.event.repository.default_branch)//" "$workflow" ;;
         persisted-credentials) sed 's/persist-credentials: false/persist-credentials: true/' "$workflow" ;;
         execute-head-expression) sed '/^        run: |$/a\
@@ -302,8 +324,14 @@ trusted_base_guard() {
         checkout-derived-head) sed '/^        run: |$/a\
           git checkout "$head"
 ' "$workflow" ;;
+        execute-source-branch)
+          [ "$lane" = repository ] || continue
+          sed '/^        run: |$/a\
+          git checkout ${{ github.event.workflow_run.head_branch }}
+' "$workflow" ;;
       esac > "$FIXTURE/unsafe-workflow.yml"
-      if trusted_workflow_guard "$FIXTURE/unsafe-workflow.yml" >/dev/null 2>&1; then
+      if cmp -s "$workflow" "$FIXTURE/unsafe-workflow.yml" ||
+         trusted_workflow_guard "$FIXTURE/unsafe-workflow.yml" "$lane" >/dev/null 2>&1; then
         printf 'trusted guard accepted negative control %s: %s\n' "$mutation" "$workflow" >&2
         return 1
       fi

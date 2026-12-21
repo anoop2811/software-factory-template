@@ -3,6 +3,7 @@ package acceptance_test
 import (
 	"os"
 	"path/filepath"
+	"strings"
 
 	. "github.com/onsi/ginkgo/v2"
 	. "github.com/onsi/gomega"
@@ -33,8 +34,12 @@ func handoffCheckOpenCodeHook(f handoffBootstrapFixture, target string) {
 }
 
 // per docs/DECISION_LOG.md:9833
+// per docs/DECISION_LOG.md:9853
 func handoffCheckFreshOpenCode(target string) {
 	GinkgoHelper()
+	ignore, err := os.ReadFile(filepath.Join(target, ".opencode/.gitignore"))
+	Expect(err).NotTo(HaveOccurred())
+	Expect(strings.Split(string(ignore), "\n")).To(ContainElements("node_modules", "package-lock.json", "bun.lock"))
 	for _, name := range []string{"package.json", "package-lock.json", "node_modules"} {
 		_, err := os.Lstat(filepath.Join(target, ".opencode", name))
 		Expect(os.IsNotExist(err)).To(BeTrue(), "initialization must not create .opencode/%s", name)

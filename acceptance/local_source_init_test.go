@@ -148,11 +148,13 @@ var _ = Describe("Go explicit local source initialization", Ordered, ContinueOnF
 	// per docs/adr/0116-explicit-go-local-initialization.md:92
 	// per docs/DECISION_LOG.md:9833
 	// per docs/DECISION_LOG.md:9841
+	// per docs/DECISION_LOG.md:9853
 	DescribeTable("runs the selected committed initializer and installs a native local identity without release acquisition", func(explicit bool, literalTarget string) {
 		f, driver := localInitSurface(image)
 		handoffPoisonNPM(f)
 		target := filepath.Join(f.cwd, literalTarget)
 		projectFiles := map[string]string{
+			".gitignore":        "# Project-specific rules\nprivate/\n*.local",
 			"package.json":      `{"private":true,"dependencies":{"custom-plugin":"1.0.0"}}`,
 			"package-lock.json": `{"lockfileVersion":3,"packages":{}}`,
 		}
@@ -181,6 +183,7 @@ var _ = Describe("Go explicit local source initialization", Ordered, ContinueOnF
 		} else {
 			handoffCheckFreshOpenCode(target)
 		}
+		Expect(imageGit(source, "show", revision+":.opencode/package.json")).To(MatchJSON(`{"private":true}`))
 		Expect(out.stdout).To(ContainSubstring(localInitSelectedMarker), "selected source must own initialization, not just the payload")
 		Expect(out.stderr).To(ContainSubstring("local-source"))
 		Expect(out.stderr).To(ContainSubstring(revision))

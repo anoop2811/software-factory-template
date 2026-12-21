@@ -53,6 +53,7 @@ Usage: factory <command> [args]
   selftest    Run the break/fix self-test (watch every gate fire)
   review-batch Review complete PR diffs in bounded, budgeted model batches
   review-lane Enable or disable the advisory adversarial PR review (opt-in, costs tokens)
+  ui          Inspect managed tasks, agent runs and handoffs in a local read-only console
   metrics     What the factory is doing to this repo (--json, --html); local only
               (--html opens the page; --no-open just writes it)
   report      Cost report: gates enforced at 0 tokens, blocks caught, one labeled

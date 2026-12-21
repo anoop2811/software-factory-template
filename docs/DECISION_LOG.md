@@ -9702,3 +9702,42 @@ amd64 and arm64. Use these [platform reports](https://github.com/anoop2811/softw
 for the homepage matrix. The [separate macOS arm64 rehearsal](https://github.com/anoop2811/software-factory-template/releases/tag/v0.3.0)
 covered a fresh Go project and a signed v0.2.1 upgrade. The 103-file pilot
 belongs to v0.2.0. Keep each release's claims with its own evidence.
+
+## Decision 207 (2026-12-20 UTC): inspect managed activity in a local Factory Console
+
+Anoop requested a task-first view of the work shared by multiple coding
+harnesses. After v0.3.0, start with read-only observation of the existing
+budget and loop stores. [Spec 004](../specs/004-factory-console.md) adopts
+the proposal's separation of local observations, human handoff and remote
+readiness. The downloaded verified-changes draft used a provisional number.
+Its independent check plans and remote policy decisions remain separate work.
+
+Serve embedded assets on a temporary loopback port only while the user runs
+`factory ui`. Print a private per-launch URL. Require its capability and exact
+host on every request. Read validated local metadata on demand, never a raw
+ledger, shell transcript, command, prompt or answer. Allow no mutations,
+outbound services, background installation or model calls. A checkpoint is
+a recorded state, not a process probe or a decision to merge. Keep the
+existing metrics report, CLI admission, state formats and upgrade paths.
+
+After the first walkthrough, lead with the recommended action, reason and
+inspection command. Let developers switch between session and harness
+swimlanes and choose a light or dark appearance. Copy only commands built
+from validated identifiers. Keep execution in the user's terminal.
+
+If one history becomes unreadable, warn across the board. Keep the other
+history's classifications and inspection commands usable. Show partial
+coverage on cards without inferring failure from missing information.
+
+Keep the selected task during search, but hide its inspection action when
+the task is filtered out. A developer looking at one result should never
+be offered a command for a different, invisible task. Clearing the query
+restores the prior selection unless the developer chose another card.
+
+After the walkthrough, keep the board and selected task together. Separate
+immediate decisions from a Usage view of local history. Count invocations
+independently from tasks and manual checks. Show elapsed agent time, outcomes,
+repeat attempts within a role, reported input and output tokens and estimate
+coverage. Never add loop time to invocation time, count a role change as a
+retry, infer spend from tokens or treat a finished invocation as a passed test.
+Use only the existing snapshot. No analytics collector or third-party runtime.

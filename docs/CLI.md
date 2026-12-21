@@ -396,6 +396,57 @@ including when the process exits successfully. Model use of the material is
 unobserved. The [multi-team example](../examples/context/multi-team/README.md)
 shows how to reuse one reviewer request across all three harnesses.
 
+## Factory Console in development builds
+
+From a source checkout containing [Spec 004](../specs/004-factory-console.md),
+run `./factory ui` at the project root. Open the printed URL on the same machine.
+Keep that URL private. Anyone who can reach the listener with the URL can read
+task metadata. Stop it with Ctrl+C before upgrading. This command was added
+after v0.3.0.
+
+Start with **Needs you**. Select a task to see why it needs attention.
+**Copy command** gives you a read-only status or report command to run in
+your terminal. The task panel shows **Overview**, **Attempts** and **Context**.
+On a narrow screen, use **Back to board** to return to the selected card.
+A receipt records delivery, never whether the
+model followed the instructions. Unknown costs remain unknown.
+
+| Column | What to do |
+| --- | --- |
+| Needs you | Inspect the failure, handoff or missing history. Confirm prior work has stopped before retrying. |
+| Recorded active | Check the owning terminal if progress stalls. An active record can outlive its process. |
+| Finished locally | Review the changes, test coverage and independent CI. A passing manual check covers only its configured command. |
+
+Use **Session** to separate tasks with identical names. Switch to **Harness**
+to group by the active or latest recorded agent, or the loop when no agent
+invocation is available. Earlier roles remain under **Attempts**. The page
+follows system appearance at startup and offers a light/dark toggle.
+
+Open **Usage** to compare all recorded agent runs in this checkout. Sort
+**Tasks to inspect** by agent time, unsuccessful runs or repeated work, then
+select a row to open its attempts. A repeat means another invocation of the
+same role for the same session and task. An implementer handing off to a
+reviewer counts as two runs and zero repeats. Unsuccessful runs include
+interruptions and timeouts. They do not measure test failures.
+
+Agent time sums elapsed seconds for ended invocations. Parallel work can
+overlap. Loop time and manual checks are excluded. The cost figure adds
+available client estimates and shows how many ended runs reported a value.
+Input and output tokens have independent coverage. Harnesses can count
+cached and reasoning tokens differently. These figures describe recorded
+usage and cannot establish a bill, productivity or time saved.
+
+The console reads local [budget history](BUDGETS.md) and [loop checkpoints](LOOPS.md)
+independently every five seconds while visible. Ordinary interactive chats and
+unmanaged terminal activity do not appear. A missing or unreadable source can
+limit what the board shows. The page cannot run, retry or approve work.
+
+For an empty board, open another terminal in the same checkout and preview
+the configured command with `./factory loop plan --harness codex --session local --task first-check`.
+If you trust the command, run `./factory loop run --mode manual --harness codex --session local --task first-check`.
+This executes the project check and records a checkpoint without launching
+an agent. The plan alone leaves the board empty.
+
 ## Command map
 
 | Command | When to use it | Example and effects |

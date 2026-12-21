@@ -53,6 +53,14 @@ func newSourceEntrypointFixture() sourceEntrypointFixture {
 	// Current source proof uses current readers/helpers and their native closure.
 	// per docs/adr/0137-go-source-shared-helpers.md:77
 	sourceHelperLibraryAssets(root)
+	// Include the embedded web assets in the private source compiler fixture.
+	// specs/004-factory-console.md:44
+	for _, asset := range []string{"index.html", "console.css", "console.js"} {
+		path := filepath.Join("internal", "uicmd", "web", asset)
+		data, err := os.ReadFile(filepath.Join(repository, path))
+		Expect(err).NotTo(HaveOccurred())
+		writeFixture(filepath.Join(root, path), data, 0644)
+	}
 	for _, directory := range []string{"cmd", "internal"} {
 		origin := filepath.Join(repository, directory)
 		Expect(filepath.WalkDir(origin, func(path string, entry fs.DirEntry, walkErr error) error {

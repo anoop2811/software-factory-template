@@ -312,6 +312,7 @@ var _ = Describe("Repository review admission", func() {
 
 	// per docs/DECISION_LOG.md:9892
 	// per docs/DECISION_LOG.md:9899
+	// per docs/DECISION_LOG.md:9920
 	It("resolves a unique live identity without executing branch data or trusting upstream PR lists", func() {
 		job := ciReviewLoadWorkflow(repositoryReviewPath).Jobs["resolve"]
 		Expect(job.Steps).To(HaveLen(1))
@@ -350,6 +351,7 @@ printf '%s\n' "$RESPONSE"
 				"PATH=" + root + ":" + os.Getenv("PATH"), "GITHUB_REPOSITORY=fixture/project",
 				"GITHUB_REPOSITORY_OWNER=fixture", "GITHUB_SHA=" + ciReviewBase,
 				"GITHUB_OUTPUT=" + root + "/out", "RUNNER_TEMP=" + root,
+				"GITHUB_STEP_SUMMARY=" + root + "/summary",
 				"GITHUB_EVENT_NAME=" + event, "DEFAULT_BRANCH=main", "SOURCE_BRANCH=" + source,
 				"SOURCE_SHA=" + sha, "MANUAL_PR=" + tc.manual, "RESPONSE=" + tc.response,
 			}
@@ -376,6 +378,12 @@ printf '%s\n' "$RESPONSE"
 				}
 			} else {
 				Expect(strings.TrimSpace(string(out))).To(BeEmpty())
+			}
+			if tc.outcome == "skip" {
+				summary, readErr := os.ReadFile(filepath.Join(root, "summary"))
+				Expect(readErr).NotTo(HaveOccurred())
+				Expect(string(summary)).To(ContainSubstring("Review skipped"))
+				Expect(string(summary)).NotTo(Or(ContainSubstring(branch), ContainSubstring(ciReviewHead), ContainSubstring(ciReviewBase)))
 			}
 		}
 	})

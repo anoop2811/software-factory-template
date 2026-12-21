@@ -53,8 +53,8 @@ jobs:
               -f "head=$GITHUB_REPOSITORY_OWNER:$SOURCE_BRANCH" -F per_page=2 > "$RUNNER_TEMP/pr.json"
           fi
 
-          # No upstream PR association is required. Reject ambiguity rather
-          # than letting the first result choose a privileged review.
+          # Slurp wraps the one API document. Unwrapping it leaves a list
+          # for automatic lookup or a single PR object for manual dispatch.
           identity=$(jq -sr '
             if length != 1 then error("invalid GitHub response") else .[0] end |
             if env.GITHUB_EVENT_NAME == "workflow_run" then
@@ -72,6 +72,7 @@ jobs:
           if [[ -z "$identity" ]]; then
             echo "No unique, current same-repository PR targets the trusted revision."
             [[ "$GITHUB_EVENT_NAME" == workflow_run ]] || exit 1
+            echo 'Review skipped. No single open PR matched the requested revision and default branch. No model call was made.' >> "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
           printf '%s\n' "$identity" >> "$GITHUB_OUTPUT"

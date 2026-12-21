@@ -106,7 +106,8 @@ default branch. Keep its workflow name filter and path check in sync with
 workflow, for example on a merge conflict, there is no automatic review.
 To recover, use **Actions → Adversarial review → Run workflow** on the
 default branch and enter the PR number. Check that the report names the
-current head and has complete coverage. A skipped job or green tests alone
+current head and has complete coverage. If lookup ran but found no eligible
+match, the Actions job summary says **Review skipped**. A skipped job or green tests alone
 do not establish that the review ran. See [GitHub's workflow_run reference](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#workflow_run).
 
 Duplicate requests for the same PR, base and head share a cancellation

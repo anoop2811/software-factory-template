@@ -7,8 +7,9 @@ name: Adversarial review
 # with this workflow's write token or provider key.
 # Contract: docs/adr/0100-batched-review.md:103.
 on:
-  pull_request_target:
-    types: [opened, synchronize, reopened]
+  workflow_run:
+    workflows: ["Template CI"]
+    types: [requested]
   workflow_dispatch:
     inputs:
       pr:
@@ -16,35 +17,99 @@ on:
         required: true
         type: string
 
-permissions:
-  contents: read
-  pull-requests: write
-  checks: write
-
-concurrency:
-  group: adversarial-review-${{ github.event.pull_request.number || inputs.pr }}
-  cancel-in-progress: true
+permissions: {}
 
 jobs:
+  # Only use GitHub metadata. Never download the triggering run's artifacts
+  # or execute its code. docs/DECISION_LOG.md:9892.
+  resolve:
+    if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch) && (github.event_name == 'workflow_dispatch' || (github.event_name == 'workflow_run' && github.event.workflow_run.event == 'pull_request' && github.event.workflow_run.path == '.github/workflows/ci.yml' && github.event.workflow_run.head_repository.full_name == github.repository && github.event.workflow_run.run_attempt == 1 && github.run_attempt == 1))
+    runs-on: ubuntu-latest
+    timeout-minutes: 1
+    permissions:
+      pull-requests: read
+    outputs:
+      pr: ${{ steps.lookup.outputs.pr }}
+      base: ${{ steps.lookup.outputs.base }}
+      sha: ${{ steps.lookup.outputs.sha }}
+    steps:
+      - name: Resolve one open PR at the exact requested revision
+        id: lookup
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+          SOURCE_BRANCH: ${{ github.event.workflow_run.head_branch }}
+          SOURCE_SHA: ${{ github.event.workflow_run.head_sha }}
+          MANUAL_PR: ${{ inputs.pr }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          pulls="repos/$GITHUB_REPOSITORY/pulls"
+          if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then
+            [[ "$MANUAL_PR" =~ ^([1-9][0-9]{0,8}|1000000000)$ ]] || exit 1
+            gh api "$pulls/$MANUAL_PR" > "$RUNNER_TEMP/pr.json"
+          else
+            [[ "$GITHUB_EVENT_NAME" == workflow_run && -n "$SOURCE_BRANCH" && "$SOURCE_SHA" =~ ^[0-9a-f]{40}$ ]] || exit 1
+            gh api --method GET "$pulls" -f state=open -f "base=$DEFAULT_BRANCH" \
+              -f "head=$GITHUB_REPOSITORY_OWNER:$SOURCE_BRANCH" -F per_page=2 > "$RUNNER_TEMP/pr.json"
+          fi
+
+          # The PR comparison base can lag the trusted checkout. It is
+          # only review data. See docs/DECISION_LOG.md:9925.
+          # Slurp wraps the one API document. Unwrapping it leaves a list
+          # for automatic lookup or a single PR object for manual dispatch.
+          identity=$(jq -sr '
+            if length != 1 then error("invalid GitHub response") else .[0] end |
+            if env.GITHUB_EVENT_NAME == "workflow_run" then
+              if type != "array" or any(.[]; type != "object") then
+                error("expected GitHub PR list")
+              else select(length == 1) | .[0] end |
+              select(.head.ref == env.SOURCE_BRANCH and .head.sha == env.SOURCE_SHA)
+            else
+              if type != "object" then error("expected GitHub PR") else . end |
+              select((.number | tostring) == env.MANUAL_PR)
+            end |
+            select(.state == "open" and .base.ref == env.DEFAULT_BRANCH and .base.repo.full_name == env.GITHUB_REPOSITORY
+              and (.base.sha | type == "string" and length == 40 and test("^[0-9a-f]+$"))
+              and .head.repo.full_name == env.GITHUB_REPOSITORY
+              and (.number | type == "number" and . == floor and . >= 1 and . <= 1000000000)
+              and (.head.sha | type == "string" and length == 40 and test("^[0-9a-f]+$"))) |
+            "pr=\(.number)\nbase=\(.base.sha)\nsha=\(.head.sha)"
+          ' "$RUNNER_TEMP/pr.json")
+          if [[ -z "$identity" ]]; then
+            echo "No unique, current same-repository PR matches the requested revision and default branch."
+            [[ "$GITHUB_EVENT_NAME" == workflow_run ]] || exit 1
+            echo 'Review skipped. No single open PR matched the requested revision and default branch. No model call was made.' >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          printf '%s\n' "$identity" >> "$GITHUB_OUTPUT"
+
   review:
     # Trusted-base code only; restored results are HMAC authenticated.
     # docs/adr/0112-bounded-parallel-review.md:79.
     cache-mode: write
-    # Manual dispatch must also execute the trusted default branch. The Go
-    # adapter independently validates repository, target branch and exact refs.
-    if: (github.event_name == 'pull_request_target' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.base.ref == github.event.repository.default_branch) || (github.event_name == 'workflow_dispatch' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch))
+    needs: resolve
+    if: needs.resolve.outputs.pr != '' && needs.resolve.outputs.base != '' && needs.resolve.outputs.sha != '' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 19
+    permissions:
+      contents: read
+      pull-requests: write
+      checks: write
+    concurrency:
+      # A late lookup must not cancel a newer revision. docs/DECISION_LOG.md:9913.
+      group: adversarial-review-${{ needs.resolve.outputs.pr }}-${{ needs.resolve.outputs.base }}-${{ needs.resolve.outputs.sha }}
+      cancel-in-progress: true
     env:
-      PR: ${{ github.event.pull_request.number || inputs.pr }}
+      PR: ${{ needs.resolve.outputs.pr }}
       REPO: ${{ github.repository }}
-      EXPECTED_BASE: ${{ github.event.pull_request.base.sha }}
-      EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
+      EXPECTED_BASE: ${{ needs.resolve.outputs.base }}
+      EXPECTED_HEAD: ${{ needs.resolve.outputs.sha }}
     steps:
-      - name: Check out the base commit (trusted — never the PR head)
+      - name: Check out the trusted default branch commit
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ github.event.pull_request.base.sha || github.sha }}
+          ref: ${{ github.sha }}
           persist-credentials: false
 
       - name: Set up the pinned Go toolchain
@@ -61,9 +126,9 @@ jobs:
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ runner.temp }}/factory-review-cache
-          key: factory-review-v1-${{ runner.os }}-${{ github.sha }}-${{ github.event.pull_request.number || inputs.pr }}-${{ github.event.pull_request.head.sha || github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+          key: factory-review-v1-${{ runner.os }}-${{ github.sha }}-${{ needs.resolve.outputs.pr }}-${{ needs.resolve.outputs.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: |
-            factory-review-v1-${{ runner.os }}-${{ github.sha }}-${{ github.event.pull_request.number || inputs.pr }}-
+            factory-review-v1-${{ runner.os }}-${{ github.sha }}-${{ needs.resolve.outputs.pr }}-
 
       - name: Review
         id: review
@@ -95,14 +160,14 @@ jobs:
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ runner.temp }}/factory-review-cache
-          key: factory-review-v1-${{ runner.os }}-${{ github.sha }}-${{ github.event.pull_request.number || inputs.pr }}-${{ github.event.pull_request.head.sha || github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+          key: factory-review-v1-${{ runner.os }}-${{ github.sha }}-${{ needs.resolve.outputs.pr }}-${{ needs.resolve.outputs.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
 
       # Official https://github.com/actions/upload-artifact/releases/tag/v7.0.2
       - name: Retain exact-commit coverage and findings
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: adversarial-review-${{ github.event.pull_request.number || inputs.pr }}-${{ github.run_attempt }}
+          name: adversarial-review-${{ needs.resolve.outputs.pr }}-${{ github.run_attempt }}
           path: |
             ${{ runner.temp }}/factory-review-output/report.json
             ${{ runner.temp }}/factory-review-output/review.md

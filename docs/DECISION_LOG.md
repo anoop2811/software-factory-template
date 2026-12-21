@@ -9878,3 +9878,66 @@ fail-open exception in the hooks guide.
 [OpenCode 1.18.23 hook definitions](https://github.com/anomalyco/opencode/blob/v1.18.23/packages/plugin/src/index.ts#L234-L278)
 checked on 2026-12-21 place the agent on chat messages, arguments on the
 before callback's output and on the after callback's input.
+
+## Decision 213 (2026-12-21 UTC) — start repository reviews from trusted Template CI requests
+
+GitHub blocked the [automatic review of PR 219](https://github.com/anoop2811/software-factory-template/actions/runs/50850189577)
+before job startup. Preserve the public repository's event policy. For this
+repository only, use the default branch's `workflow_run` listener on the
+first request for Template CI, plus the existing manual PR dispatch on the
+default branch. Do not wait for CI completion or charge for CI reruns.
+The generated review lane has no guaranteed Template CI workflow and keeps
+its separate contract. This changes the repository trigger in ADR-0052.
+
+A one-minute resolver with only pull-request read access checks the event,
+workflow path, repository and attempt before any privileged work. Treat
+branch names as data. Resolve one open PR via the API, checking the same
+repository on both sides, default target, valid base SHA and exact
+triggering branch and head. The [PR 219 run](https://github.com/anoop2811/software-factory-template/actions/runs/50850197401)
+returned an empty pull_requests list when inspected after merge. Do not
+depend on that list, artifacts, logs, caches or code from the upstream job.
+Manual dispatch must also resolve a valid open same-repository PR. Skip
+ineligible automatic events. Fail closed on acquisition errors.
+
+Pass only the PR number and the two PR SHAs to the review job. Scope
+cancellation to an admitted PR. Check out only the trusted default branch
+commit and require the Go client to recheck both SHAs. Keep the existing
+provider limits, authenticated cache, coverage check and manual fallback.
+Reserve 19 minutes for review within the 20-minute combined job budget.
+The automatic path can only be observed after the listener lands on main.
+
+Sources checked 2026-12-21: [GitHub workflow_run](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#workflow_run),
+[PR filters](https://docs.github.com/en/rest/pulls/pulls#list-pull-requests)
+and [event policy](https://docs.github.com/en/actions/reference/security/securely-using-pull_request_target#default-policy-for-pull_request_target).
+
+Group cancellation by PR, base and head together. A late resolver for an
+older revision must never cancel the newer review. Already started model
+calls for different revisions can overlap and incur cost. The client checks
+freshness before requesting a review and again before posting findings.
+See [GitHub concurrency ordering](https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/control-workflow-concurrency),
+checked 2026-12-21.
+
+If lookup runs but finds no eligible automatic match, record that the
+review was skipped in the Actions job summary without printing PR data.
+Automatic reruns remain excluded to avoid duplicate charges. Use a new
+manual dispatch from the default branch for intentional retries.
+
+Keep the trusted checkout separate from the PR comparison. Observed on
+2026-12-21 through GitHub's REST API: [an open PR](https://api.github.com/repos/kubernetes/kubernetes/pulls/100600)
+reported base cbe5e309 while [master](https://api.github.com/repos/kubernetes/kubernetes/commits/master)
+was at 6554a3ac. Requiring equality can skip a valid review after the
+default branch moves. Use the event's default-branch commit only for the
+trusted reviewer and its cache namespace. Pass the validated PR base SHA
+as a third data output for the Go client's exact comparison and the
+PR/base/head cancellation group. Recheck both PR commits before spending
+or publishing. Never use the PR comparison base for checkout.
+
+Treat malformed API envelopes as lookup failures. Automatic lookup must
+receive one array of PR objects and manual lookup one object. Only valid
+list responses may report a benign no-match skip. Neither outcome grants
+review access without an eligible identity.
+
+Count the two repository admission cases in the base acceptance group.
+The [source scheduling check](https://github.com/anoop2811/software-factory-template/actions/runs/50867418022/job/157007609942)
+observed 3,602 cases against the old 3,600 total. Keep the exact group
+counts, disjointness checks and complete coverage assertion.

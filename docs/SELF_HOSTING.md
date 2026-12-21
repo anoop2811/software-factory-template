@@ -92,17 +92,40 @@ available to adopters. factory.yaml records GLM 5.3 Flash
 runner defaults to OpenRouter; no native harness model setting is needed.
 
 Add the key through GitHub Settings > Secrets and variables > Actions. Never
-commit it. After the workflow is merged, same-repository PR open/update/reopen
-events targeting the default branch fetch the diff as data and post an advisory
-review using trusted base code. Fork PRs and other base branches are excluded.
-The model's opinion is not a required merge gate.
+commit it. This repository starts review when GitHub first requests **Template
+CI** for a pull request. It runs alongside the tests. A read-only job looks
+up one open PR on the same repository and checks its branch and commit against
+the request. The PR must target the default branch. Its comparison base
+can lag the trusted checkout, so the workflow records both PR commits
+separately from the commit used to build the reviewer. Forks, other
+targets, stale requests and CI reruns do not start model calls. Only the
+review job can write checks and comments. It builds the client from the
+trusted default branch and reads the PR diff as data.
+
+The [listener](../.github/workflows/adversarial-review.yml) must be on the
+default branch. Keep its workflow name filter and path check in sync with
+[Template CI](../.github/workflows/ci.yml). If GitHub does not request that
+workflow, for example on a merge conflict, there is no automatic review.
+To recover, use **Actions → Adversarial review → Run workflow** on the
+default branch and enter the PR number. Check that the report names the
+current head and has complete coverage. If lookup ran but found no eligible
+match, the Actions job summary says **Review skipped**. An API error or
+timeout instead fails the **resolve** job. Inspect its log and start a
+new manual dispatch once the error clears. A skipped job or green tests
+alone do not establish that the review ran. See [GitHub's workflow_run reference](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#workflow_run).
+
+Duplicate requests for the same PR, base and head share a cancellation
+group. A delayed request for an older commit cannot cancel a newer review.
+If another commit arrives during a model call, the two reviews can overlap
+and both can incur charges. The client rechecks the current commits before
+calling the provider and before posting findings.
 
 ### Budgeted batch review
 
 [ADR 0100](adr/0100-batched-review.md) documents the shared
 `factory review-batch github` command, offline `--plan`, authenticated cache,
 limits and opt-in routing. Coverage succeeds only for complete current-head work;
-findings stay advisory. Rerun through Actions > Adversarial review.
+findings stay advisory. Use a new manual dispatch to repeat a review.
 Generated adopter workflows use single-request review by default when the lane is enabled. To opt into batched review, supply a trusted absolute `REVIEW_GO_CLIENT`.
 
 ### Single-diff compatibility runner
@@ -123,9 +146,10 @@ Set the GitHub Actions repository **variable** `REVIEW_TIMEOUT_SECONDS` to a
 whole number from 1 through 1200 to override the deadline. It is a variable, not
 a secret. An empty/unset Actions variable selects the workflow's 1080-second
 deadline; direct local invocation retains its 1200-second default. Locally, set
-the same environment variable. The Actions job has a 20-minute ceiling, with
-two minutes beyond its default execution allowance for setup and reporting.
-A larger explicit deadline remains subject to that job ceiling. This transport
+the same environment variable. This repository allocates one minute to PR
+lookup and 19 minutes to the review job, including setup and reporting.
+Generated workflows have a single 20-minute job. Queue time is separate.
+A larger explicit deadline remains subject to the job ceiling. This transport
 setting is intentionally not a factory.yaml key.
 Generated review-lane workflows carry the same variable binding. Older installed
 workflows need their normal upgrade before that binding is available.
@@ -170,7 +194,7 @@ tiers are unchanged. The provider-routing contract remains in
 [ADR-0055](adr/0055-pin-deepseek-review-provider.md); its historical DeepSeek model
 selection is superseded by [Decision 61](DECISION_LOG.md#decision-61-2026-09-08-utc-select-glm-53-flash-for-adversarial-review).
 
-The workflow checks out the trusted base commit. A PR changing these settings
+The workflow checks out the trusted default branch commit. A PR changing these settings
 therefore runs with the previous configuration; the new selection takes effect
 after merge and a subsequent eligible PR event. Fake-HTTP fixtures establish the
 request shape, not live DeepInfra completion or review quality.
@@ -179,7 +203,7 @@ request shape, not live DeepInfra completion or review quality.
 
 The repository workflow selects the Go OpenRouter client described in
 [ADR-0067](adr/0067-streaming-adversarial-review-client.md). It builds the existing
-pinned module from the trusted base commit before supplying the review secret.
+pinned module from the trusted default branch commit before supplying the review secret.
 The PR diff remains data; PR-head code is never built in the privileged job.
 The retained shell entry point delegates to `factory review`; it does not need
 a Codex, Claude Code or OpenCode CLI to make provider HTTP requests.
@@ -195,7 +219,7 @@ tests cannot establish a provider's actual billing or availability.
 | --- | --- | --- | --- |
 | `REVIEW_GO_CLIENT` | Trusted-base compiled binary | Empty (single-request compatibility mode) | Absolute path to a trusted compatible factory Go binary |
 | `REVIEW_HTTP_RETRIES` | `1` | `0` | At most one retry for an initial HTTP 429/503; `0` disables |
-| `REVIEW_TIMEOUT_SECONDS` | `1080` | `1080` in generated workflows | One total deadline, including backoff and retry, range 1..1200; hosted job ceiling is 20 minutes |
+| `REVIEW_TIMEOUT_SECONDS` | `1080` | `1080` in generated workflows | One total deadline including backoff and retry, range 1..1200. The review job allows 19 minutes here and 20 minutes for adopters. |
 | `REVIEW_PARALLELISM` | Explicit repository variable `4` | `1` | Concurrent requests, range 1..4, sharing the same run-wide budgets |
 | `REVIEW_BATCH_TIMEOUT_SECONDS` | Explicit repository variable `600` | `240` | Per-batch deadline including retry/backoff; the remaining total deadline also applies |
 

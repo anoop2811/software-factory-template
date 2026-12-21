@@ -265,6 +265,7 @@ trusted_workflow_guard() {
   head_uses="$(grep -E 'github\.event\.(pull_request\.head\.sha|workflow_run\.head_(sha|branch))|needs\.resolve\.outputs\.sha' "$workflow" || true)"
   if [ "$lane" = repository ]; then
     unsafe_head_uses="$(printf '%s\n' "$head_uses" | grep -vxF "    if: $expected_guard" |
+      grep -vxF '      group: adversarial-review-${{ needs.resolve.outputs.pr }}-${{ github.sha }}-${{ needs.resolve.outputs.sha }}' |
       grep -vE '^          SOURCE_BRANCH: \$\{\{ github\.event\.workflow_run\.head_branch \}\}$|^          SOURCE_SHA: \$\{\{ github\.event\.workflow_run\.head_sha \}\}$|^      EXPECTED_HEAD: \$\{\{ needs\.resolve\.outputs\.sha \}\}$|^          key: factory-review-v1-.*\$\{\{ needs\.resolve\.outputs\.sha \}\}.*$' || true)"
   else
     unsafe_head_uses="$(printf '%s\n' "$head_uses" | grep -vE '^      EXPECTED_HEAD: \$\{\{ github\.event\.pull_request\.head\.sha \}\}$|^          key: factory-review-v1-.*\$\{\{ github\.event\.pull_request\.head\.sha \|\| github\.sha \}\}.*$' || true)"

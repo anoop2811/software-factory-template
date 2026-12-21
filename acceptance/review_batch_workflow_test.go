@@ -15,6 +15,7 @@ import (
 )
 
 type ciReviewWorkflow struct {
+	Name        string            `yaml:"name"`
 	On          map[string]any    `yaml:"on"`
 	Concurrency any               `yaml:"concurrency"`
 	CacheMode   string            `yaml:"cache-mode"`
@@ -272,7 +273,11 @@ var _ = Describe("Budgeted review workflow security and publication", func() {
 var _ = Describe("Repository review admission", func() {
 	// per docs/DECISION_LOG.md:9886
 	// per docs/DECISION_LOG.md:9902
+	// per docs/DECISION_LOG.md:9913
 	It("admits only a fresh Template CI request or a default branch dispatch before granting write access", func() {
+		producer := ciReviewLoadWorkflow(".github/workflows/ci.yml")
+		Expect(producer.Name).To(Equal("Template CI"))
+		Expect(producer.On).To(HaveKeyWithValue("pull_request", HaveKeyWithValue("branches", ContainElement("main"))))
 		w := ciReviewLoadWorkflow(repositoryReviewPath)
 		Expect(w.On).To(HaveLen(2))
 		Expect(w.On).To(HaveKeyWithValue("workflow_run", map[string]any{"workflows": []any{"Template CI"}, "types": []any{"requested"}}))
@@ -301,7 +306,7 @@ var _ = Describe("Repository review admission", func() {
 		Expect(review.Env["PR"]).To(Equal("${{ needs.resolve.outputs.pr }}"))
 		Expect(review.Env["EXPECTED_HEAD"]).To(Equal("${{ needs.resolve.outputs.sha }}"))
 		Expect(review.Env["EXPECTED_BASE"]).To(Equal("${{ github.sha }}"))
-		Expect(review.Concurrency.Group).To(ContainSubstring("needs.resolve.outputs.pr"))
+		Expect(review.Concurrency.Group).To(Equal("adversarial-review-${{ needs.resolve.outputs.pr }}-${{ github.sha }}-${{ needs.resolve.outputs.sha }}"))
 		Expect(review.Concurrency.Cancel).To(BeTrue())
 	})
 
@@ -364,7 +369,8 @@ printf '%s\n' "$RESPONSE"
 				args, readErr := os.ReadFile(filepath.Join(root, "args"))
 				Expect(readErr).NotTo(HaveOccurred())
 				if tc.manual == "" {
-					Expect(strings.Split(string(args), "\n")).To(ContainElements("head=fixture:"+branch, "base=main"))
+					Expect(string(args)).To(ContainSubstring("--method\nGET\n"))
+					Expect(strings.Split(string(args), "\n")).To(ContainElements("repos/fixture/project/pulls", "state=open", "per_page=2", "head=fixture:"+branch, "base=main"))
 				} else {
 					Expect(string(args)).To(ContainSubstring("repos/fixture/project/pulls/7"))
 				}

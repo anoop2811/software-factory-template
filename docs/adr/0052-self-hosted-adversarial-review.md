@@ -1,6 +1,8 @@
 # ADR-0052: enable the repository's OpenRouter adversarial review
 
-Status: accepted for implementation, 2026-09-06.
+Status: accepted for implementation, 2026-09-06. [Decision 213](../DECISION_LOG.md#decision-213-2026-12-21-utc--start-repository-reviews-from-trusted-template-ci-requests)
+supersedes the trigger for this repository. See the [current workflow](../SELF_HOSTING.md#adversarial-ci-review).
+The generated adopter lane still uses `pull_request_target`.
 
 The user explicitly requested adversarial review in CI for this repository,
 using OpenRouter and GLM 5.3 Flash. Enable the existing opt-in lane described

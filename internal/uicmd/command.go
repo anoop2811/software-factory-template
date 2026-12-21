@@ -107,7 +107,7 @@ func (c *console) record(parent context.Context, days int) func() {
 		defer stop()
 		report, err := telemetry.Sync(readCtx, ".", time.Now(), days)
 		if err != nil {
-			report = telemetry.Report{Unavailable: true}
+			report = telemetry.Report{Retention: days, Unavailable: true}
 		}
 		c.history.Store(&report)
 	}

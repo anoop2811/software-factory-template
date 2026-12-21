@@ -91,6 +91,26 @@ var _ = Describe("Local telemetry imports", func() {
 			}))
 		}
 	})
+	It("rejects malformed ledger counters before offline recording and preserves the last readable image", func(ctx SpecContext) {
+		current := time.Now().UTC()
+		row := run("valid", 0)
+		row["started_at"] = current.Format(time.RFC3339)
+		write(row)
+		telemetry.Record(ctx, root, nil)
+		original, err := os.ReadFile(database)
+		Expect(err).NotTo(HaveOccurred())
+		for _, bad := range []any{"abc", "+5", "007", -1, 0.5} {
+			row["tokens"] = map[string]any{"input_tokens": bad}
+			write(row)
+			telemetry.Record(ctx, root, nil)
+			Expect(os.ReadFile(database)).To(Equal(original))
+		}
+		Expect(os.Remove(ledger)).To(Succeed())
+		report, err := telemetry.Sync(ctx, root, current, 90)
+		Expect(err).NotTo(HaveOccurred())
+		Expect(report.Days).To(HaveLen(1))
+		Expect(report.Days[0].InputKnown).To(BeZero())
+	})
 	It("attempts bounded recording for an already-published interrupted run", func(ctx SpecContext) {
 		item := run("interrupted", 0)
 		item["started_at"] = time.Now().UTC().Format(time.RFC3339)

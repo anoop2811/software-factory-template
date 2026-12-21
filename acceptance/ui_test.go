@@ -27,7 +27,7 @@ var _ = Describe("Read-only Factory Console", func() {
 		out := publicCommand(root, cwd, "ui", []string{"--help"}, nil)
 		Expect(out.status).To(BeZero(), out.stderr)
 		Expect(out.stdout).To(ContainSubstring("factory ui"))
-		Expect(out.stdout).To(ContainSubstring("invalid"))
+		Expect(out.stdout).To(And(ContainSubstring("--history"), ContainSubstring("--no-history"), ContainSubstring("FACTORY_HISTORY_DAYS")))
 		for _, arg := range []string{"--host=0.0.0.0", "outside"} {
 			result := publicCommand(root, cwd, "ui", []string{arg}, nil)
 			Expect(result.status).To(Equal(2))
@@ -333,6 +333,7 @@ var _ = Describe("Factory Console history", func() {
 		writeFixture(db, []byte("foreign history"), 0600)
 		body := snapshot()
 		Expect(body).To(ContainSubstring(`"unavailable":true`))
+		Expect(body).To(ContainSubstring(`"retention":90`))
 		Expect(body).To(ContainSubstring("private-run-one"))
 		Expect(os.ReadFile(db)).To(Equal([]byte("foreign history")))
 	}, SpecTimeout(60*time.Second))

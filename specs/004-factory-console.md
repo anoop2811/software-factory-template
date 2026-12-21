@@ -88,6 +88,8 @@ Show up to five recent check results with outcome, duration and available
 exit code. Allow only known diagnostic categories from bounded check output.
 Never expose arbitrary diagnostics, paths, commands or unrecognized extensions.
 Distinguish missing evidence from a passing check. Preserve older checkpoints.
+Use the first matching category in priority order (missing command, permission
+denied, build failure, test failure, deadline). A signal cannot prove causality.
 
 ## 9. Out of Scope
 

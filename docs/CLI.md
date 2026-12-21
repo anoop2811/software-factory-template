@@ -407,9 +407,11 @@ after v0.3.0.
 Start with **Needs you**. Select a task to see why it needs attention.
 The task panel shows up to five recent project checks, newest first, with
 recorded outcome, exit code and duration when available. New failed checks
-can include a recognized test, build, timeout, permission or missing-command
-signal. Treat this as a clue. Output can be ambiguous and the factory does
-not save the raw text. Earlier checkpoints may have no diagnostic.
+can include one signal. When several match, the first category in this
+list wins regardless of output order — missing command, permission denied,
+build failure, test failure, timeout. Matching is case-sensitive. Treat the
+signal as a clue. Raw output is discarded. Unrecognized messages and older
+checkpoints may have no diagnostic.
 **View status command** reveals a read-only CLI summary. The task panel
 shows **Overview**, **Attempts** and **Context**.
 On a narrow screen, use **Back to board** to return to the selected card.

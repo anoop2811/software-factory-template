@@ -30,6 +30,7 @@ jobs:
       pull-requests: read
     outputs:
       pr: ${{ steps.lookup.outputs.pr }}
+      base: ${{ steps.lookup.outputs.base }}
       sha: ${{ steps.lookup.outputs.sha }}
     steps:
       - name: Resolve one open PR at the exact requested revision
@@ -53,6 +54,8 @@ jobs:
               -f "head=$GITHUB_REPOSITORY_OWNER:$SOURCE_BRANCH" -F per_page=2 > "$RUNNER_TEMP/pr.json"
           fi
 
+          # The PR comparison base can lag the trusted checkout. It is
+          # only review data. See docs/DECISION_LOG.md:9925.
           # Slurp wraps the one API document. Unwrapping it leaves a list
           # for automatic lookup or a single PR object for manual dispatch.
           identity=$(jq -sr '
@@ -63,14 +66,15 @@ jobs:
             else
               select((.number | tostring) == env.MANUAL_PR)
             end |
-            select(.state == "open" and .base.ref == env.DEFAULT_BRANCH and .base.sha == env.GITHUB_SHA
-              and .base.repo.full_name == env.GITHUB_REPOSITORY and .head.repo.full_name == env.GITHUB_REPOSITORY
+            select(.state == "open" and .base.ref == env.DEFAULT_BRANCH and .base.repo.full_name == env.GITHUB_REPOSITORY
+              and (.base.sha | type == "string" and length == 40 and test("^[0-9a-f]+$"))
+              and .head.repo.full_name == env.GITHUB_REPOSITORY
               and (.number | type == "number" and . == floor and . >= 1 and . <= 1000000000)
               and (.head.sha | type == "string" and length == 40 and test("^[0-9a-f]+$"))) |
-            "pr=\(.number)\nsha=\(.head.sha)"
+            "pr=\(.number)\nbase=\(.base.sha)\nsha=\(.head.sha)"
           ' "$RUNNER_TEMP/pr.json")
           if [[ -z "$identity" ]]; then
-            echo "No unique, current same-repository PR targets the trusted revision."
+            echo "No unique, current same-repository PR matches the requested revision and default branch."
             [[ "$GITHUB_EVENT_NAME" == workflow_run ]] || exit 1
             echo 'Review skipped. No single open PR matched the requested revision and default branch. No model call was made.' >> "$GITHUB_STEP_SUMMARY"
             exit 0
@@ -82,7 +86,7 @@ jobs:
     # docs/adr/0112-bounded-parallel-review.md:79.
     cache-mode: write
     needs: resolve
-    if: needs.resolve.outputs.pr != '' && needs.resolve.outputs.sha != '' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    if: needs.resolve.outputs.pr != '' && needs.resolve.outputs.base != '' && needs.resolve.outputs.sha != '' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
     runs-on: ubuntu-latest
     timeout-minutes: 19
     permissions:
@@ -91,15 +95,15 @@ jobs:
       checks: write
     concurrency:
       # A late lookup must not cancel a newer revision. docs/DECISION_LOG.md:9913.
-      group: adversarial-review-${{ needs.resolve.outputs.pr }}-${{ github.sha }}-${{ needs.resolve.outputs.sha }}
+      group: adversarial-review-${{ needs.resolve.outputs.pr }}-${{ needs.resolve.outputs.base }}-${{ needs.resolve.outputs.sha }}
       cancel-in-progress: true
     env:
       PR: ${{ needs.resolve.outputs.pr }}
       REPO: ${{ github.repository }}
-      EXPECTED_BASE: ${{ github.sha }}
+      EXPECTED_BASE: ${{ needs.resolve.outputs.base }}
       EXPECTED_HEAD: ${{ needs.resolve.outputs.sha }}
     steps:
-      - name: Check out the base commit (trusted — never the PR head)
+      - name: Check out the trusted default branch commit
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.sha }}

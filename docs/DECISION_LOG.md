@@ -9892,14 +9892,14 @@ its separate contract. This changes the repository trigger in ADR-0052.
 A one-minute resolver with only pull-request read access checks the event,
 workflow path, repository and attempt before any privileged work. Treat
 branch names as data. Resolve one open PR via the API, checking the same
-repository on both sides, default target, trusted base SHA and exact
+repository on both sides, default target, valid base SHA and exact
 triggering branch and head. The [PR 219 run](https://github.com/anoop2811/software-factory-template/actions/runs/50850197401)
 returned an empty pull_requests list when inspected after merge. Do not
 depend on that list, artifacts, logs, caches or code from the upstream job.
 Manual dispatch must also resolve a valid open same-repository PR. Skip
 ineligible automatic events. Fail closed on acquisition errors.
 
-Pass only the PR number and exact head SHA to the review job. Scope
+Pass only the PR number and the two PR SHAs to the review job. Scope
 cancellation to an admitted PR. Check out only the trusted default branch
 commit and require the Go client to recheck both SHAs. Keep the existing
 provider limits, authenticated cache, coverage check and manual fallback.
@@ -9921,3 +9921,13 @@ If lookup runs but finds no eligible automatic match, record that the
 review was skipped in the Actions job summary without printing PR data.
 Automatic reruns remain excluded to avoid duplicate charges. Use a new
 manual dispatch from the default branch for intentional retries.
+
+Keep the trusted checkout separate from the PR comparison. Observed on
+2026-12-21 through GitHub's REST API: [an open PR](https://api.github.com/repos/kubernetes/kubernetes/pulls/100600)
+reported base cbe5e309 while [master](https://api.github.com/repos/kubernetes/kubernetes/commits/master)
+was at 6554a3ac. Requiring equality can skip a valid review after the
+default branch moves. Use the event's default-branch commit only for the
+trusted reviewer and its cache namespace. Pass the validated PR base SHA
+as a third data output for the Go client's exact comparison and the
+PR/base/head cancellation group. Recheck both PR commits before spending
+or publishing. Never use the PR comparison base for checkout.

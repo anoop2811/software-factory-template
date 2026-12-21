@@ -217,7 +217,9 @@ trusted_workflow_guard() {
     repository)
       resolver="$(sed -n '/^  resolve:$/,/^    runs-on:/s/^    if: //p' "$workflow")"
       [ "$resolver" = "github.ref == format('refs/heads/{0}', github.event.repository.default_branch) && (github.event_name == 'workflow_dispatch' || (github.event_name == 'workflow_run' && github.event.workflow_run.event == 'pull_request' && github.event.workflow_run.path == '.github/workflows/ci.yml' && github.event.workflow_run.head_repository.full_name == github.repository && github.event.workflow_run.run_attempt == 1 && github.run_attempt == 1))" ] || return 1
-      expected_guard="needs.resolve.outputs.pr != '' && needs.resolve.outputs.sha != '' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)"
+      # The trusted checkout and the PR comparison base can differ. docs/DECISION_LOG.md:9925.
+      sed -n '/^  resolve:$/,/^  review:$/p' "$workflow" | grep -F '.base.ref == env.DEFAULT_BRANCH and ' >/dev/null || return 1
+      expected_guard="needs.resolve.outputs.pr != '' && needs.resolve.outputs.base != '' && needs.resolve.outputs.sha != '' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)"
       expected_ref='          ref: ${{ github.sha }}'
       ;;
     adopter)
@@ -265,7 +267,7 @@ trusted_workflow_guard() {
   head_uses="$(grep -E 'github\.event\.(pull_request\.head\.sha|workflow_run\.head_(sha|branch))|needs\.resolve\.outputs\.sha' "$workflow" || true)"
   if [ "$lane" = repository ]; then
     unsafe_head_uses="$(printf '%s\n' "$head_uses" | grep -vxF "    if: $expected_guard" |
-      grep -vxF '      group: adversarial-review-${{ needs.resolve.outputs.pr }}-${{ github.sha }}-${{ needs.resolve.outputs.sha }}' |
+      grep -vxF '      group: adversarial-review-${{ needs.resolve.outputs.pr }}-${{ needs.resolve.outputs.base }}-${{ needs.resolve.outputs.sha }}' |
       grep -vE '^          SOURCE_BRANCH: \$\{\{ github\.event\.workflow_run\.head_branch \}\}$|^          SOURCE_SHA: \$\{\{ github\.event\.workflow_run\.head_sha \}\}$|^      EXPECTED_HEAD: \$\{\{ needs\.resolve\.outputs\.sha \}\}$|^          key: factory-review-v1-.*\$\{\{ needs\.resolve\.outputs\.sha \}\}.*$' || true)"
   else
     unsafe_head_uses="$(printf '%s\n' "$head_uses" | grep -vE '^      EXPECTED_HEAD: \$\{\{ github\.event\.pull_request\.head\.sha \}\}$|^          key: factory-review-v1-.*\$\{\{ github\.event\.pull_request\.head\.sha \|\| github\.sha \}\}.*$' || true)"
@@ -308,12 +310,15 @@ trusted_base_guard() {
 
     # Negative controls retain the old untrusted-checkout/missing-guard checks
     # and cover the newly permitted manual-dispatch and data-only head paths.
-    for mutation in missing-guard untrusted-checkout missing-default-target unguarded-dispatch persisted-credentials execute-head-expression execute-head-variable checkout-derived-head execute-source-branch; do
+    for mutation in missing-guard untrusted-checkout missing-default-target missing-pr-base-ref unguarded-dispatch persisted-credentials execute-head-expression execute-head-variable checkout-derived-head execute-source-branch; do
       case "$mutation" in
         missing-guard) sed '/^    if: /d' "$workflow" ;;
         untrusted-checkout) sed 's/^          ref: .*/          ref: ${{ github.event.pull_request.head.sha }}/' "$workflow" ;;
         missing-default-target) sed -e 's/ \&\& github.event.pull_request.base.ref == github.event.repository.default_branch//' \
           -e "s|^    if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch) \&\& |    if: |" "$workflow" ;;
+        missing-pr-base-ref)
+          [ "$lane" = repository ] || continue
+          sed 's/\.base\.ref == env\.DEFAULT_BRANCH and //' "$workflow" ;;
         unguarded-dispatch) sed "s/ \&\& github.ref == format('refs\/heads\/{0}', github.event.repository.default_branch)//" "$workflow" ;;
         persisted-credentials) sed 's/persist-credentials: false/persist-credentials: true/' "$workflow" ;;
         execute-head-expression) sed '/^        run: |$/a\

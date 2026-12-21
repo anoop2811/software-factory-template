@@ -2,6 +2,7 @@ package acceptance_test
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"os"
 	"os/exec"
@@ -274,6 +275,7 @@ var _ = Describe("Repository review admission", func() {
 	// per docs/DECISION_LOG.md:9886
 	// per docs/DECISION_LOG.md:9902
 	// per docs/DECISION_LOG.md:9913
+	// per docs/DECISION_LOG.md:9925
 	It("admits only a fresh Template CI request or a default branch dispatch before granting write access", func() {
 		producer := ciReviewLoadWorkflow(".github/workflows/ci.yml")
 		Expect(producer.Name).To(Equal("Template CI"))
@@ -300,36 +302,58 @@ var _ = Describe("Repository review admission", func() {
 		Expect(step.Env["SOURCE_SHA"]).To(Equal("${{ github.event.workflow_run.head_sha }}"))
 		Expect(step.Env["DEFAULT_BRANCH"]).To(Equal("${{ github.event.repository.default_branch }}"))
 		Expect(step.Env["MANUAL_PR"]).To(Equal("${{ inputs.pr }}"))
-		Expect(resolve.Outputs).To(Equal(map[string]string{"pr": "${{ steps.lookup.outputs.pr }}", "sha": "${{ steps.lookup.outputs.sha }}"}))
+		Expect(resolve.Outputs).To(Equal(map[string]string{
+			"pr": "${{ steps.lookup.outputs.pr }}", "sha": "${{ steps.lookup.outputs.sha }}", "base": "${{ steps.lookup.outputs.base }}",
+		}))
 		Expect(review.Needs).To(Equal("resolve"))
 		Expect(review.If).To(ContainSubstring("needs.resolve.outputs.pr"))
 		Expect(review.Env["PR"]).To(Equal("${{ needs.resolve.outputs.pr }}"))
 		Expect(review.Env["EXPECTED_HEAD"]).To(Equal("${{ needs.resolve.outputs.sha }}"))
-		Expect(review.Env["EXPECTED_BASE"]).To(Equal("${{ github.sha }}"))
-		Expect(review.Concurrency.Group).To(Equal("adversarial-review-${{ needs.resolve.outputs.pr }}-${{ github.sha }}-${{ needs.resolve.outputs.sha }}"))
+		Expect(review.Env["EXPECTED_BASE"]).To(Equal("${{ needs.resolve.outputs.base }}"))
+		Expect(review.Concurrency.Group).To(Equal("adversarial-review-${{ needs.resolve.outputs.pr }}-${{ needs.resolve.outputs.base }}-${{ needs.resolve.outputs.sha }}"))
 		Expect(review.Concurrency.Cancel).To(BeTrue())
 	})
 
 	// per docs/DECISION_LOG.md:9892
 	// per docs/DECISION_LOG.md:9899
 	// per docs/DECISION_LOG.md:9920
+	// per docs/DECISION_LOG.md:9925
 	It("resolves a unique live identity without executing branch data or trusting upstream PR lists", func() {
 		job := ciReviewLoadWorkflow(repositoryReviewPath).Jobs["resolve"]
 		Expect(job.Steps).To(HaveLen(1))
 		const branch = "topic/$(touch${IFS}pwned)"
-		const pr = `{"number":7,"state":"open","head":{"ref":"` + branch + `","sha":"` + ciReviewHead + `","repo":{"full_name":"fixture/project"}},"base":{"sha":"` + ciReviewBase + `","ref":"main","repo":{"full_name":"fixture/project"}}}`
-		const list = "[" + pr + "]"
+		const trustedSHA = "3333333333333333333333333333333333333333"
+		type pull struct {
+			number                                                    int
+			state, headRepo, headBranch, headSHA, baseBranch, baseSHA string
+		}
+		response := func(change func(*pull)) string {
+			p := pull{7, "open", "fixture/project", branch, ciReviewHead, "main", ciReviewBase}
+			if change != nil {
+				change(&p)
+			}
+			ref := func(repo, branch, sha string) map[string]any {
+				return map[string]any{"ref": branch, "sha": sha, "repo": map[string]string{"full_name": repo}}
+			}
+			data, err := json.Marshal(map[string]any{"number": p.number, "state": p.state,
+				"head": ref(p.headRepo, p.headBranch, p.headSHA), "base": ref("fixture/project", p.baseBranch, p.baseSHA)})
+			Expect(err).NotTo(HaveOccurred())
+			return string(data)
+		}
+		pr := response(nil)
+		list := func(change func(*pull)) string { return "[" + response(change) + "]" }
 		for _, tc := range []struct{ name, manual, response, outcome string }{
-			{"automatic", "", list, "admit"},
+			{"automatic", "", list(nil), "admit"},
 			{"manual", "7", pr, "admit"},
 			{"empty", "", "[]", "skip"},
-			{"ambiguous", "", "[" + pr + "," + strings.Replace(pr, "7", "8", 1) + "]", "skip"},
-			{"fork", "", strings.Replace(list, "fixture/project", "other/project", 1), "skip"},
-			{"stale head", "", strings.Replace(list, ciReviewHead, ciReviewBase, 1), "skip"},
-			{"stale base", "", strings.Replace(list, ciReviewBase, ciReviewHead, 1), "skip"},
-			{"wrong branch", "", strings.Replace(list, branch, "elsewhere", 1), "skip"},
-			{"wrong target", "", strings.Replace(list, "main", "feature", 1), "skip"},
-			{"closed", "", strings.Replace(list, "open", "closed", 1), "skip"},
+			{"ambiguous", "", "[" + pr + "," + response(func(p *pull) { p.number = 8 }) + "]", "skip"},
+			{"fork", "", list(func(p *pull) { p.headRepo = "other/project" }), "skip"},
+			{"stale head", "", list(func(p *pull) { p.headSHA = ciReviewBase }), "skip"},
+			{"invalid base", "", list(func(p *pull) { p.baseSHA = "not-a-sha" }), "skip"},
+			{"manual invalid base", "7", response(func(p *pull) { p.baseSHA = "not-a-sha" }), "error"},
+			{"wrong branch", "", list(func(p *pull) { p.headBranch = "elsewhere" }), "skip"},
+			{"wrong target", "", list(func(p *pull) { p.baseBranch = "feature" }), "skip"},
+			{"closed", "", list(func(p *pull) { p.state = "closed" }), "skip"},
 			{"bad dispatch", "7/merge", pr, "error"},
 			{"API failure", "", "", "error"},
 		} {
@@ -349,7 +373,7 @@ printf '%s\n' "$RESPONSE"
 			cmd.Dir = root
 			cmd.Env = []string{
 				"PATH=" + root + ":" + os.Getenv("PATH"), "GITHUB_REPOSITORY=fixture/project",
-				"GITHUB_REPOSITORY_OWNER=fixture", "GITHUB_SHA=" + ciReviewBase,
+				"GITHUB_REPOSITORY_OWNER=fixture", "GITHUB_SHA=" + trustedSHA,
 				"GITHUB_OUTPUT=" + root + "/out", "RUNNER_TEMP=" + root,
 				"GITHUB_STEP_SUMMARY=" + root + "/summary",
 				"GITHUB_EVENT_NAME=" + event, "DEFAULT_BRANCH=main", "SOURCE_BRANCH=" + source,
@@ -367,7 +391,7 @@ printf '%s\n' "$RESPONSE"
 			out, readErr := os.ReadFile(filepath.Join(root, "out"))
 			Expect(readErr).NotTo(HaveOccurred())
 			if tc.outcome == "admit" {
-				Expect(strings.Fields(string(out))).To(ConsistOf("pr=7", "sha="+ciReviewHead))
+				Expect(strings.Fields(string(out))).To(ConsistOf("pr=7", "sha="+ciReviewHead, "base="+ciReviewBase))
 				args, readErr := os.ReadFile(filepath.Join(root, "args"))
 				Expect(readErr).NotTo(HaveOccurred())
 				if tc.manual == "" {
@@ -383,7 +407,7 @@ printf '%s\n' "$RESPONSE"
 				summary, readErr := os.ReadFile(filepath.Join(root, "summary"))
 				Expect(readErr).NotTo(HaveOccurred())
 				Expect(string(summary)).To(ContainSubstring("Review skipped"))
-				Expect(string(summary)).NotTo(Or(ContainSubstring(branch), ContainSubstring(ciReviewHead), ContainSubstring(ciReviewBase)))
+				Expect(string(summary)).NotTo(Or(ContainSubstring(branch), ContainSubstring(ciReviewHead), ContainSubstring(ciReviewBase), ContainSubstring(trustedSHA)))
 			}
 		}
 	})

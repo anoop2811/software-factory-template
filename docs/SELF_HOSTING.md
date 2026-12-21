@@ -95,7 +95,9 @@ Add the key through GitHub Settings > Secrets and variables > Actions. Never
 commit it. This repository starts review when GitHub first requests **Template
 CI** for a pull request. It runs alongside the tests. A read-only job looks
 up one open PR on the same repository and checks its branch and commit against
-the request and its base against the default branch commit. Forks, other
+the request. The PR must target the default branch. Its comparison base
+can lag the trusted checkout, so the workflow records both PR commits
+separately from the commit used to build the reviewer. Forks, other
 targets, stale requests and CI reruns do not start model calls. Only the
 review job can write checks and comments. It builds the client from the
 trusted default branch and reads the PR diff as data.
@@ -190,7 +192,7 @@ tiers are unchanged. The provider-routing contract remains in
 [ADR-0055](adr/0055-pin-deepseek-review-provider.md); its historical DeepSeek model
 selection is superseded by [Decision 61](DECISION_LOG.md#decision-61-2026-09-08-utc-select-glm-53-flash-for-adversarial-review).
 
-The workflow checks out the trusted base commit. A PR changing these settings
+The workflow checks out the trusted default branch commit. A PR changing these settings
 therefore runs with the previous configuration; the new selection takes effect
 after merge and a subsequent eligible PR event. Fake-HTTP fixtures establish the
 request shape, not live DeepInfra completion or review quality.
@@ -199,7 +201,7 @@ request shape, not live DeepInfra completion or review quality.
 
 The repository workflow selects the Go OpenRouter client described in
 [ADR-0067](adr/0067-streaming-adversarial-review-client.md). It builds the existing
-pinned module from the trusted base commit before supplying the review secret.
+pinned module from the trusted default branch commit before supplying the review secret.
 The PR diff remains data; PR-head code is never built in the privileged job.
 The retained shell entry point delegates to `factory review`; it does not need
 a Codex, Claude Code or OpenCode CLI to make provider HTTP requests.

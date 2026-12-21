@@ -6,9 +6,12 @@ Software AI Factory bootstraps a new or existing repository for development with
 
 ## Quick start
 
+Both setup methods use Git and an authenticated GitHub CLI (`gh`). For the OpenCode plugin, install Node.js and npm before setup.
+
 ### Install with Homebrew
 
-Install the prebuilt CLI once per machine. v0.3.0 supports macOS 15+ and Ubuntu 24.04+ on arm64 and amd64.
+Install the prebuilt CLI once per machine. [Supported platforms](https://github.com/anoop2811/software-factory-template/blob/main/docs/UPGRADING.md#before-upgrading) are macOS 15+ and Ubuntu 24.04+ on arm64 and amd64.
+Review the [formula](https://github.com/anoop2811/homebrew-tap/blob/main/Formula/factory.rb) first. This command adds the third-party tap and installs `gh` as a dependency.
 
 ```sh
 brew install anoop2811/tap/factory
@@ -16,8 +19,7 @@ factory help
 ```
 
 Use the full name. The shorter `brew install factory` can select the [unrelated Factory.app cask](https://formulae.brew.sh/cask/factory).
-If Homebrew asks for trust, review the [formula](https://github.com/anoop2811/homebrew-tap/blob/main/Formula/factory.rb)
-and approve only `anoop2811/tap/factory`. Homebrew also installs GitHub CLI (`gh`).
+If Homebrew asks for trust, approve only `anoop2811/tap/factory`.
 
 ### Set up a project
 
@@ -35,25 +37,31 @@ The initializer authenticates the release, asks for your settings and confirmati
 then installs the project-local `./factory` and tests the gates. Use `./factory`
 inside the project so everyone runs the version selected for that repository.
 
-- Setup attempts to install **OpenCode plugin dependencies** with npm. After installation, run `npm --prefix .opencode audit` and review any findings before using the plugin.
+- Setup attempts to install **OpenCode plugin dependencies** with npm. Run `npm --prefix .opencode audit` after installation and review findings before using the plugin.
 - Pack checks start at the project root. In a **monorepo**, adapt the check command and workflow paths for nested modules or workspaces.
 - **Local Git hooks are opt-in.** Follow the [activation instructions](https://github.com/anoop2811/software-factory-template/blob/main/docs/HOOKS.md#full-pre-push-checks) and preserve existing hooks. The tracked `.githooks/pre-push` only blocks direct updates to `main`. Commit-message lint runs in CI or through `make lint-commits`. Initialization does not install a local `commit-msg` hook.
 
 ### Install without Homebrew
 
-With an authenticated GitHub CLI, run the installer from your project root.
+With `gh` installed and signed in, download and inspect the installer from your project root.
 
 ```sh
-curl -fsSL https://softwareaifactory.sh/install.sh | sh -s -- init --ref v0.3.0 --pack go
-./factory doctor
+installer=$(mktemp)
+curl -fsSL https://softwareaifactory.sh/install.sh -o "$installer" && less "$installer"
 ```
 
-To inspect the installer first, download it with `curl -fsSLO https://softwareaifactory.sh/install.sh`,
-read it, then run `sh install.sh init --ref v0.3.0 --pack go`.
+If the download succeeded and you trust the script, continue in the same terminal.
+
+```sh
+sh "$installer" init --ref v0.3.0 --pack go
+rm -f "$installer"
+./factory doctor
+```
 
 ### Updating the CLI and your project
 
 `brew upgrade anoop2811/tap/factory` updates the global CLI. Existing projects keep their own version.
+The project launcher has its own default upgrade target. Use an exact stable `--ref` to select a different release.
 If you installed the original `software-ai-factory` formula, follow the [Homebrew rename instructions](https://github.com/anoop2811/homebrew-tap#update-the-cli-and-projects-separately).
 
 For a project on v0.2.0 or v0.2.1, preview the move to v0.3.0 from the project root.

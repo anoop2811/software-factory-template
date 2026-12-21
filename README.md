@@ -10,14 +10,13 @@ Both setup methods use Git and an authenticated GitHub CLI (`gh`). For the OpenC
 
 ### Install with Homebrew
 
-Install the prebuilt CLI once per machine. [Supported platforms](https://github.com/anoop2811/software-factory-template/blob/v0.3.0/docs/UPGRADING.md#before-upgrading) are macOS 15+ and Ubuntu 24.04+ on arm64 and amd64.
+Install the prebuilt CLI once per machine. v0.3.0 supports macOS 15+ and Ubuntu 24.04+ on arm64 and amd64.
 Review the [formula](https://github.com/anoop2811/homebrew-tap/blob/main/Formula/factory.rb) first. Homebrew executes Ruby code from this third-party tap and installs `gh` as a dependency.
 Use the full name to distinguish this CLI from the [unrelated Factory.app cask](https://formulae.brew.sh/cask/factory).
 If Homebrew requests [trust](https://docs.brew.sh/Tap-Trust), limit it to the formula with `brew trust --formula anoop2811/tap/factory`.
 
 ```sh
-brew install anoop2811/tap/factory
-factory help
+brew install anoop2811/tap/factory && factory help
 ```
 
 ### Set up a project
@@ -26,19 +25,18 @@ Already have a project-local `./factory`? [Preview an upgrade](#updating-the-cli
 For a new setup, check `gh auth status` and run `gh auth login` if needed.
 The [v0.3.0 CLI](https://github.com/anoop2811/software-factory-template/blob/2a0da8a82a69c8118776a5397c95b55aa336d029/internal/releasecmd/defaults.go#L17) initializes v0.3.0 by default. Run `factory init --help` to check your installed version’s default.
 The first available selection wins, in this order — `--ref`, `FACTORY_REF`, then the CLI default.
-From the root of the Git repository you want to initialize, run the following commands.
+Run this from the root of the Git repository you want to initialize.
 
 ```sh
-factory init --pack go
-./factory doctor
+factory init --pack go && ./factory doctor
 ```
 
 Choose `--pack go,typescript` for both packs or `--pack none` for the core alone.
-The CLI [checks GitHub attestations and SHA-256 digests](https://github.com/anoop2811/software-factory-template/blob/2a0da8a82a69c8118776a5397c95b55aa336d029/internal/releasecmd/acquire.go#L197-L211) for the release assets.
+The CLI [checks GitHub attestations and SHA-256 digests](https://github.com/anoop2811/software-factory-template/blob/2a0da8a82a69c8118776a5397c95b55aa336d029/internal/releasecmd/acquire.go#L197-L219) for the release assets.
 It asks for your settings and confirmation, then installs the project-local `./factory` and tests the gates. Use `./factory`
 inside the project so everyone runs the version selected for that repository.
 
-- Setup attempts to install **OpenCode plugin dependencies** with npm. Run `npm --prefix .opencode audit` after installation and review findings before using the plugin.
+- **OpenCode** setup can finish with an npm warning. If installation failed or `.opencode/package-lock.json` is missing, run `npm --prefix .opencode install --ignore-scripts --package-lock=true`. After a successful install, run `npm --prefix .opencode audit` and review findings before using the plugin.
 - Pack checks start at the project root. In a **monorepo**, adapt the check command and workflow paths for nested modules or workspaces.
 - **Local Git hooks are opt-in.** Follow the [activation instructions](https://github.com/anoop2811/software-factory-template/blob/main/docs/HOOKS.md#full-pre-push-checks) and preserve existing hooks. The tracked `.githooks/pre-push` only blocks direct updates to `main`. Commit-message lint runs in CI or through `make lint-commits`. Initialization does not install a local `commit-msg` hook.
 
@@ -47,22 +45,31 @@ inside the project so everyone runs the version selected for that repository.
 This example uses the Go pack. For both packs, replace `--pack go` with
 `--pack go,typescript` below. Use `--pack none` for the core alone.
 With `gh` installed and signed in, run this block from your project root.
-It downloads the installer from the v0.3.0 commit. Read it in `less` and
-press `q` to return. Type `init` to set up your project, `fetch` to cache
-the template only, or press Enter to cancel. The temporary file is removed
-when the block exits.
+It checks the downloaded installer against the SHA-256 of the v0.3.0 script.
+Read the script in `less`, press `q` to return, then choose an action.
+
+- `init` authenticates the release assets and sets up the project.
+- `fetch` only clones the v0.3.0 Git template or reuses the existing cache unchanged. It skips release asset verification.
+- Press Enter to cancel. The temporary script is removed on exit for all three choices.
 
 ```sh
 (
   installer=$(mktemp) || exit 1
   trap 'rm -f -- "$installer"' EXIT
-  curl -fsSL https://raw.githubusercontent.com/anoop2811/software-factory-template/2a0da8a82a69c8118776a5397c95b55aa336d029/install.sh -o "$installer" || exit 1
+  curl --proto '=https' -fsSL https://raw.githubusercontent.com/anoop2811/software-factory-template/2a0da8a82a69c8118776a5397c95b55aa336d029/install.sh -o "$installer" || exit 1
+  expected=ff3775fab76e39a918c315b575af3a2669af7a9f854009e14de850fe850e7b07
+  if command -v sha256sum >/dev/null 2>&1; then
+    actual=$(sha256sum < "$installer") || exit 1
+  else
+    actual=$(shasum -a 256 < "$installer") || exit 1
+  fi
+  [ "${actual%% *}" = "$expected" ] || { echo 'Installer checksum mismatch' >&2; exit 1; }
   less "$installer" || exit 1
   printf 'Choose init or fetch, or press Enter to cancel > '
   IFS= read -r action || exit 1
   case "$action" in
     init) sh "$installer" init --ref v0.3.0 --pack go && ./factory doctor ;;
-    fetch) sh "$installer" ;;
+    fetch) sh "$installer" --ref v0.3.0 ;;
     *) echo Cancelled. ;;
   esac
 )

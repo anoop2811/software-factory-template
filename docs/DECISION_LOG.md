@@ -9822,3 +9822,59 @@ runs. Preserve all 3,600 identities across the existing 16 partitions, with
 3,179 in base and 28 in default-init. Keep race checks, worker limits and
 deadlines unchanged. This updates the placement described in
 [ADR 0124](adr/0124-ordinary-authenticated-go-installer-bootstrap.md).
+
+## Decision 211 (2026-12-21 UTC) — keep OpenCode dependency installation out of factory setup
+
+A clean lockfile audit of the v0.3.0 OpenCode manifest on 2026-12-21
+reported three high and three critical findings. Repeating the audit with
+the plugin pinned to 1.18.23 and 1.19.6 produced the same counts. These
+are dependency findings. They do not establish reachability in the hook.
+
+Authenticated and local Go initializers must install the hook without
+calling npm, writing an OpenCode package manifest, or replacing an existing
+one. Keep the tracked private, dependency-free source manifest for the
+copy-inventory proof and older readers. The frozen source compatibility
+component retains its original contract. This supersedes the selected
+runtime npm step in Decision 113 (see the npm boundary above) and keeps the installed
+gate proof mandatory. No change to application pack tools or CI commands.
+
+Use only runtime built-ins and local types in the adapter. Preserve the
+shared denial script and role mapping. Upgrades retain project-owned files,
+including manifests and locks. Document how to retire the old dependency
+after reviewing local customizations. Do not remove arbitrary packages or
+run a package manager on upgrade.
+
+OpenCode can independently install its own SDK on startup. The [1.18.23
+loader](https://github.com/anomalyco/opencode/blob/v1.18.23/packages/opencode/src/config/config.ts#L438-L450)
+requests its version of the plugin, and the [package manager](https://github.com/anomalyco/opencode/blob/v1.18.23/packages/core/src/npm.ts#L139-L189)
+checks project dependencies. Removing the factory's install step does
+not remediate packages managed by that client.
+
+Preserve an existing `.opencode/.gitignore` byte for byte during Go
+initialization so local rules for private files survive. Seed the template
+ignore file only when absent. Check the private, dependency-free source
+manifest against the committed snapshot, since a running client can
+rewrite the working copy.
+
+## Decision 212 (2026-12-21 UTC) — qualify setup and reject inconclusive OpenCode checks
+
+The first packaged setup preview with Decision 211 refused its own workflow.
+Keep the historical initializer recipes and qualify one additional complete
+generation, the lock-aware recipe with exactly the reviewed command, plan
+and boundary files changed together. The renderer is identical. Reject mixed
+generations and unknown files as before. See docs/adr/0147-installed-ci-migration-preview.md:63.
+
+A cold source run on 2026-12-21 returned SIGTERM at 5004 ms after the
+shared script had already printed DENIED. The adapter treated that as success.
+Under specs/001-go-runtime-conversion.md:333, explicitly correct that behavior.
+For OpenCode implementer edits and writes, only a successful check permits
+the edit. Exit 2 remains a policy denial. A missing script, timeout, signal
+or other failure blocks with a distinct diagnostic. Keep the existing behavior
+for other roles. Never parse stderr for authorization. Exercise the actual
+adapter with a controlled script in template CI, without installing npm
+packages or calling a model. This supersedes the OpenCode implementer
+fail-open exception in the hooks guide.
+
+[OpenCode 1.18.23 hook definitions](https://github.com/anomalyco/opencode/blob/v1.18.23/packages/plugin/src/index.ts#L234-L278)
+checked on 2026-12-21 place the agent on chat messages, arguments on the
+before callback's output and on the after callback's input.

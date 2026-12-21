@@ -6,7 +6,7 @@ Software AI Factory bootstraps a new or existing repository for development with
 
 ## Quick start
 
-Both setup methods use Git and an authenticated GitHub CLI (`gh`). For the OpenCode plugin, install Node.js and npm before setup.
+Both setup methods use Git and an authenticated GitHub CLI (`gh`). The published v0.3.0 initializer and the legacy compatibility path attempt an optional OpenCode dependency install, even if you use another agent. Only that step needs Node.js and npm.
 
 ### Install with Homebrew
 
@@ -36,7 +36,7 @@ The CLI [checks GitHub attestations and SHA-256 digests](https://github.com/anoo
 It asks for your settings and confirmation, then installs the project-local `./factory` and tests the gates. Use `./factory`
 inside the project so everyone runs the version selected for that repository.
 
-- **OpenCode** setup can finish with an npm warning. If installation failed or `.opencode/package-lock.json` is missing, run `npm --prefix .opencode install --ignore-scripts --package-lock=true`. After a successful install, run `npm --prefix .opencode audit` and review findings before using the plugin.
+- **OpenCode** users should [review existing dependencies](https://github.com/anoop2811/software-factory-template/blob/main/docs/UPGRADING.md#opencode-dependencies) before running the client. The unreleased Go initializer skips npm and installs the hook directly. OpenCode itself can still install packages.
 - Pack checks start at the project root. In a **monorepo**, adapt the check command and workflow paths for nested modules or workspaces.
 - **Local Git hooks are opt-in.** Follow the [activation instructions](https://github.com/anoop2811/software-factory-template/blob/main/docs/HOOKS.md#full-pre-push-checks) and preserve existing hooks. The tracked `.githooks/pre-push` only blocks direct updates to `main`. Commit-message lint runs in CI or through `make lint-commits`. Initialization does not install a local `commit-msg` hook.
 

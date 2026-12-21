@@ -8,6 +8,37 @@ You continue to use `./factory` in your project. Thin executable and sourceable
 adapters retain supported old paths for hooks and automation. Regular users do
 not need the separate maintainer staging/packaging tools. See [CLI.md](CLI.md).
 
+## OpenCode dependencies
+
+The published v0.3.0 initializer attempts an optional npm install in
+`.opencode/`. A missing lockfile is not a reason to retry it. The hook in
+that release imports the SDK only for TypeScript checking. The unreleased
+Go initializer installs the hook without an SDK import, a package manifest
+or an npm invocation. This change does not affect your application packages.
+
+Upgrading preserves the existing project hook and dependencies. To adopt
+the new timeout protection, compare `.opencode/plugin/factory-hooks.ts`
+with the adapter in the reviewed source revision you selected. Back up
+the original and merge the changes into any custom hook. Replacing only
+the CLI leaves the old adapter's behavior in place.
+
+To review a previous installation, close OpenCode first.
+
+1. Inspect `git status --short --ignored -- .opencode` and the files on
+   disk. Check for other plugins and local edits, including untracked files.
+   If the npm manifest and lockfile exist, `npm --prefix .opencode audit`
+   sends dependency information to your configured registry. Run it only
+   if your policy allows that.
+2. If the only dependency is `@opencode-ai/plugin` and no other plugin or
+   type checker needs it, move the manifest, matching generated lockfile
+   and `.opencode/node_modules` to a private backup outside the repository.
+   Keep the hook, configuration and agents. With a shared manifest, review
+   the dependency with the project owner and keep unrelated packages intact.
+3. Review any tracked changes before committing. Restore the backup if a
+   local plugin or editor still needs it. [OpenCode 1.18.23](https://github.com/anomalyco/opencode/blob/v1.18.23/packages/opencode/src/config/config.ts#L438-L450)
+   can add the SDK back on startup. Check the resulting files again before
+   committing. Updating Factory does not patch the OpenCode client.
+
 ## Earlier experimental Go installations
 
 Use the freshly downloaded installer in steps 1 and 2 for both preview and

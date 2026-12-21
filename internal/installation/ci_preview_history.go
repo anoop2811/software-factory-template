@@ -160,7 +160,7 @@ func ciRecipePath(path string) bool {
 }
 
 func matchesGeneratedCIRecipe(image staging.Inspection) bool {
-	return ciExactRecipe(image, ciGeneratedRecipe) || ciExactRecipe(image, ciLockIgnoreRecipe)
+	return ciExactRecipe(image, ciGeneratedRecipe) || ciExactRecipe(image, ciLockIgnoreRecipe) || ciExactRecipe(image, ciNoNPMRecipe)
 }
 
 func ciExactRecipe(image staging.Inspection, recipe map[string]string) bool {

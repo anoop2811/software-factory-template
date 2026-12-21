@@ -44,6 +44,9 @@ jobs:
       - name: Development regressions (current and historical coverage)
         run: ./scripts/selftest/development.sh
 
+      - name: OpenCode hook behavior without npm dependencies
+        run: node --experimental-strip-types scripts/selftest/opencode-hook.mjs
+
       - name: Adversarial review request fixtures (no API calls)
         run: ./scripts/selftest/adversarial-review.sh
 

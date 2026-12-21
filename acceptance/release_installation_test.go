@@ -316,14 +316,15 @@ var _ = Describe("Whole installation upgrade release candidate handoff", Ordered
 
 	// per docs/adr/0101-go-release-handoff.md:148
 	// per docs/DECISION_LOG.md:9052
+	// per docs/DECISION_LOG.md:9833
 	It("initializes a real selected Go installation from the authenticated complete image", func() {
 		f, driver := handoffNativeFixture(fixtures.image)
-		// per docs/DECISION_LOG.md:4873
-		handoffNPMLifecycleFixture(f)
+		handoffPoisonNPM(f)
 		target := filepath.Join(f.cwd, "new governed project")
 		result := handoffCooperativeProcess(f.cwd, f.environment, nativeInitAnswers("y"), []string{f.root}, driver, "init", target, "--go-candidate", handoffVersion, "--pack", "none")
 		Expect(result.status).To(Equal(0), "%+v", result)
-		handoffNPMLifecyclePreserved(f, target)
+		handoffCheckOpenCodeHook(f, target)
+		handoffCheckFreshOpenCode(target)
 		ignore, err := os.ReadFile(filepath.Join(target, ".gitignore"))
 		Expect(err).NotTo(HaveOccurred())
 		Expect(strings.Split(string(ignore), "\n")).To(ContainElement("/.factory/runtime-transition.lock"))

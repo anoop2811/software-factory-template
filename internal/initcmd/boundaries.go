@@ -28,7 +28,9 @@ func preflightExternal(ctx context.Context, target *tree, plan []asset) error {
 			}
 		}
 	}
-	paths := []string{".claude/settings.json", ".mcp.json", ".github/workflows/adversarial-review.yml", "factory.yaml.factory-bak", ".opencode/package-lock.json"}
+	// Keep rejecting unsafe paths even when Go setup leaves both OpenCode
+	// package files untouched. This is a read-only check. docs/DECISION_LOG.md:9833.
+	paths := []string{".claude/settings.json", ".mcp.json", ".github/workflows/adversarial-review.yml", "factory.yaml.factory-bak", ".opencode/package.json", ".opencode/package-lock.json"}
 	for role := range document.Agent {
 		if role == "" || strings.ContainsAny(role, "/\\. \t\r\n\x00") {
 			return errors.New("unsafe template role name")

@@ -451,6 +451,38 @@ var _ = Describe("Installed CI migration preview", func() {
 		Expect(ErrorStatus(err)).To(Equal(1))
 	})
 
+	// per docs/DECISION_LOG.md:9861
+	It("qualifies the npm-free initializer only as a complete lock-aware generation", func() {
+		image := ciPreviewOldImage(ciworkflow.Release{SourceRevision: ciPreviewRevision})
+		// The first two changes introduced lock handling. The final three
+		// removed npm setup. Every other subset mixes generations.
+		paths := []string{"selection.go", "ci.go", "command.go", "boundaries.go", "plan.go"}
+		original, current := map[string][]byte{}, map[string][]byte{}
+		for _, name := range paths {
+			path := "internal/initcmd/" + name
+			original[path] = image.Assets[path]
+			data, err := os.ReadFile(filepath.Join("../..", path))
+			Expect(err).NotTo(HaveOccurred())
+			Expect(data).NotTo(Equal(original[path]), path)
+			current[path] = data
+		}
+		for mask := range 1 << len(paths) {
+			for bit, name := range paths {
+				path := "internal/initcmd/" + name
+				image.Assets[path] = original[path]
+				if mask&(1<<bit) != 0 {
+					image.Assets[path] = current[path]
+				}
+			}
+			for i := range image.Manifest.Assets {
+				asset := &image.Manifest.Assets[i]
+				data := image.Assets[asset.Path]
+				asset.Bytes, asset.SHA256 = int64(len(data)), fmt.Sprintf("%x", sha256.Sum256(data))
+			}
+			Expect(matchesGeneratedCIRecipe(image)).To(Equal(mask == 0 || mask == 0b00011 || mask == 0b11111), "changed files mask %05b", mask)
+		}
+	})
+
 	// per docs/adr/0147-installed-ci-migration-preview.md:63
 	// per docs/adr/0147-installed-ci-migration-preview.md:75
 	// per docs/DECISION_LOG.md:9056

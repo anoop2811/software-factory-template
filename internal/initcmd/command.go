@@ -307,26 +307,20 @@ func externalStages(ctx context.Context, target string, v map[string]string, o o
 		}
 		return err == nil && result.ExitCode != nil && *result.ExitCode == 0, nil
 	}
-	if err := output.WriteEvent(ctx, stdout, []byte("\nInstalling opencode plugin dependencies...\n")); err != nil {
-		return err
-	}
-	npmArgs := []string{"npm", "install"}
-	if goSelected {
-		// Optional dependency setup must not introduce an interpreter prerequisite.
-		// docs/DECISION_LOG.md:4873.
-		npmArgs = append(npmArgs, "--ignore-scripts")
-	}
-	ok, err := stage(filepath.Join(target, ".opencode"), npmArgs, true)
-	if err != nil {
-		return err
-	}
-	if !ok {
-		message := "  npm install failed — run manually in .opencode/\n"
-		if goSelected {
-			message = "  npm install failed — retry npm install --ignore-scripts in .opencode/\n"
-		}
-		if err := output.WriteEvent(ctx, stdout, []byte(message)); err != nil {
+	// Only the legacy compatibility component replays the npm step.
+	// docs/DECISION_LOG.md:9833.
+	if !goSelected {
+		if err := output.WriteEvent(ctx, stdout, []byte("\nInstalling opencode plugin dependencies...\n")); err != nil {
 			return err
+		}
+		ok, err := stage(filepath.Join(target, ".opencode"), []string{"npm", "install"}, true)
+		if err != nil {
+			return err
+		}
+		if !ok {
+			if err := output.WriteEvent(ctx, stdout, []byte("  npm install failed — run manually in .opencode/\n")); err != nil {
+				return err
+			}
 		}
 	}
 	if err := output.WriteEvent(ctx, stdout, []byte("\nApplying models to opencode, Claude, and Codex...\n")); err != nil {
@@ -335,7 +329,7 @@ func externalStages(ctx context.Context, target string, v map[string]string, o o
 	// Invoke the canonical Go implementation; source scripts are installation
 	// data and cannot select a second synchronization implementation.
 	// docs/adr/0099-native-factory-orchestration.md:34.
-	err = synccmd.Execute(ctx, nil, target, environment, stdout, stderr)
+	err := synccmd.Execute(ctx, nil, target, environment, stdout, stderr)
 	if ctx.Err() != nil || errors.Is(err, synccmd.ErrUnsafe) {
 		return errors.Join(ctx.Err(), err)
 	}
@@ -365,6 +359,7 @@ func externalStages(ctx context.Context, target string, v map[string]string, o o
 	if err := output.WriteEvent(ctx, stdout, []byte("\n=== Post-install attestation: break/fix self-test of installed gates ===\n")); err != nil {
 		return err
 	}
+	var ok bool
 	if goSelected {
 		err = installedproof.Run(ctx, target, stdout)
 		ok = err == nil

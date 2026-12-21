@@ -74,7 +74,7 @@ func serve(ctx context.Context, out io.Writer, days int) error {
 	c := &console{host: listener.Addr().String(), prefix: "/" + hex.EncodeToString(token[:]) + "/", reading: make(chan struct{}, 1)}
 	mode := "read-only"
 	if days > 0 {
-		mode = "local history configured"
+		mode = "local history configured (see console for status)"
 		stopHistory := c.record(ctx, days)
 		defer stopHistory()
 	}

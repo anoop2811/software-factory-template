@@ -406,7 +406,9 @@ after v0.3.0.
 
 Start with **Needs you**. Select a task to see why it needs attention.
 The task panel shows up to five recent project checks, newest first, with
-recorded outcome, exit code and duration when available. New failed checks
+recorded outcome, exit code or terminating signal, and duration when available.
+Missing timing does not hide the result. A supervisor timeout shows a deadline
+even if the check produced no output. New failed checks
 can include one signal. When several match, the first category in this
 list wins regardless of output order — missing command, permission denied,
 build failure, test failure, deadline. Matching is case-sensitive. A test
@@ -480,6 +482,11 @@ a different period. Runs removed from the ledger before capture are lost.
 | `export FACTORY_HISTORY_DAYS=30` | Keep 30 UTC dates on the next successful sync. Choose 1–365. Use a consistent setting across terminals. |
 | `export FACTORY_HISTORY_DAYS=0` | Disable SQLite reads and writes for commands started in this shell. An invalid nonempty value also disables history. |
 | `unset FACTORY_HISTORY_DAYS` | Restore the default 90 days for new commands. |
+
+**Shortening retention deletes older SQLite records at the next successful sync.**
+Every writer shares the same database. Changes from one terminal affect all
+others in this checkout. Records no longer in the ledger cannot be restored
+by increasing retention again.
 
 Disabling history preserves the database and the operational JSON ledger.
 Re-enabling it can import eligible entries from that ledger, including runs

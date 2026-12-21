@@ -84,8 +84,9 @@ coverage. Preserve prior images without token fields. Reject corruption or
 foreign schemas. A failed sync leaves live data and exit codes intact.
 Browser GETs never write. Stop all recorders before removing the database.
 
-Show up to five recent check results with outcome, duration and available
-exit code. Allow only known diagnostic categories from bounded check output.
+Show up to five recent check outcomes. Keep outcomes with missing durations
+and show available exit codes or signals. A supervisor timeout establishes a
+deadline. Allow only known diagnostic categories from bounded check output.
 Never expose arbitrary diagnostics, paths, commands or unrecognized extensions.
 Distinguish missing evidence from a passing check. Preserve older checkpoints.
 Use the first matching category in priority order (missing command, permission

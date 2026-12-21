@@ -9,7 +9,7 @@ import (
 // specs/004-factory-console.md:87
 type CheckEvidence struct {
 	Outcome    string      `json:"outcome"`
-	Seconds    json.Number `json:"seconds"`
+	Seconds    json.Number `json:"seconds,omitempty"`
 	ExitCode   *int        `json:"exitCode,omitempty"`
 	Diagnostic string      `json:"diagnostic,omitempty"`
 }
@@ -43,24 +43,30 @@ func recentChecks(raw any) []CheckEvidence {
 	var checks []CheckEvidence
 	for i := len(entries) - 1; i >= 0 && len(checks) < 5; i-- {
 		e, _ := entries[i].(map[string]any)
-		seconds, ok := e["duration_seconds"].(json.Number)
-		if e["kind"] != "check" || !ok || !nonnegative(seconds, false) {
+		if e["kind"] != "check" {
 			continue
 		}
-		check := CheckEvidence{Seconds: seconds}
+		var check CheckEvidence
+		if seconds, ok := e["duration_seconds"].(json.Number); ok && nonnegative(seconds, false) {
+			check.Seconds = seconds
+		}
 		switch outcome, _ := e["outcome"].(string); outcome {
 		case "completed", "failed", "timeout", "interrupted", "launch_error", "output_limit":
 			check.Outcome = outcome
 		default:
 			continue
 		}
+		// The supervisor stores a negative signal number on termination.
+		// internal/native/execute.go:349. Linux supports signals through 64.
 		if n, ok := e["exit_code"].(json.Number); ok {
-			if code, err := n.Int64(); err == nil && code >= 0 && code <= 255 {
+			if code, err := n.Int64(); err == nil && code >= -64 && code <= 255 {
 				value := int(code)
 				check.ExitCode = &value
 			}
 		}
-		if check.Outcome == "failed" {
+		if check.Outcome == "timeout" {
+			check.Diagnostic = "deadline"
+		} else if check.Outcome == "failed" {
 			for _, signal := range checkSignals {
 				if e["diagnostic"] == signal.label {
 					check.Diagnostic = signal.label

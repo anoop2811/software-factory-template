@@ -218,11 +218,11 @@ function checkEvidence(checks) {
   };
   const list=div('checks');
   for(const [i,c] of checks.entries()){
-    const label=c.exitCode==null?'Exit unavailable':'Exit '+c.exitCode;
+    const label=c.exitCode==null?'Exit unavailable':c.exitCode<0?'Signal '+(-c.exitCode):'Exit '+c.exitCode;
     const line=div('checkLine',node('strong','',i===0?'Last check':'Earlier check'),
-      node('span','',pretty(c.outcome)),node('span','',label),node('span','',elapsed(c)));
+      node('span','',pretty(c.outcome)),node('span','',label),node('span','',c.seconds==null?'Duration unavailable':elapsed(c)));
     list.append(line);
-    if(i===0 && c.outcome==='failed') {
+    if(i===0 && (c.outcome==='failed'||c.outcome==='timeout')) {
       const hint=signals[c.diagnostic]||'No specific cause was recorded. Review the project check and its prerequisites. Raw output is not stored.';
       list.append(div('checkNote',hint));
     }

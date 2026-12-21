@@ -9798,3 +9798,10 @@ live board. A held writer lock must not hide the URL or block access to
 checkpoints. Show pending, unavailable and stale data explicitly. Publish
 a schema upgrade even when there are no rows to copy. Keep numeric validation
 at the ledger boundary and bind validated measurements as SQLite numbers.
+
+### Decision 209 clarification on partial evidence (2026-12-21 UTC)
+
+Keep each recognized check even when individual measurements are missing.
+Display a negative native exit code as its signal number. A supervisor timeout
+establishes a deadline without matching any output. Preserve the original
+checkpoint representation and apply these rules in the console projection.

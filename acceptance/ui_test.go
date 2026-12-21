@@ -103,12 +103,14 @@ var _ = Describe("Read-only Factory Console", func() {
 		Expect(json.Unmarshal([]byte(checkpointRecord), &checkpoint)).To(Succeed())
 		checkpoint["uncertain"], checkpoint["prompt"] = true, "secret-text"
 		checkpoint["evidence"] = []any{
+			map[string]any{"kind": "check", "outcome": "completed", "exit_code": 0, "duration_seconds": 0},
 			map[string]any{"kind": "check", "command": "secret-text", "exit_code": 1, "outcome": "failed", "duration_seconds": 58.34},
 			map[string]any{"kind": "check", "command": "secret-text", "exit_code": 2, "outcome": "failed", "duration_seconds": 5, "diagnostic": "test_failure"},
 			map[string]any{"kind": "check", "exit_code": 3, "outcome": "failed", "duration_seconds": 1, "diagnostic": "secret-text"},
 			map[string]any{"kind": "check", "exit_code": "secret-text", "outcome": "secret-text", "duration_seconds": 1},
+			map[string]any{"kind": "check", "outcome": "failed", "duration_seconds": "secret-text", "exit_code": 137},
+			map[string]any{"kind": "check", "outcome": "timeout", "exit_code": -9},
 		}
-		checkpoint["evidence"] = append(checkpoint["evidence"].([]any), map[string]any{"kind": "check", "outcome": "failed", "duration_seconds": "secret-text"})
 		writeCheckpoint := func(row map[string]any) {
 			GinkgoHelper()
 			record, err := json.Marshal(row)
@@ -133,6 +135,8 @@ var _ = Describe("Read-only Factory Console", func() {
 		Expect(snapshot.Runs[1]["estimate"]).To(BeNil())
 		Expect(snapshot.Loops).To(HaveLen(1))
 		Expect(snapshot.Loops[0]["checks"]).To(Equal([]any{
+			map[string]any{"exitCode": float64(-9), "outcome": "timeout", "diagnostic": "deadline"},
+			map[string]any{"exitCode": float64(137), "outcome": "failed"},
 			map[string]any{"exitCode": float64(3), "outcome": "failed", "seconds": float64(1)},
 			map[string]any{"exitCode": float64(2), "outcome": "failed", "seconds": float64(5), "diagnostic": "test_failure"},
 			map[string]any{"exitCode": float64(1), "outcome": "failed", "seconds": 58.34},
@@ -236,6 +240,9 @@ var _ = Describe("Factory Console history", func() {
 		out = boundedCommand(root, cwd, checkout, false, []string{"run", "--session=s", "--task=missing", "--harness=codex", "--json"}, "FACTORY_LOOP_CHECK_COMMAND=factory-intentionally-absent-check-binary")
 		Expect(out.status).To(Equal(2), "%+v", out)
 		Expect(out.stdout).To(ContainSubstring(`"diagnostic":"command_missing"`))
+		out = boundedCommand(root, cwd, checkout, false, []string{"run", "--session=s", "--task=deadline", "--harness=codex", "--json"}, "FACTORY_LOOP_CHECK_COMMAND=printf 'context deadline exceeded' >&2; exit 1")
+		Expect(out.status).To(Equal(2), "%+v", out)
+		Expect(out.stdout).To(ContainSubstring(`"diagnostic":"deadline"`))
 	})
 
 	It("retains daily totals locally across restarts and ledger rotation without changing the live records", func(ctx SpecContext) {

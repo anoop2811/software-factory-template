@@ -26,7 +26,10 @@ func handoffCheckOpenCodeHook(f handoffBootstrapFixture, target string) {
 	_, err := os.Lstat(filepath.Join(f.records, "npm-invoked"))
 	Expect(os.IsNotExist(err)).To(BeTrue(), "Go-selected initialization must not invoke npm")
 	forbidden, err := os.ReadFile(filepath.Join(f.records, "forbidden-tool"))
-	Expect(os.IsNotExist(err)).To(BeTrue(), "Go-selected initialization attempted a forbidden tool: %s", forbidden)
+	if err == nil {
+		Fail("Go-selected initialization attempted a forbidden tool: " + string(forbidden))
+	}
+	Expect(os.IsNotExist(err)).To(BeTrue(), "could not read the forbidden-tool record: %v", err)
 	hook, err := os.ReadFile(filepath.Join(target, ".opencode/plugin/factory-hooks.ts"))
 	Expect(err).NotTo(HaveOccurred())
 	Expect(string(hook)).To(ContainSubstring("test-edit-denial.sh"))

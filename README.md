@@ -10,7 +10,7 @@ Both setup methods use Git and an authenticated GitHub CLI (`gh`). For the OpenC
 
 ### Install with Homebrew
 
-Install the prebuilt CLI once per machine. [Supported platforms](https://github.com/anoop2811/software-factory-template/blob/main/docs/UPGRADING.md#before-upgrading) are macOS 15+ and Ubuntu 24.04+ on arm64 and amd64.
+Install the prebuilt CLI once per machine. [Supported platforms](https://github.com/anoop2811/software-factory-template/blob/v0.3.0/docs/UPGRADING.md#before-upgrading) are macOS 15+ and Ubuntu 24.04+ on arm64 and amd64.
 Review the [formula](https://github.com/anoop2811/homebrew-tap/blob/main/Formula/factory.rb) first. This command adds the third-party tap and installs `gh` as a dependency.
 
 ```sh
@@ -33,8 +33,8 @@ factory init --pack go
 ```
 
 Choose `--pack go,typescript` for both packs or `--pack none` for the core alone.
-The initializer authenticates the release, asks for your settings and confirmation,
-then installs the project-local `./factory` and tests the gates. Use `./factory`
+The CLI [checks GitHub attestations and SHA-256 digests](https://github.com/anoop2811/software-factory-template/blob/v0.3.0/internal/releasecmd/acquire.go#L183-L221) for the release assets.
+It asks for your settings and confirmation, then installs the project-local `./factory` and tests the gates. Use `./factory`
 inside the project so everyone runs the version selected for that repository.
 
 - Setup attempts to install **OpenCode plugin dependencies** with npm. Run `npm --prefix .opencode audit` after installation and review findings before using the plugin.
@@ -43,19 +43,19 @@ inside the project so everyone runs the version selected for that repository.
 
 ### Install without Homebrew
 
-With `gh` installed and signed in, download and inspect the installer from your project root.
+With `gh` installed and signed in, download and inspect the installer pinned to the v0.3.0 commit from your project root.
 
 ```sh
-installer=$(mktemp)
-curl -fsSL https://softwareaifactory.sh/install.sh -o "$installer" && less "$installer"
+installer=$(mktemp) &&
+  curl -fsSL https://raw.githubusercontent.com/anoop2811/software-factory-template/2a0da8a82a69c8118776a5397c95b55aa336d029/install.sh -o "$installer" &&
+  less "$installer"
 ```
 
 If the download succeeded and you trust the script, continue in the same terminal.
 
 ```sh
-sh "$installer" init --ref v0.3.0 --pack go
-rm -f "$installer"
-./factory doctor
+sh "$installer" init --ref v0.3.0 --pack go && ./factory doctor
+rm -f -- "$installer"
 ```
 
 ### Updating the CLI and your project
@@ -70,7 +70,7 @@ For a project on v0.2.0 or v0.2.1, preview the move to v0.3.0 from the project r
 ./factory upgrade --ref v0.3.0 --dry-run --json
 ```
 
-Review the proposal and follow the [Go upgrade guide](https://github.com/anoop2811/software-factory-template/blob/main/docs/UPGRADING.md#ordinary-go-upgrades) before confirming. For v0.1.6, use the migration steps below.
+Review the proposal and follow the [Go upgrade guide](https://github.com/anoop2811/software-factory-template/blob/v0.3.0/docs/UPGRADING.md#ordinary-go-upgrades) before confirming. For v0.1.6, use the migration steps below.
 
 ## Upgrade from v0.1.6 to the Go factory
 

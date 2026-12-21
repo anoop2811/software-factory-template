@@ -146,11 +146,21 @@ var _ = Describe("Go explicit local source initialization", Ordered, ContinueOnF
 
 	// per docs/adr/0116-explicit-go-local-initialization.md:16
 	// per docs/adr/0116-explicit-go-local-initialization.md:92
+	// per docs/DECISION_LOG.md:9833
+	// per docs/DECISION_LOG.md:9841
 	DescribeTable("runs the selected committed initializer and installs a native local identity without release acquisition", func(explicit bool, literalTarget string) {
 		f, driver := localInitSurface(image)
+		handoffPoisonNPM(f)
 		target := filepath.Join(f.cwd, literalTarget)
+		projectFiles := map[string]string{
+			"package.json":      `{"private":true,"dependencies":{"custom-plugin":"1.0.0"}}`,
+			"package-lock.json": `{"lockfileVersion":3,"packages":{}}`,
+		}
 		args := []string{"init", "--local", "--pack", "none"}
 		if explicit {
+			for name, content := range projectFiles {
+				writeFixture(filepath.Join(target, ".opencode", name), []byte(content), 0644)
+			}
 			args = append(args, "--source", source)
 		} else {
 			driver = filepath.Join(source, "factory-go")
@@ -161,6 +171,16 @@ var _ = Describe("Go explicit local source initialization", Ordered, ContinueOnF
 		before, cache := installationSnapshot(source), installationSnapshot(f.environment["FACTORY_RELEASE_DIR"])
 		out := handoffNativeProcess(f.cwd, f.environment, nativeInitAnswers("y"), driver, args...)
 		Expect(out.status).To(Equal(0), "%+v", out)
+		handoffCheckOpenCodeHook(f, target)
+		if explicit {
+			for name, content := range projectFiles {
+				got, err := os.ReadFile(filepath.Join(target, ".opencode", name))
+				Expect(err).NotTo(HaveOccurred())
+				Expect(string(got)).To(Equal(content), "preserve project-owned .opencode/%s", name)
+			}
+		} else {
+			handoffCheckFreshOpenCode(target)
+		}
 		Expect(out.stdout).To(ContainSubstring(localInitSelectedMarker), "selected source must own initialization, not just the payload")
 		Expect(out.stderr).To(ContainSubstring("local-source"))
 		Expect(out.stderr).To(ContainSubstring(revision))

@@ -9855,3 +9855,26 @@ initialization so local rules for private files survive. Seed the template
 ignore file only when absent. Check the private, dependency-free source
 manifest against the committed snapshot, since a running client can
 rewrite the working copy.
+
+## Decision 212 (2026-12-21 UTC) — qualify setup and reject inconclusive OpenCode checks
+
+The first packaged setup preview with Decision 211 refused its own workflow.
+Keep the historical initializer recipes and qualify one additional complete
+generation, the lock-aware recipe with exactly the reviewed command, plan
+and boundary files changed together. The renderer is identical. Reject mixed
+generations and unknown files as before. See docs/adr/0147-installed-ci-migration-preview.md:63.
+
+A cold source run on 2026-12-21 returned SIGTERM at 5004 ms after the
+shared script had already printed DENIED. The adapter treated that as success.
+Under specs/001-go-runtime-conversion.md:333, explicitly correct that behavior.
+For OpenCode implementer edits and writes, only a successful check permits
+the edit. Exit 2 remains a policy denial. A missing script, timeout, signal
+or other failure blocks with a distinct diagnostic. Keep the existing behavior
+for other roles. Never parse stderr for authorization. Exercise the actual
+adapter with a controlled script in template CI, without installing npm
+packages or calling a model. This supersedes the OpenCode implementer
+fail-open exception in the hooks guide.
+
+[OpenCode 1.18.23 hook definitions](https://github.com/anomalyco/opencode/blob/v1.18.23/packages/plugin/src/index.ts#L234-L278)
+checked on 2026-12-21 place the agent on chat messages, arguments on the
+before callback's output and on the after callback's input.

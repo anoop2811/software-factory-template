@@ -24,7 +24,8 @@ factory help
 
 Already have a project-local `./factory`? [Preview an upgrade](#updating-the-cli-and-your-project) instead of running `init` again.
 For a new setup, check `gh auth status` and run `gh auth login` if needed.
-The Homebrew CLI defaults to its bundled release for initialization. Check `factory init --help` for the default. The first available selection wins, in this order — `--ref`, `FACTORY_REF`, then the bundled default.
+The [v0.3.0 CLI](https://github.com/anoop2811/software-factory-template/blob/2a0da8a82a69c8118776a5397c95b55aa336d029/internal/releasecmd/defaults.go#L17) initializes v0.3.0 by default. Run `factory init --help` to check your installed version’s default.
+The first available selection wins, in this order — `--ref`, `FACTORY_REF`, then the CLI default.
 From the root of the Git repository you want to initialize, run the following commands.
 
 ```sh
@@ -43,6 +44,8 @@ inside the project so everyone runs the version selected for that repository.
 
 ### Install without Homebrew
 
+This example uses the Go pack. For both packs, replace `--pack go` with
+`--pack go,typescript` below. Use `--pack none` for the core alone.
 With `gh` installed and signed in, run this block from your project root.
 It downloads the installer from the v0.3.0 commit. Read it in `less` and
 press `q` to return. Type `init` to set up your project, `fetch` to cache
@@ -68,7 +71,7 @@ when the block exits.
 ### Updating the CLI and your project
 
 `brew upgrade anoop2811/tap/factory` updates the global CLI. Existing projects keep their own version.
-The project launcher has its own default upgrade target. Use an exact stable `--ref` to select a different release.
+The project-local `./factory` has its own default upgrade target. Use an exact stable `--ref` to select a different release.
 If you installed the original `software-ai-factory` formula, follow the [Homebrew rename instructions](https://github.com/anoop2811/homebrew-tap#update-the-cli-and-projects-separately).
 
 For a project on v0.2.0 or v0.2.1, preview the move to v0.3.0 from the project root.

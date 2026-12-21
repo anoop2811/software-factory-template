@@ -2,7 +2,15 @@
 
 The review lane can send a pull request's diff to your configured model
 and post its findings on GitHub. Automatic runs cover same-repository pull
-requests targeting the default branch.
+requests targeting the default branch when GitHub permits the workflow trigger.
+
+The generated workflow uses `pull_request_target`. GitHub's
+[default event policy](https://docs.github.com/en/actions/reference/security/securely-using-pull_request_target#default-policy-for-pull_request_target)
+can block that trigger on public repositories. If the run stops before a
+job starts, use **Actions → Adversarial review → Run workflow** on the
+default branch and enter the PR number. The factory repository uses its
+own [Template CI trigger](SELF_HOSTING.md#adversarial-ci-review), which
+is independent of the workflow installed by `review-lane enable`.
 
 **In short**
 

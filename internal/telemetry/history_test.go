@@ -46,15 +46,15 @@ var _ = Describe("Local telemetry imports", func() {
 		today := run("today", 0)
 		today["started_at"], today["estimated_usd"] = "2026-03-02T00:30:00+02:00", 0
 		write(run("old", -90), run("boundary", -89), run("future", 1), today, active, unknown)
-		report, err := telemetry.Sync(ctx, root, now)
+		report, err := telemetry.Sync(ctx, root, now, 90)
 		Expect(err).NotTo(HaveOccurred())
 		zero := 0.0
-		Expect(report).To(Equal(telemetry.Report{Skipped: 2, Days: []telemetry.Day{
+		Expect(report).To(Equal(telemetry.Report{Retention: 90, Skipped: 2, Days: []telemetry.Day{
 			{Day: "2026-03-01", Runs: 1, Seconds: 2, Known: 1, Estimate: &zero},
 			{Day: "2025-12-02", Runs: 1, Seconds: 2},
 		}}))
 		Expect(os.Remove(ledger)).To(Succeed())
-		next, err := telemetry.Sync(ctx, root, now.AddDate(0, 0, 1))
+		next, err := telemetry.Sync(ctx, root, now.AddDate(0, 0, 1), 90)
 		Expect(err).NotTo(HaveOccurred())
 		Expect(next.Days).To(Equal(report.Days[:1]))
 	})
@@ -66,7 +66,7 @@ var _ = Describe("Local telemetry imports", func() {
 		write(runs...)
 		results := make(chan error, 2)
 		for range 2 {
-			go func() { _, err := telemetry.Sync(ctx, root, now); results <- err }()
+			go func() { _, err := telemetry.Sync(ctx, root, now, 90); results <- err }()
 		}
 		for range 2 {
 			Expect(<-results).To(Succeed())
@@ -76,49 +76,49 @@ var _ = Describe("Local telemetry imports", func() {
 		Expect(info.Size()).To(BeNumerically(">", 65536))
 		runs[0]["outcome"], runs[0]["elapsed_seconds"] = "timeout", 9
 		write(runs[0])
-		result, err := telemetry.Sync(ctx, root, now)
+		result, err := telemetry.Sync(ctx, root, now, 90)
 		Expect(err).NotTo(HaveOccurred())
 		Expect(result.Days).To(Equal([]telemetry.Day{{Day: "2026-03-01", Runs: 1200, Seconds: 2407, Unsuccessful: 1}}))
 	}, SpecTimeout(30*time.Second))
 	It("withdraws explicitly corrected records but keeps rotated runs", func(ctx SpecContext) {
 		write(run("current", 0), run("changed", 0), run("rotated", 0))
-		_, err := telemetry.Sync(ctx, root, now)
+		_, err := telemetry.Sync(ctx, root, now, 90)
 		Expect(err).NotTo(HaveOccurred())
 		active := run("current", 0)
 		active["status"], active["outcome"], active["ended_at"], active["complete"] = "active", "running", nil, false
 		write(active, run("changed", 1))
-		got, err := telemetry.Sync(ctx, root, now)
+		got, err := telemetry.Sync(ctx, root, now, 90)
 		Expect(err).NotTo(HaveOccurred())
 		Expect(got.Skipped).To(Equal(1))
 		Expect(got.Days).To(Equal([]telemetry.Day{{Day: "2026-03-01", Runs: 1, Seconds: 2}}))
 	})
 	It("rejects an invalid stored day before retention can erase it", func(ctx SpecContext) {
 		write(run("valid", 0))
-		_, err := telemetry.Sync(ctx, root, now)
+		_, err := telemetry.Sync(ctx, root, now, 90)
 		Expect(err).NotTo(HaveOccurred())
 		original, err := os.ReadFile(database)
 		Expect(err).NotTo(HaveOccurred())
 		broken := bytes.ReplaceAll(original, []byte("2026-03-01"), []byte("not-a-date"))
 		Expect(broken).NotTo(Equal(original))
 		Expect(os.WriteFile(database, broken, 0600)).To(Succeed())
-		_, err = telemetry.Sync(ctx, root, now)
+		_, err = telemetry.Sync(ctx, root, now, 90)
 		Expect(err).To(HaveOccurred())
 		Expect(os.ReadFile(database)).To(Equal(broken))
 	})
 	It("preserves the image on invalid input and refuses redirected storage", func(ctx SpecContext) {
-		_, err := telemetry.Sync(ctx, root, now)
+		_, err := telemetry.Sync(ctx, root, now, 90)
 		Expect(err).NotTo(HaveOccurred())
 		original, err := os.ReadFile(database)
 		Expect(err).NotTo(HaveOccurred())
 		write(map[string]any{"id": "bad"})
-		_, err = telemetry.Sync(ctx, root, now)
+		_, err = telemetry.Sync(ctx, root, now, 90)
 		Expect(err).To(HaveOccurred())
 		Expect(os.ReadFile(database)).To(Equal(original))
 		write(run("new", 0))
 		target := filepath.Join(root, "saved")
 		Expect(os.Rename(database, target)).To(Succeed())
 		Expect(os.Symlink(target, database)).To(Succeed())
-		_, err = telemetry.Sync(ctx, root, now)
+		_, err = telemetry.Sync(ctx, root, now, 90)
 		Expect(err).To(HaveOccurred())
 		Expect(os.ReadFile(target)).To(Equal(original))
 	})

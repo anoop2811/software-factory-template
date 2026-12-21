@@ -185,7 +185,7 @@ function guidance(t){
     const steps={
       interrupted:['Check the interrupted run','The run stopped before finishing. Inspect the last recorded step and confirm the process has exited before deciding whether to retry.'],
       timeout:['Investigate the timeout','Check which attempt ran out of time. Confirm the process stopped before changing limits.'],
-      manual_failed:['Inspect the failed local check','The configured command failed. Review its output in the terminal before editing code or running it again.'],
+      manual_failed:['Local check failed',l.checks?.length?'The project check exited unsuccessfully. No agent ran.':'No check details were recorded. Inspect the configured check before deciding whether to run it again.'],
       attempt_limit:['Review the last failed attempt','The loop reached its attempt limit. Inspect the remaining failure before authorizing more work.'],
       no_progress:['Revisit the repair plan','The repair made no source progress. Review the check and the task scope before spending another attempt.'],
       repeated_failure:['Investigate the repeated failure','The same check failed against the same source. Inspect the failure before asking an agent to try again.'],
@@ -208,7 +208,29 @@ function copyButton(command) {
     setTimeout(()=>{b.textContent='Copy command'},2600);
   },'copy');
 }
+function checkEvidence(checks) {
+  const signals={
+    test_failure:'The output reported a test failure. Check the failing assertions against the expected behavior.',
+    build_failure:'The output reported a build error. Check compiler and dependency compatibility.',
+    deadline:'A deadline expired. Check for blocked work before increasing a timeout.',
+    command_missing:'A command was missing. Check the tools available on PATH.',
+    permission_denied:'The output reported a permission error. Check access to the required files and tools.'
+  };
+  const list=div('checks');
+  for(const [i,c] of checks.entries()){
+    const label=c.exitCode==null?'Exit unavailable':'Exit '+c.exitCode;
+    const line=div('checkLine',node('strong','',i===0?'Last check':'Earlier check'),
+      node('span','',pretty(c.outcome)),node('span','',label),node('span','',elapsed(c)));
+    list.append(line);
+    if(i===0 && c.outcome==='failed') {
+      const hint=signals[c.diagnostic]||'No specific cause was recorded. Review the project check and its prerequisites. Raw output is not stored.';
+      list.append(div('checkNote',hint));
+    }
+  }
+  return list;
+}
 function decision(t) {
+
   const [title,why]=guidance(t);
   const inspect=t.loop
     ? './factory loop status --session '+t.session+' --task '+t.task
@@ -219,7 +241,15 @@ function decision(t) {
     target?.scrollIntoView({block:'center'});
   },'back');
   const head=div('panelHead',div('between',small(t.session),stateBadge(t)),node('h2','',t.task));
-  const next=div('next',node('h3','',title),node('p','',why),div('terminal',code(inspect),copyButton(inspect)));
+  const next=div('next',node('h3','',title),node('p','',why));
+  const terminal=div('terminal',code(inspect),copyButton(inspect));
+  if(t.loop?.checks?.length) {
+    next.append(checkEvidence(t.loop.checks),
+      node('details','inspect',node('summary','','View status command'),terminal));
+  } else {
+    next.append(terminal);
+  }
+
   const panel=div('decision',back,head,next,detail(t));
   panel.id='decision';
   panel.tabIndex=-1;
@@ -301,14 +331,14 @@ function tokenTotal(rows,field) {
 }
 // The daily rollup survives ledger rotation, so never add it to live totals.
 // specs/004-factory-console.md:70
-function dailyHistory({days,skipped,unavailable}) {
+function dailyHistory({days,skipped,unavailable,retention}) {
   const panel=div('ranking daily');
   if(unavailable) {
     panel.append(node('h3','','Daily history unavailable'),
       small('Check permissions and file integrity in .factory/. The recorder retries every 30 seconds. You can still inspect the current ledger.'));
     return panel;
   }
-  panel.append(node('h3','','Last 90 days'),
+  panel.append(node('h3','',retention===1?'Today (UTC)':'Last '+retention+' days'),
     small('Ended runs by UTC start date. Only recorded days appear. History updates every 30 seconds.'));
   if(skipped) panel.append(small('Skipped '+plural(skipped,'run')+' with missing, invalid or future dates.'));
   if(!days.length) {
@@ -316,19 +346,24 @@ function dailyHistory({days,skipped,unavailable}) {
     return panel;
   }
   const peak=Math.max(...days.map(d=>d.seconds));
-  panel.append(headers('dayLine','Date (UTC)','Runs','Unsuccessful','Agent time','Known cost'));
+  panel.append(headers('dayLine','Date (UTC)','Runs','Unsuccessful','Agent time','Input tokens','Output tokens','Known cost'));
   for(const d of days) {
     const bar=node('progress','');
     bar.max=peak||1;
     bar.value=d.seconds;
     bar.setAttribute('aria-hidden','true');
     const field=(label,...values)=>div('metric',small(label),...values);
+    const coverage=n=>div('coverage',(n??0)+' of '+d.runs+' reported');
     panel.append(div('dayLine',node('strong','identity',d.day),
+
       field('Runs',d.runs),field('Unsuccessful',d.unsuccessful),
       field('Agent time',duration(d.seconds),bar),
-      field('Known cost',d.estimate==null?'Unknown':price(d),div('coverage',d.known+' of '+d.runs+' reported'))));
+      field('Input tokens',tokens(d,'inputTokens'),coverage(d.inputKnown)),
+      field('Output tokens',tokens(d,'outputTokens'),coverage(d.outputKnown)),
+      field('Known cost',d.estimate==null?'Unknown':price(d),coverage(d.known))));
+
   }
-  panel.append(small('Bars compare elapsed agent time with the busiest recorded day. Parallel runs overlap. Costs include only reported estimates.'));
+  panel.append(small('Bars compare elapsed agent time with the busiest recorded day. Parallel runs overlap. Tokens and cost include only reported values.'));
   return panel;
 }
 function usage() {
@@ -343,7 +378,7 @@ function usage() {
       return view;
     }
   } else {
-    view.append(node('p','intro','For 90 days of local daily totals, start the console with ',code('./factory ui --history'),'.'));
+    view.append(node('p','intro','Daily history is off for this session. Showing the current ledger only.'));
   }
   if(!rows.length) {
     view.append(div('empty',node('h3','',snapshot.unavailable.includes('budget')?'Budget history unavailable':'No agent runs recorded'),

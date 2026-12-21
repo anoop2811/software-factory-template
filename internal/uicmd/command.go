@@ -12,6 +12,7 @@ import (
 	"io"
 	"net"
 	"net/http"
+	"os"
 	"strings"
 	"sync/atomic"
 	"time"
@@ -34,15 +35,21 @@ var script []byte
 // Run accepts no address or checkout overrides.
 func Run(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 	status := 2
-	var history bool
+	var history, noHistory bool
 	cmd := &cobra.Command{Use: "factory ui", Short: "Serve the current directory’s managed activity on a private loopback URL until Ctrl+C.",
 		Args: cobra.NoArgs, SilenceUsage: true, SilenceErrors: true,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			status = 1
-			return serve(cmd.Context(), stdout, history)
+			days := telemetry.Retention(os.Getenv("FACTORY_HISTORY_DAYS"))
+			if noHistory || !history {
+				days = 0
+			}
+			return serve(cmd.Context(), stdout, days)
 		},
 	}
-	cmd.Flags().BoolVar(&history, "history", false, "Store 90 days of local usage in .factory/telemetry.sqlite while serving")
+	cmd.Flags().BoolVar(&history, "history", true, "Synchronize local usage history (FACTORY_HISTORY_DAYS defaults to 90, 0 disables it)")
+	cmd.Flags().BoolVar(&noHistory, "no-history", false, "Ignore SQLite for this console session")
+	cmd.MarkFlagsMutuallyExclusive("history", "no-history")
 	cmd.SetArgs(args)
 	cmd.SetOut(stdout)
 	cmd.SetErr(stderr)
@@ -53,7 +60,7 @@ func Run(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 	return 0
 }
 
-func serve(ctx context.Context, out io.Writer, history bool) error {
+func serve(ctx context.Context, out io.Writer, days int) error {
 	listener, err := (&net.ListenConfig{}).Listen(ctx, "tcp4", "127.0.0.1:0")
 	if err != nil {
 		return errors.New("cannot start loopback listener")
@@ -63,9 +70,9 @@ func serve(ctx context.Context, out io.Writer, history bool) error {
 	rand.Read(token[:])
 	c := &console{host: listener.Addr().String(), prefix: "/" + hex.EncodeToString(token[:]) + "/", reading: make(chan struct{}, 1)}
 	mode := "read-only"
-	if history {
+	if days > 0 {
 		mode = "local history enabled"
-		stopHistory := c.record(ctx)
+		stopHistory := c.record(ctx, days)
 		defer stopHistory()
 	}
 	server := &http.Server{Handler: c, ReadHeaderTimeout: 4 * time.Second, ReadTimeout: 5 * time.Second, WriteTimeout: 15 * time.Second,
@@ -90,12 +97,12 @@ type console struct {
 
 // Recording belongs to the explicit CLI invocation. HTTP never triggers a write.
 // specs/004-factory-console.md:70
-func (c *console) record(parent context.Context) func() {
+func (c *console) record(parent context.Context, days int) func() {
 	ctx, cancel := context.WithCancel(parent)
 	update := func() {
 		readCtx, stop := context.WithTimeout(ctx, 10*time.Second)
 		defer stop()
-		report, err := telemetry.Sync(readCtx, ".", time.Now())
+		report, err := telemetry.Sync(readCtx, ".", time.Now(), days)
 		if err != nil {
 			report = telemetry.Report{Unavailable: true}
 		}

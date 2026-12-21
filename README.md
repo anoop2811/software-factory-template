@@ -119,14 +119,17 @@ The packaging/staging utilities are maintainer tools; regular users keep the one
 ### Factory Console in development builds
 
 Run `./factory ui` from the project root and open the private URL it prints.
-Start with **Needs you** to see why a task stopped and which command to run
-to inspect it. Switch between session and harness swimlanes to see who last
-worked on each task. **Usage** shows where agent time went, which tasks
-needed repeat attempts and how many runs reported tokens and cost estimates.
+Start with **Needs you** to inspect recent check results, exit codes and
+recognized failure signals. Switch between session and harness swimlanes to
+see who last worked on a task. **Usage → Daily history** shows agent time,
+unsuccessful runs, reported tokens and estimated costs across ledger rotation.
+
 The [console](docs/CLI.md#factory-console-in-development-builds) is available
-from source after v0.3.0. It is read-only by default. To keep daily totals
-locally across ledger rotation, run `./factory ui --history` and open
-**Usage → Daily history**. No separate database installation is needed.
+from source after v0.3.0. Budget runs and bounded loops record local history
+even when the UI is closed. SQLite is built in. The default is 90 days.
+Use `./factory ui --no-history` to skip SQLite for one console session or
+`export FACTORY_HISTORY_DAYS=0` to disable it for all commands in that shell.
+[Retention and privacy](docs/CLI.md#local-daily-history)
 
 ## The idea
 

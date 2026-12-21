@@ -1,4 +1,4 @@
-// Package telemetry owns the optional, local-only usage history.
+// Package telemetry owns the local-only usage history.
 // specs/004-factory-console.md:70
 package telemetry
 
@@ -10,6 +10,10 @@ import (
 	"errors"
 	"io"
 	"math"
+	"math/big"
+	"os"
+	"path/filepath"
+	"strings"
 	"time"
 
 	"github.com/anoop2811/software-factory-template/internal/budget"
@@ -27,16 +31,21 @@ type Day struct {
 	Unsuccessful int      `json:"unsuccessful"`
 	Seconds      float64  `json:"seconds"`
 	Known        int      `json:"known"`
+	InputTokens  string   `json:"inputTokens,omitempty"`
+	OutputTokens string   `json:"outputTokens,omitempty"`
+	InputKnown   int      `json:"inputKnown,omitempty"`
+	OutputKnown  int      `json:"outputKnown,omitempty"`
 	Estimate     *float64 `json:"estimate"`
 }
 
 type Report struct {
+	Retention   int   `json:"retention"`
 	Days        []Day `json:"days"`
 	Skipped     int   `json:"skipped"`
 	Unavailable bool  `json:"unavailable,omitempty"`
 }
 
-const schema = `CREATE TABLE runs (
+const originalSchema = `CREATE TABLE runs (
  id BLOB PRIMARY KEY CHECK(length(id)=32),
  day TEXT NOT NULL CHECK(length(day)=10 AND day=date(day)),
  harness TEXT NOT NULL CHECK(harness IN ('codex','claude','opencode')),
@@ -45,18 +54,34 @@ const schema = `CREATE TABLE runs (
  estimate REAL CHECK(estimate>=0)
 ) STRICT, WITHOUT ROWID`
 
+const columns = ", input_tokens TEXT, output_tokens TEXT"
+
+var schema = strings.Replace(originalSchema, ") STRICT", columns+") STRICT", 1)
+
 var errInvalid = errors.New("invalid telemetry history")
 
-// Sync serializes imports, including the source read, across console processes.
+// Sync serializes imports, including the source read, across processes.
 // The checkout never supplies a SQLite filename, journal path or SQL statement.
 // specs/004-factory-console.md:77
-func Sync(ctx context.Context, root string, now time.Time) (Report, error) {
+func Sync(ctx context.Context, root string, now time.Time, days int) (Report, error) {
+	return syncHistory(ctx, root, now, days, true)
+}
+
+func syncHistory(ctx context.Context, root string, now time.Time, days int, console bool) (Report, error) {
+	if days < 1 || days > 365 {
+		return Report{}, errInvalid
+	}
+	// Opening an empty checkout must not create runtime state.
+	if _, err := os.Lstat(filepath.Join(root, ".factory")); errors.Is(err, os.ErrNotExist) {
+		return Report{Days: []Day{}, Retention: days}, nil
+	}
+
 	file, err := statefile.Open(ctx, root, statefile.Names{History: "telemetry.sqlite", Lock: "telemetry.lock", Temporary: "telemetry-"}, true, statefile.Ops{})
 	if err != nil {
 		return Report{}, err
 	}
 	defer file.Close()
-	if err = file.Acquire(ctx, true); err != nil {
+	if err = file.Acquire(ctx, console); err != nil {
 		return Report{}, err
 	}
 	ledger, err := budget.NewLedger(root).Read(ctx)
@@ -100,7 +125,7 @@ func Sync(ctx context.Context, root string, now time.Time) (Report, error) {
 	if err = checkSchema(ctx, db, fresh); err != nil {
 		return Report{}, err
 	}
-	report, changed, err := importRuns(ctx, db, ledger.Activity(), now.UTC())
+	report, changed, err := importRuns(ctx, db, ledger.Activity(), now.UTC(), days, console)
 	if err != nil {
 		return Report{}, err
 	}
@@ -126,7 +151,7 @@ func checkSchema(ctx context.Context, db *sql.DB, fresh bool) error {
 	if err := db.QueryRowContext(ctx, "SELECT count(*), coalesce(min(sql),'') FROM sqlite_schema").Scan(&count, &ddl); err != nil {
 		return err
 	}
-	if count != 1 || ddl != schema {
+	if count != 1 || (ddl != schema && ddl != originalSchema) {
 		return errInvalid
 	}
 	if err := db.QueryRowContext(ctx, "PRAGMA quick_check(1)").Scan(&integrity); err != nil {
@@ -144,24 +169,33 @@ func checkSchema(ctx context.Context, db *sql.DB, fresh bool) error {
 	if invalid {
 		return errInvalid
 	}
+	// The first development build had no token counters. Use the same
+	// canonical CREATE statement for upgraded and new images.
+	if ddl == originalSchema {
+		_, err := db.ExecContext(ctx, "ALTER TABLE runs RENAME TO previous; "+schema+
+			"; INSERT INTO runs(id,day,harness,outcome,seconds,estimate) SELECT * FROM previous; DROP TABLE previous")
+		return err
+	}
 	return nil
 }
 
-func importRuns(ctx context.Context, db *sql.DB, runs []budget.Activity, now time.Time) (Report, bool, error) {
-	var report Report
+func importRuns(ctx context.Context, db *sql.DB, runs []budget.Activity, now time.Time, days int, console bool) (Report, bool, error) {
+	report := Report{Retention: days}
 	tx, err := db.BeginTx(ctx, nil)
 	if err != nil {
 		return report, false, err
 	}
 	defer func() { _ = tx.Rollback() }()
-	first, last := now.AddDate(0, 0, -89).Format(time.DateOnly), now.Format(time.DateOnly)
+	first, last := now.AddDate(0, 0, 1-days).Format(time.DateOnly), now.Format(time.DateOnly)
 	if _, err = tx.ExecContext(ctx, "DELETE FROM runs WHERE day < ? OR day > ?", first, last); err != nil {
 		return report, false, err
 	}
-	stmt, err := tx.PrepareContext(ctx, `INSERT INTO runs(id,day,harness,outcome,seconds,estimate)
-		VALUES(?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET
-		day=excluded.day,harness=excluded.harness,outcome=excluded.outcome,seconds=excluded.seconds,estimate=excluded.estimate
-		WHERE (day,harness,outcome,seconds,estimate) IS NOT (excluded.day,excluded.harness,excluded.outcome,excluded.seconds,excluded.estimate)`)
+	stmt, err := tx.PrepareContext(ctx, `INSERT INTO runs(id,day,harness,outcome,seconds,estimate,input_tokens,output_tokens)
+		VALUES(?,?,?,?,?,?,NULLIF(?,''),NULLIF(?,'')) ON CONFLICT(id) DO UPDATE SET
+		day=excluded.day,harness=excluded.harness,outcome=excluded.outcome,seconds=excluded.seconds,estimate=excluded.estimate,
+		input_tokens=excluded.input_tokens,output_tokens=excluded.output_tokens
+		WHERE (day,harness,outcome,seconds,estimate,input_tokens,output_tokens) IS NOT
+		(excluded.day,excluded.harness,excluded.outcome,excluded.seconds,excluded.estimate,excluded.input_tokens,excluded.output_tokens)`)
 	if err != nil {
 		return report, false, err
 	}
@@ -190,13 +224,15 @@ func importRuns(ctx context.Context, db *sql.DB, runs []budget.Activity, now tim
 		if r.Estimate != nil {
 			cost = r.Estimate.String()
 		}
-		if _, err = stmt.ExecContext(ctx, id[:], day, r.Harness, r.Outcome, r.Seconds.String(), cost); err != nil {
+		if _, err = stmt.ExecContext(ctx, id[:], day, r.Harness, r.Outcome, r.Seconds.String(), cost, r.InputTokens, r.OutputTokens); err != nil {
 			return report, false, err
 		}
 	}
-	report.Days, err = daily(ctx, tx)
-	if err != nil {
-		return report, false, err
+	if console {
+		report.Days, err = daily(ctx, tx)
+		if err != nil {
+			return report, false, err
+		}
 	}
 	var changes int
 	if err = tx.QueryRowContext(ctx, "SELECT total_changes()").Scan(&changes); err != nil {
@@ -205,23 +241,71 @@ func importRuns(ctx context.Context, db *sql.DB, runs []budget.Activity, now tim
 	return report, changes != 0, tx.Commit()
 }
 
+// SQLite integer sums can overflow and floating-point sums lose precision.
+// Accumulate both counters as exact integers, preserving missing versus zero.
+func addTokens(total *big.Int, count *int, raw sql.NullString) error {
+	if !raw.Valid {
+		return nil
+	}
+	var n big.Int
+	if len(raw.String) > 309 {
+		return errInvalid
+	}
+	if _, ok := n.SetString(raw.String, 10); !ok || n.Sign() < 0 || (raw.String != n.String() && raw.String != "-0") {
+		return errInvalid
+	}
+	total.Add(total, &n)
+	*count++
+	return nil
+}
+
 func daily(ctx context.Context, tx *sql.Tx) ([]Day, error) {
-	rows, err := tx.QueryContext(ctx, `SELECT day,count(*),sum(outcome!='completed'),sum(seconds),count(estimate),sum(estimate)
-		FROM runs GROUP BY day ORDER BY day DESC`)
+	rows, err := tx.QueryContext(ctx, `SELECT day,outcome!='completed',seconds,estimate,input_tokens,output_tokens
+		FROM runs ORDER BY day DESC`)
 	if err != nil {
 		return nil, err
 	}
 	defer func() { _ = rows.Close() }()
 	result := []Day{}
+	var input, output big.Int
 	for rows.Next() {
-		var d Day
-		if err = rows.Scan(&d.Day, &d.Runs, &d.Unsuccessful, &d.Seconds, &d.Known, &d.Estimate); err != nil {
+		var day string
+		var unsuccessful int
+		var seconds float64
+		var estimate sql.NullFloat64
+		var in, out sql.NullString
+		if err = rows.Scan(&day, &unsuccessful, &seconds, &estimate, &in, &out); err != nil {
 			return nil, err
 		}
-		if _, err = time.Parse(time.DateOnly, d.Day); err != nil || math.IsInf(d.Seconds, 0) || d.Estimate != nil && math.IsInf(*d.Estimate, 0) {
+		if len(result) == 0 || result[len(result)-1].Day != day {
+			if _, err = time.Parse(time.DateOnly, day); err != nil {
+				return nil, errInvalid
+			}
+			result = append(result, Day{Day: day})
+			input.SetInt64(0)
+			output.SetInt64(0)
+		}
+		d := &result[len(result)-1]
+		d.Runs++
+		d.Unsuccessful += unsuccessful
+		d.Seconds += seconds
+		if estimate.Valid {
+			if d.Estimate == nil {
+				d.Estimate = new(float64)
+			}
+			*d.Estimate += estimate.Float64
+			d.Known++
+		}
+		if math.IsInf(d.Seconds, 0) || d.Estimate != nil && math.IsInf(*d.Estimate, 0) ||
+			addTokens(&input, &d.InputKnown, in) != nil || addTokens(&output, &d.OutputKnown, out) != nil {
 			return nil, errInvalid
 		}
-		result = append(result, d)
+		if in.Valid {
+			d.InputTokens = input.String()
+		}
+		if out.Valid {
+			d.OutputTokens = output.String()
+		}
 	}
 	return result, rows.Err()
 }

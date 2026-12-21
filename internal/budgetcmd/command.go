@@ -15,6 +15,7 @@ import (
 	"github.com/anoop2811/software-factory-template/internal/contextcmd"
 	"github.com/anoop2811/software-factory-template/internal/output"
 	"github.com/anoop2811/software-factory-template/internal/taskcontext"
+	"github.com/anoop2811/software-factory-template/internal/telemetry"
 	"github.com/spf13/cobra"
 )
 
@@ -136,6 +137,7 @@ func Run(ctx context.Context, args []string, environment map[string]string, stdo
 		outputCtx, cancelOutput := context.WithTimeout(context.WithoutCancel(cmd.Context()), 5*time.Second)
 		defer cancelOutput()
 		if result.Record != nil {
+			defer telemetry.Record(cmd.Context(), root, environment)
 			if err := budget.RenderRecord(outputCtx, stdout, *result.Record, jsonOutput); err != nil {
 				status = 1
 				return err

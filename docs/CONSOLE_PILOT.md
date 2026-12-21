@@ -18,16 +18,24 @@ The project allowed two attempts per task and one concurrent invocation.
 OpenCode ran as reviewer with a local Ollama model (`deepseek-r1:32b`).
 The project check was `go test -count=1 ./internal/limit`.
 
-## What happened
+## What happened on the local build
+
+The installed project's `.factory/installation.current` recorded revision
+`f28b241b7c54286006147699c6ae3a8b95ac809b` and target `darwin/arm64`
+for the observations below. This was a development build.
 
 | Action | Evidence |
 | --- | --- |
 | Start a budgeted review of the boundary condition. | **Recorded active** showed the reviewer. A plan for a concurrent task reported `checkout concurrency limit reached`. |
-| Let the first invocation reach its 150-second deadline. | **Needs you** showed a timeout. The attempt had unknown cost and token counts. |
+| Let the first invocation reach its 150-second deadline. | **Needs you** showed a timeout after 150.01 seconds. The attempt had unknown cost and token counts. |
 | Run the project check in manual mode as `limit-check`. | The check exited 1. The board showed a test failure and the check duration. A private marker from the assertion was absent from the displayed diagnostic. |
 | Correct the comparison locally from `<` to `<=`. | Resuming the old checkpoint stopped with exit 2. A fresh manual task, `limit-fixed`, passed with check exit 0. The original failed task remained visible. See [resume rules](LOOPS.md). |
 | Stop the Console and explicitly retry the reviewer with a 360-second allowance. | The second invocation completed in 98.74 seconds. SQLite already held two distinct runs before restart. A third attempt plan reported `task attempt limit reached`. |
 | Reopen the Console. | **Attempts** retained both outcomes. **Current ledger** and **Daily history** agreed on two ended runs, one unsuccessful, and 4m 8s of agent time. |
+
+SQLite recorded 150.012179666 and 98.744118958 seconds. The Console
+displayed their sum of 248.756298624 seconds as 4m 8s because it drops
+fractional seconds when showing minutes.
 
 Only the completed invocation reported usage. Its 2,482 input tokens, 296 output
 tokens and $0 client estimate each had **1 of 2** coverage. The session cost

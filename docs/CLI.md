@@ -402,8 +402,8 @@ From a source checkout containing [Spec 004](../specs/004-factory-console.md),
 run `./factory ui` at the project root. Open the printed URL on the same machine.
 Keep that URL private. Anyone who can reach the listener with the URL can read
 task metadata. Stop it with Ctrl+C before upgrading. This command was added
-after v0.3.0. See the [installed Console pilot](CONSOLE_PILOT.md) for what
-a timeout, a retry and a failed project check look like in the board and history.
+after v0.3.0. The [local macOS pilot](CONSOLE_PILOT.md) shows how one
+development build displayed an OpenCode timeout, a retry and a failed check.
 
 Start with **Needs you**. Select a task to see why it needs attention.
 The task panel shows up to five recent project checks, newest first, with

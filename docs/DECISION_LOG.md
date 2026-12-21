@@ -9916,3 +9916,8 @@ calls for different revisions can overlap and incur cost. The client checks
 freshness before requesting a review and again before posting findings.
 See [GitHub concurrency ordering](https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/control-workflow-concurrency),
 checked 2026-12-21.
+
+If lookup runs but finds no eligible automatic match, record that the
+review was skipped in the Actions job summary without printing PR data.
+Automatic reruns remain excluded to avoid duplicate charges. Use a new
+manual dispatch from the default branch for intentional retries.

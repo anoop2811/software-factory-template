@@ -9805,3 +9805,20 @@ Keep each recognized check even when individual measurements are missing.
 Display a negative native exit code as its signal number. A supervisor timeout
 establishes a deadline without matching any output. Preserve the original
 checkpoint representation and apply these rules in the console projection.
+
+## Decision 210 (2026-12-21 UTC) — run ordinary installer checks with default initialization
+
+PR #217's [macOS base job](https://github.com/anoop2811/software-factory-template/actions/runs/50731066187/job/156546884806)
+hit the 25-minute suite limit with one worker waiting for its peer. The
+incomplete report does not identify a failing assertion. In [the preceding
+successful run](https://github.com/anoop2811/software-factory-template/actions/runs/50721390707),
+macOS base took 1,410 seconds. The ordinary installer family accounted for
+315 combined worker-seconds. The current macOS default-init job took 5m36s.
+
+Move the whole authenticated ordinary installer family, including its watcher
+and cancellation cases, to default-init on both platforms. Use the same
+anchored expression for selection and base exclusion in local and prepared
+runs. Preserve all 3,600 identities across the existing 16 partitions, with
+3,179 in base and 28 in default-init. Keep race checks, worker limits and
+deadlines unchanged. This updates the placement described in
+[ADR 0124](adr/0124-ordinary-authenticated-go-installer-bootstrap.md).

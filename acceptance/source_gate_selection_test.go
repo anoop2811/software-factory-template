@@ -196,6 +196,10 @@ var sourceGateCases = []struct {
 	{"./acceptance", "Go factory command acceptance Go default packaged initialization", "default-init"},
 	{"./acceptance", "Go factory command acceptance Go default packaged initialization-extra unrelated", "base"},
 	{"./acceptance", "Go factory command acceptance Other suite mentions Go default packaged initialization", "base"},
+	{"./acceptance", "Go factory command acceptance Authenticated ordinary Go installer bootstrap", "default-init"},
+	{"./acceptance", "Go factory command acceptance Authenticated ordinary Go installer bootstrap applies a genuine upgrade", "default-init"},
+	{"./acceptance", "Go factory command acceptance Authenticated ordinary Go installer bootstrap-extra unrelated", "base"},
+	{"./acceptance", "Go factory command acceptance Other suite mentions Authenticated ordinary Go installer bootstrap", "base"},
 	{"./acceptance", "Go factory command acceptance Go default packaged upgrade authenticates exact selected planner", "default-upgrade"},
 	{"./acceptance", "Go factory command acceptance Go default packaged upgrade", "default-upgrade"},
 	{"./acceptance", "Go factory command acceptance Go default packaged upgrade-extra unrelated", "base"},
@@ -924,6 +928,11 @@ exit 3
 				Expect(callsByGroup["local-upgrade"].Skip).To(Equal(tests[0].Focus+"|"+callsByGroup["local-upgrade-go"].Focus+"|"+callsByGroup["local-upgrade-predecessor"].Focus), "ordinary local upgrades must exclude precisely the three separately selected families")
 			}
 
+			if group == "default-init" {
+				const family = "^Go factory command acceptance (Go default packaged initialization|Authenticated ordinary Go installer bootstrap)( |$)"
+				Expect(tests[0].Focus).To(Equal(family))
+				Expect(callsByGroup["base"].Skip).To(ContainSubstring(family))
+			}
 			if group == "source-entrypoints" {
 				// per docs/adr/0155-rebalance-source-qualification.md:38
 				const family = "^Go factory command acceptance (Go source runtime entrypoints|Go source launcher signal ownership|Go source qualification (scheduling|worker execution|workflow partition))( |$)"
@@ -1017,9 +1026,9 @@ exit 3
 		// entries and stay in base. per docs/adr/0120-native-source-gate-proof.md:101
 		// Seven owned-cache retirement criteria join the measured historical lane.
 		// per docs/adr/0123-owned-obsolete-initializer-cache-retirement.md:140
-		// Nine ordinary authenticated-installer criteria stay in base after their
-		// measured bounded qualification. per docs/adr/0124-ordinary-authenticated-go-installer-bootstrap.md:152
-		// One timer-publication ownership criterion joins the actual base census.
+		// The ordinary installer family now shares default-init with the native initializer.
+		// per docs/DECISION_LOG.md:9809
+		// Timer-publication and verifier controls move with the same installer family.
 		// per docs/adr/0124-ordinary-authenticated-go-installer-bootstrap.md:216
 		// Eight native copy-inventory criteria join the measured base partition.
 		// per docs/adr/0125-native-initializer-copy-inventory-gate.md:118
@@ -1106,7 +1115,7 @@ exit 3
 		// per specs/003-task-context-and-skills.md:501
 		// Six Factory Console criteria cover admission, snapshots, diagnostics and default history in the base partition.
 		// per specs/004-factory-console.md:23
-		expectedCounts := map[string]int{"base": 3197, "installation": 104, "release-handoff": 26, "release-retention": 18, "release-ci": 28, "initialized-ci": 8, "ci-migration": 25, "historical-recipe": 20, "local-init": 10, "local-upgrade": 7, "local-upgrade-predecessor": 2, "local-upgrade-go": 2, "local-recovery": 2, "default-init": 10, "default-upgrade": 14, "source-entrypoints": 127}
+		expectedCounts := map[string]int{"base": 3179, "installation": 104, "release-handoff": 26, "release-retention": 18, "release-ci": 28, "initialized-ci": 8, "ci-migration": 25, "historical-recipe": 20, "local-init": 10, "local-upgrade": 7, "local-upgrade-predecessor": 2, "local-upgrade-go": 2, "local-recovery": 2, "default-init": 28, "default-upgrade": 14, "source-entrypoints": 127}
 		expectedTotal := 0
 		for _, count := range expectedCounts {
 			expectedTotal += count
@@ -1137,6 +1146,18 @@ exit 3
 			Expect(count).To(Equal(expectedCounts[group]), "actual pinned Ginkgo census for %s", group)
 			Expect(total).To(Equal(allTotal))
 			// per docs/adr/0155-rebalance-source-qualification.md:58
+			if group == "default-init" {
+				origins := map[string]int{}
+				for _, identity := range identities {
+					_, location, found := strings.Cut(identity, " :: ")
+					Expect(found).To(BeTrue())
+					file, _, _ := strings.Cut(location, ":")
+					origins[file]++
+				}
+				Expect(origins).To(Equal(map[string]int{
+					"default_init_test.go": 10, "ordinary_bootstrap_test.go": 9, "bootstrap_timer_stop_test.go": 9,
+				}))
+			}
 			if group == "source-entrypoints" {
 				moved := map[string]string{}
 				for _, criterion := range sourceGateMovedQualification {

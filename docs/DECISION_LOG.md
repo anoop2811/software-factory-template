@@ -9931,3 +9931,8 @@ trusted reviewer and its cache namespace. Pass the validated PR base SHA
 as a third data output for the Go client's exact comparison and the
 PR/base/head cancellation group. Recheck both PR commits before spending
 or publishing. Never use the PR comparison base for checkout.
+
+Treat malformed API envelopes as lookup failures. Automatic lookup must
+receive one array of PR objects and manual lookup one object. Only valid
+list responses may report a benign no-match skip. Neither outcome grants
+review access without an eligible identity.

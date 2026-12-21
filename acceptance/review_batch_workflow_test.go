@@ -318,6 +318,7 @@ var _ = Describe("Repository review admission", func() {
 	// per docs/DECISION_LOG.md:9899
 	// per docs/DECISION_LOG.md:9920
 	// per docs/DECISION_LOG.md:9925
+	// per docs/DECISION_LOG.md:9935
 	It("resolves a unique live identity without executing branch data or trusting upstream PR lists", func() {
 		job := ciReviewLoadWorkflow(repositoryReviewPath).Jobs["resolve"]
 		Expect(job.Steps).To(HaveLen(1))
@@ -356,6 +357,10 @@ var _ = Describe("Repository review admission", func() {
 			{"closed", "", list(func(p *pull) { p.state = "closed" }), "skip"},
 			{"bad dispatch", "7/merge", pr, "error"},
 			{"API failure", "", "", "error"},
+			{"automatic object", "", "{}", "error"},
+			{"automatic null entry", "", "[null]", "error"},
+			{"multiple documents", "", list(nil) + "\n[]", "error"},
+			{"manual array", "7", "[]", "error"},
 		} {
 			By(tc.name)
 			root := GinkgoT().TempDir()
@@ -380,6 +385,7 @@ printf '%s\n' "$RESPONSE"
 				"SOURCE_SHA=" + sha, "MANUAL_PR=" + tc.manual, "RESPONSE=" + tc.response,
 			}
 			writeFixture(filepath.Join(root, "out"), nil, 0600)
+			writeFixture(filepath.Join(root, "summary"), nil, 0600)
 			log, err := cmd.CombinedOutput()
 			cancel()
 			if tc.outcome == "error" {
@@ -403,11 +409,13 @@ printf '%s\n' "$RESPONSE"
 			} else {
 				Expect(strings.TrimSpace(string(out))).To(BeEmpty())
 			}
+			summary, readErr := os.ReadFile(filepath.Join(root, "summary"))
+			Expect(readErr).NotTo(HaveOccurred())
 			if tc.outcome == "skip" {
-				summary, readErr := os.ReadFile(filepath.Join(root, "summary"))
-				Expect(readErr).NotTo(HaveOccurred())
 				Expect(string(summary)).To(ContainSubstring("Review skipped"))
 				Expect(string(summary)).NotTo(Or(ContainSubstring(branch), ContainSubstring(ciReviewHead), ContainSubstring(ciReviewBase), ContainSubstring(trustedSHA)))
+			} else {
+				Expect(string(summary)).NotTo(ContainSubstring("Review skipped"))
 			}
 		}
 	})

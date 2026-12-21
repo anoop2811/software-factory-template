@@ -61,9 +61,12 @@ jobs:
           identity=$(jq -sr '
             if length != 1 then error("invalid GitHub response") else .[0] end |
             if env.GITHUB_EVENT_NAME == "workflow_run" then
-              select(type == "array" and length == 1) | .[0] |
+              if type != "array" or any(.[]; type != "object") then
+                error("expected GitHub PR list")
+              else select(length == 1) | .[0] end |
               select(.head.ref == env.SOURCE_BRANCH and .head.sha == env.SOURCE_SHA)
             else
+              if type != "object" then error("expected GitHub PR") else . end |
               select((.number | tostring) == env.MANUAL_PR)
             end |
             select(.state == "open" and .base.ref == env.DEFAULT_BRANCH and .base.repo.full_name == env.GITHUB_REPOSITORY

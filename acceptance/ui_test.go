@@ -37,7 +37,7 @@ var _ = Describe("Read-only Factory Console", func() {
 	// specs/004-factory-console.md:23
 	It("serves only private read-only snapshots and exits on interruption", func(ctx SpecContext) {
 		root, cwd := fixture()
-		cmd := exec.CommandContext(ctx, filepath.Join(root, "factory"), "ui") // #nosec G204 -- fixed fixture binary
+		cmd := exec.CommandContext(ctx, filepath.Join(root, "factory"), "ui", "--no-history") // #nosec G204 -- fixed fixture binary
 		cmd.Dir = cwd
 		cmd.Env = []string{"PATH=/usr/bin:/bin"}
 		session, err := gexec.Start(cmd, nil, GinkgoWriter)
@@ -101,6 +101,12 @@ var _ = Describe("Read-only Factory Console", func() {
 		var checkpoint map[string]any
 		Expect(json.Unmarshal([]byte(checkpointRecord), &checkpoint)).To(Succeed())
 		checkpoint["uncertain"], checkpoint["prompt"] = true, "secret-text"
+		checkpoint["evidence"] = []any{
+			map[string]any{"kind": "check", "command": "secret-text", "exit_code": 1, "outcome": "failed", "duration_seconds": 58.34},
+			map[string]any{"kind": "check", "command": "secret-text", "exit_code": 2, "outcome": "failed", "duration_seconds": 5, "diagnostic": "test_failure"},
+			map[string]any{"kind": "check", "exit_code": 3, "outcome": "failed", "duration_seconds": 1, "diagnostic": "secret-text"},
+			map[string]any{"kind": "check", "exit_code": "secret-text", "outcome": "secret-text", "duration_seconds": 1},
+		}
 		writeCheckpoint := func(row map[string]any) {
 			GinkgoHelper()
 			record, err := json.Marshal(row)
@@ -124,6 +130,12 @@ var _ = Describe("Read-only Factory Console", func() {
 		Expect(snapshot.Runs[1]).To(HaveKeyWithValue("outcome", "interrupted"))
 		Expect(snapshot.Runs[1]["estimate"]).To(BeNil())
 		Expect(snapshot.Loops).To(HaveLen(1))
+		Expect(snapshot.Loops[0]["checks"]).To(Equal([]any{
+			map[string]any{"exitCode": float64(3), "outcome": "failed", "seconds": float64(1)},
+			map[string]any{"exitCode": float64(2), "outcome": "failed", "seconds": float64(5), "diagnostic": "test_failure"},
+			map[string]any{"exitCode": float64(1), "outcome": "failed", "seconds": 58.34},
+		}))
+
 		Expect(snapshot.Loops[0]).To(HaveKeyWithValue("uncertain", true))
 		for _, test := range []struct {
 			method, path, host, origin string
@@ -184,7 +196,43 @@ var _ = Describe("Read-only Factory Console", func() {
 })
 
 // specs/004-factory-console.md:70
-var _ = Describe("Optional Factory Console history", func() {
+var _ = Describe("Factory Console history", func() {
+	It("records completed runs without a UI and preserves the CLI contract when storage fails or is disabled", func() {
+		root, cwd := budgetCLIFixture()
+		db := filepath.Join(root, ".factory", "telemetry.sqlite")
+		run := func(task string, extra ...string) {
+			GinkgoHelper()
+			out := budgetCLILive(root, cwd, []string{"run", "--session=s", "--task=" + task, "--harness=claude", "--role=reviewer", "--prompt-file=prompt.txt", "--json"}, extra...)
+			Expect(out.status).To(BeZero(), "%+v", out)
+			Expect(out.stderr).To(BeEmpty())
+			Expect(out.stdout).NotTo(ContainSubstring("PRIVATE_"))
+		}
+		run("disabled", "FACTORY_HISTORY_DAYS=0")
+		_, err := os.Stat(db)
+		Expect(os.IsNotExist(err)).To(BeTrue())
+		run("enabled")
+		image, err := os.ReadFile(db)
+		Expect(err).NotTo(HaveOccurred())
+		Expect(string(image)).To(HavePrefix("SQLite format 3"))
+		Expect(image).NotTo(ContainSubstring("PRIVATE_"))
+		writeFixture(db, []byte("corrupt"), 0600)
+		run("broken")
+		Expect(os.ReadFile(db)).To(Equal([]byte("corrupt")))
+	})
+	It("records bounded loop usage while the UI is closed", func() {
+		root, cwd, checkout, environment := boundedFixture()
+		out := boundedCommand(root, cwd, checkout, false, boundedArgs("run", "claude", cwd), environment...)
+		Expect(out.status).To(BeZero(), "%+v", out)
+		Expect(os.ReadFile(filepath.Join(checkout, ".factory", "telemetry.sqlite"))).To(HavePrefix("SQLite format 3"))
+	})
+	It("retains only a category for recognizable check output", func() {
+		root, cwd, checkout := loopFixture()
+		out := boundedCommand(root, cwd, checkout, false, []string{"run", "--session=s", "--task=t", "--harness=codex", "--json"}, "FACTORY_LOOP_CHECK_COMMAND=printf -- '--- FAIL: %s (0.1s)' \"$SENSITIVE_CASE\" >&2; exit 1", "SENSITIVE_CASE=private-test-name")
+		Expect(out.status).To(Equal(2), "%+v", out)
+		Expect(out.stdout).To(ContainSubstring(`"diagnostic":"test_failure"`))
+		Expect(out.stdout).NotTo(ContainSubstring("private-test-name"))
+	})
+
 	It("retains daily totals locally across restarts and ledger rotation without changing the live records", func(ctx SpecContext) {
 		root, cwd := fixture()
 		state := filepath.Join(cwd, ".factory")
@@ -199,14 +247,15 @@ var _ = Describe("Optional Factory Console history", func() {
 			run["model"] = "private-model"
 			run["task"] = "private-task"
 		}
+		a["tokens"] = map[string]any{"input_tokens": json.Number("9007199254740993"), "output_tokens": 0}
 		b["estimated_usd"], b["outcome"] = nil, "failed"
 		original := budgetHistory(a, b)
 		writeFixture(path, original, 0600)
-		snapshot := func() []byte {
+		snapshot := func(env ...string) []byte {
 			GinkgoHelper()
-			cmd := exec.CommandContext(ctx, filepath.Join(root, "factory"), "ui", "--history") // #nosec G204 -- compiled fixture
+			cmd := exec.CommandContext(ctx, filepath.Join(root, "factory"), "ui") // #nosec G204 -- compiled fixture
 			cmd.Dir = cwd
-			cmd.Env = []string{"PATH=/usr/bin:/bin"}
+			cmd.Env = append([]string{"PATH=/usr/bin:/bin"}, env...)
 			proc, err := gexec.Start(cmd, nil, GinkgoWriter)
 			Expect(err).NotTo(HaveOccurred())
 			defer func() { proc.Kill().Wait(5 * time.Second) }()
@@ -226,14 +275,20 @@ var _ = Describe("Optional Factory Console history", func() {
 			Eventually(proc, 5*time.Second).Should(gexec.Exit(0))
 			return body
 		}
+		for _, value := range []string{"0", "oops", "-1", "366"} {
+			Expect(string(snapshot("FACTORY_HISTORY_DAYS=" + value))).NotTo(ContainSubstring(`"history":`))
+			_, err := os.Stat(db)
+			Expect(os.IsNotExist(err)).To(BeTrue())
+		}
 		check := func() {
+
 			GinkgoHelper()
 			var data struct {
 				History struct{ Days []map[string]any }
 			}
 			Expect(json.Unmarshal(snapshot(), &data)).To(Succeed())
 			Expect(data.History.Days).To(HaveLen(1))
-			Expect(data.History.Days[0]).To(Equal(map[string]any{"day": day, "runs": float64(2), "unsuccessful": float64(1), "seconds": float64(2), "known": float64(1), "estimate": 0.1}))
+			Expect(data.History.Days[0]).To(Equal(map[string]any{"day": day, "runs": float64(2), "unsuccessful": float64(1), "seconds": float64(2), "known": float64(1), "estimate": 0.1, "inputTokens": "9007199254740995", "outputTokens": "0", "inputKnown": float64(2), "outputKnown": float64(1)}))
 		}
 		check()
 		image, err := os.ReadFile(db)
@@ -250,6 +305,7 @@ var _ = Describe("Optional Factory Console history", func() {
 		Expect(os.ReadFile(path)).To(Equal([]byte(original)))
 		Expect(os.Remove(path)).To(Succeed())
 		check()
+		Expect(string(snapshot("FACTORY_HISTORY_DAYS=1"))).To(ContainSubstring(`"days":[]`))
 		writeFixture(path, original, 0600)
 		writeFixture(db, []byte("foreign history"), 0600)
 		body := snapshot()

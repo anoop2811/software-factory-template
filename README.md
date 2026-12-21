@@ -24,7 +24,7 @@ factory help
 
 Already have a project-local `./factory`? [Preview an upgrade](#updating-the-cli-and-your-project) instead of running `init` again.
 For a new setup, check `gh auth status` and run `gh auth login` if needed.
-The Homebrew CLI defaults to its bundled release for initialization. Check `factory init --help` for the default. An explicit `--ref` takes precedence over `FACTORY_REF`, which overrides that default.
+The Homebrew CLI defaults to its bundled release for initialization. Check `factory init --help` for the default. The first available selection wins, in this order — `--ref`, `FACTORY_REF`, then the bundled default.
 From the root of the Git repository you want to initialize, run the following commands.
 
 ```sh
@@ -33,7 +33,7 @@ factory init --pack go
 ```
 
 Choose `--pack go,typescript` for both packs or `--pack none` for the core alone.
-The CLI [checks GitHub attestations and SHA-256 digests](https://github.com/anoop2811/software-factory-template/blob/v0.3.0/internal/releasecmd/acquire.go#L183-L221) for the release assets.
+The CLI [checks GitHub attestations and SHA-256 digests](https://github.com/anoop2811/software-factory-template/blob/2a0da8a82a69c8118776a5397c95b55aa336d029/internal/releasecmd/acquire.go#L197-L211) for the release assets.
 It asks for your settings and confirmation, then installs the project-local `./factory` and tests the gates. Use `./factory`
 inside the project so everyone runs the version selected for that repository.
 
@@ -43,20 +43,26 @@ inside the project so everyone runs the version selected for that repository.
 
 ### Install without Homebrew
 
-With `gh` installed and signed in, download and inspect the installer pinned to the v0.3.0 commit from your project root.
+With `gh` installed and signed in, run this block from your project root.
+It downloads the installer from the v0.3.0 commit. Read it in `less` and
+press `q` to return. Type `init` to set up your project, `fetch` to cache
+the template only, or press Enter to cancel. The temporary file is removed
+when the block exits.
 
 ```sh
-installer=$(mktemp) &&
-  curl -fsSL https://raw.githubusercontent.com/anoop2811/software-factory-template/2a0da8a82a69c8118776a5397c95b55aa336d029/install.sh -o "$installer" &&
-  less "$installer"
-```
-
-If the download succeeded and you trust the script, continue in the same terminal.
-To fetch the template cache without initializing your project, run `sh "$installer"` alone. To initialize the project, run the following commands.
-
-```sh
-sh "$installer" init --ref v0.3.0 --pack go && ./factory doctor
-rm -f -- "$installer"
+(
+  installer=$(mktemp) || exit 1
+  trap 'rm -f -- "$installer"' EXIT
+  curl -fsSL https://raw.githubusercontent.com/anoop2811/software-factory-template/2a0da8a82a69c8118776a5397c95b55aa336d029/install.sh -o "$installer" || exit 1
+  less "$installer" || exit 1
+  printf 'Choose init or fetch, or press Enter to cancel > '
+  IFS= read -r action || exit 1
+  case "$action" in
+    init) sh "$installer" init --ref v0.3.0 --pack go && ./factory doctor ;;
+    fetch) sh "$installer" ;;
+    *) echo Cancelled. ;;
+  esac
+)
 ```
 
 ### Updating the CLI and your project

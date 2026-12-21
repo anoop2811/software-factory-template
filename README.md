@@ -6,7 +6,7 @@ Software AI Factory bootstraps a new or existing repository for development with
 
 ## Quick start
 
-Both setup methods use Git and an authenticated GitHub CLI (`gh`). The published v0.3.0 initializer also attempts an optional npm install for OpenCode, even if you use another agent.
+Both setup methods use Git and an authenticated GitHub CLI (`gh`). The published v0.3.0 initializer and the legacy compatibility path attempt an optional OpenCode dependency install, even if you use another agent. Only that step needs Node.js and npm.
 
 ### Install with Homebrew
 

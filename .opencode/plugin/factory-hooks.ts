@@ -23,6 +23,7 @@ export default async function factoryHooks({ directory }: { directory: string })
     startHead = execFileSync("git", ["rev-parse", "HEAD"], {
       cwd: directory,
       encoding: "utf-8",
+      stdio: ["ignore", "pipe", "pipe"],
       timeout: 3000,
     }).trim()
   } catch {
@@ -59,7 +60,9 @@ export default async function factoryHooks({ directory }: { directory: string })
           tool_input: { file_path: filePath },
         })
 
-        const exitCode = await new Promise<number>((resolve) => {
+        // A signal or failed launch cannot authorize an implementer edit.
+        // docs/DECISION_LOG.md:9870.
+        const exitCode = await new Promise<number | null>((resolve) => {
           const child = execFile(scriptPath, [], {
             env: {
               ...process.env,
@@ -67,25 +70,21 @@ export default async function factoryHooks({ directory }: { directory: string })
             },
             timeout: 5000,
           }, (err) => {
-            // err is non-null if the child exited with non-zero code or timed out.
-            // Exit code 2 = intentional denial (not an error in our protocol).
-            if (err && "code" in err && typeof err.code === "number") {
-              resolve(err.code)
-            } else if (err) {
-              // Script missing, timeout, or other error — fail open (see tradeoff in commit message).
-              resolve(0)
-            } else {
-              resolve(0)
-            }
+            if (!err) return resolve(0)
+            resolve(typeof err.code === "number" ? err.code : null)
           })
 
           // Write the JSON payload to the child's stdin and close it.
           // This unblocks the script's `INPUT=$(cat)` line.
+          child.stdin?.once("error", () => resolve(null))
           child.stdin?.end(payload)
         })
 
         if (exitCode === 2) {
           throw new Error("DENIED: implementer role cannot edit test files (*_test.go). Generator/evaluator separation.")
+        }
+        if (role === "implementer" && exitCode !== 0) {
+          throw new Error("BLOCKED: could not confirm permission to edit. Check scripts/hooks/test-edit-denial.sh and the Factory CLI, then retry.")
         }
       }
     },

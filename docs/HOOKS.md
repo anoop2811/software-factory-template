@@ -9,7 +9,13 @@ fixture and accept its healthy control. Run `./factory doctor` to inspect the
 settings and integrity of your installation and run the same core proofs. A custom hook needs its own
 regression test. [CLI command reference](CLI.md).
 
-On the fail-open: if a hook script is missing or unexecutable, edits proceed with a log line, because failing closed would halt all work — including the spec-writer writing tests — on a missing file. The CI existence check is the compensating control.
+In the unreleased OpenCode adapter, an **implementer** edit or write needs
+the shared check to finish successfully. Exit 2 means a policy denial.
+If the check times out, fails to start or returns another error, the edit
+is blocked because the adapter could not confirm permission. Check the
+script and CLI, then retry. Other roles retain the previous behavior if
+the script is unavailable. The v0.3.0 adapter can allow edits on a timeout.
+See docs/DECISION_LOG.md:9867.
 
 ---
 
@@ -188,7 +194,7 @@ The shipped example uses invented types; the value is the pattern. When your spe
 
 ## hook-existence-check.sh
 
-Verifies every hook script referenced by the plugin and CI exists and is executable — the safety net for the deliberate fail-open edit path.
+Checks that every hook script referenced by the plugin and CI exists and is executable.
 
 **Fires when:** CI and `make check`, every commit.
 

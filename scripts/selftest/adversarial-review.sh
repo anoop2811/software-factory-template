@@ -695,11 +695,17 @@ timeout_private_cleanup() {
 }
 
 timeout_workflow_wiring() {
-  local file
+  local file expected
   for file in "$ROOT/.github/workflows/adversarial-review.yml" "$ROOT/packs/review-lane/review-pr.yml"; do
     sed -n '/^      - name: Review$/,/^      - name: Post the review$/p' "$file" |
       grep -q '^          REVIEW_TIMEOUT_SECONDS:.*vars.REVIEW_TIMEOUT_SECONDS' || return 1
-    grep -q 'timeout-minutes: 20' "$file" || return 1
+    # Check the exact job budgets, excluding shorter step-level timeouts.
+    # docs/DECISION_LOG.md:9906.
+    expected='review: 20'
+    if [ "$file" = "$ROOT/.github/workflows/adversarial-review.yml" ]; then
+      expected=$'resolve: 1\nreview: 19'
+    fi
+    [ "$(awk '/^  [[:alnum:]_-]+:$/ { job = $1 } /^    timeout-minutes: / { print job, $2 }' "$file")" = "$expected" ] || return 1
   done
 }
 

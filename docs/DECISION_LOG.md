@@ -9909,3 +9909,10 @@ The automatic path can only be observed after the listener lands on main.
 Sources checked 2026-12-21: [GitHub workflow_run](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#workflow_run),
 [PR filters](https://docs.github.com/en/rest/pulls/pulls#list-pull-requests)
 and [event policy](https://docs.github.com/en/actions/reference/security/securely-using-pull_request_target#default-policy-for-pull_request_target).
+
+Group cancellation by PR, base and head together. A late resolver for an
+older revision must never cancel the newer review. Already started model
+calls for different revisions can overlap and incur cost. The client checks
+freshness before requesting a review and again before posting findings.
+See [GitHub concurrency ordering](https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/control-workflow-concurrency),
+checked 2026-12-21.

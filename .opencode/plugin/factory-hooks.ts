@@ -1,9 +1,13 @@
-import type { Plugin } from "@opencode-ai/plugin"
 import { execFile, execFileSync } from "node:child_process"
 import { join } from "node:path"
 import { existsSync, unlinkSync, writeFileSync } from "node:fs"
 
-export default (async ({ client, project, directory, $ }) => {
+// Describe only the fields the adapter consumes. docs/DECISION_LOG.md:9841.
+type ToolCall = { tool: string; sessionID: string }
+type ToolPayload = { args?: { filePath?: string; path?: string } }
+type HookEvent = { type: string; properties: unknown }
+
+export default async function factoryHooks({ directory }: { directory: string }) {
   // Session → agent name map, populated by the chat.message hook.
   // tool.execute.before has sessionID but not agent; we derive the agent
   // from the most recent chat.message for that session.
@@ -27,13 +31,13 @@ export default (async ({ client, project, directory, $ }) => {
 
   return {
     // Capture the agent name for each session from chat messages.
-    "chat.message": async (input, output) => {
+    "chat.message": async (input: { sessionID: string; agent?: string }) => {
       if (input.agent) {
         sessionAgents.set(input.sessionID, input.agent)
       }
     },
 
-    "tool.execute.before": async (input, output) => {
+    "tool.execute.before": async (input: ToolCall, output: ToolPayload) => {
       const toolName = input.tool ?? ""
 
       // Test-edit denial: call the shared shell script.
@@ -86,12 +90,13 @@ export default (async ({ client, project, directory, $ }) => {
       }
     },
 
-    "tool.execute.after": async (input, output) => {
+    "tool.execute.after": async (input: ToolCall & ToolPayload, output: ToolPayload | { title: string }) => {
       // PostToolUse: run gofmt on Go files after edit.
       // Uses execFile (not exec) to prevent command injection.
       const toolName = input.tool ?? ""
       if (toolName === "edit" || toolName === "write") {
-        const filePath = output?.args?.filePath ?? output?.args?.path ?? input?.args?.filePath ?? ""
+        const args = output && "args" in output ? output.args : undefined
+        const filePath = args?.filePath ?? args?.path ?? input.args?.filePath ?? ""
         if (/\.go$/.test(filePath)) {
           try {
             const { promisify } = await import("node:util")
@@ -108,9 +113,11 @@ export default (async ({ client, project, directory, $ }) => {
     // that reminds the agent to reflect on whether the previous turn
     // produced a lesson worth writing to memory/lessons/.
     // Per AGENTS.md "Second-brain loop-close" rule + Karpathy pattern.
-    event: async ({ event }) => {
+    event: async ({ event }: { event: HookEvent }) => {
       if (event.type === "session.idle") {
-        const sessionID = event.properties.sessionID
+        const props = event.properties
+        if (!props || typeof props !== "object" || !("sessionID" in props) || typeof props.sessionID !== "string") return
+        const sessionID = props.sessionID
         try {
           writeFileSync(flagPath,
             `sessionID: ${sessionID}\n` +
@@ -154,7 +161,7 @@ export default (async ({ client, project, directory, $ }) => {
       }
     },
   }
-}) satisfies Plugin
+}
 
 // agentNameToRole maps an opencode agent name to a FACTORY_AGENT_ROLE value.
 // The mapping is: implementer → "implementer" (denied test edits); all others → "" (allowed).

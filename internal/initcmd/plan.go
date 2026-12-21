@@ -45,6 +45,11 @@ func buildPlan(ctx context.Context, source, target *tree, o options, v map[strin
 		if strings.HasSuffix(src, ".json") && !utf8.Valid(data) {
 			return errors.New("template JSON must be valid UTF-8")
 		}
+		// Keep validating the source inventory, but leave the project's
+		// OpenCode dependencies alone. docs/DECISION_LOG.md:9833.
+		if selected != nil && dst == ".opencode/package.json" {
+			return nil
+		}
 		if src == "factory" && (!utf8.Valid(data) || strings.ContainsRune(string(data), 0) || !strings.HasPrefix(string(data), "#!/usr/bin/env bash\n") && !strings.HasPrefix(string(data), "#!/bin/bash\n")) {
 			return errors.New("template factory must remain the shell entry point")
 		}

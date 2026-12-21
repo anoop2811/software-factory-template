@@ -1,6 +1,6 @@
 # Inspect work in the Factory Console
 
-**Spec 004 · Read-only console and opt-in history approved · Codex · 2026-12-20 · Tier 1**
+**Spec 004 · Read-only console and local history approved · Codex · 2026-12-20 · Tier 1**
 
 ## 1. Overview
 
@@ -65,22 +65,29 @@ invocations only. Expose only the input and output token counters as exact
 decimal strings when present. Label estimate and token coverage. No billing,
 productivity or time-saved claims.
 
-### Optional local history
+### Local history and diagnostics
 
-With `factory ui --history` only, synchronize completed budget invocations
-at startup and every 30 seconds while serving. Keep the current UTC date
-and 89 prior dates by start time. Omit undated and future days. Re-imports
-must not double count. Preserve prior days across ledger rotation. Report
-daily counts, unsuccessful runs, summed elapsed agent seconds and only
-known cost estimates with coverage. Exclude active runs and manual checks.
+Import completed budget invocations by default after a budget run or bounded
+loop publishes a result, and at console startup and every 30 seconds. Use
+bounded best-effort work outside admission and checkpoint ownership. Keep
+the current UTC date and 89 prior dates by start time. FACTORY_HISTORY_DAYS
+accepts 1–365 dates. Zero or invalid settings disable SQLite for that process.
+The --no-history flag disables it for the console alone. Empty checkouts stay
+empty. Reconcile eligible ledger rows when re-enabled and after missed writes.
+Deduplicate corrections, omit undated and future days and preserve rotated
+records. Exclude active runs and manual checks from daily invocation counts.
 
-Store only a digest of the run ID, UTC day, harness, outcome, elapsed time
-and nullable estimated USD in `.factory/telemetry.sqlite`. Never persist
-transcripts, arbitrary ledger fields or credentials. Use bounded private
-atomic storage. Reject corrupt or foreign databases without replacing them.
-A failed sync must be visible and leave live data usable. GET requests must
-never write. The default invocation ignores history. No migrations of budget
-or loop JSON. Users may remove the database with all recorders stopped.
+Store only a run ID digest, UTC day, harness, outcome, elapsed time, nullable
+estimated USD and optional exact input and output counters in the private
+.factory/telemetry.sqlite database. Report daily totals with independent
+coverage. Preserve prior images without token fields. Reject corruption or
+foreign schemas. A failed sync leaves live data and exit codes intact.
+Browser GETs never write. Stop all recorders before removing the database.
+
+Show up to five recent check results with outcome, duration and available
+exit code. Allow only known diagnostic categories from bounded check output.
+Never expose arbitrary diagnostics, paths, commands or unrecognized extensions.
+Distinguish missing evidence from a passing check. Preserve older checkpoints.
 
 ## 9. Out of Scope
 
@@ -98,7 +105,7 @@ Decision 207. Adapt the handoff and trust boundaries in the maintainer-supplied 
 proposal. Defer its new work-order schema, proof engine and coordinator. See [budgets](../docs/BUDGETS.md),
 [loops](../docs/LOOPS.md) and [role-specific context](003-task-context-and-skills.md).
 
-Decision 208 adds optional local history. Test re-import, retention, rotation
+Decision 209 revises Decision 208 to default local history and inline check evidence. Test re-import, retention, rotation
 and failed sync independently from the live view.
 
 ## 12. Success Metrics

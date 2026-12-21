@@ -9770,3 +9770,23 @@ self-test. A manual check inherits this repository's enabled review lane.
 The historical pending-work fixture tests its own legacy file, so clear the
 three competing caller values only inside that fixture's child process.
 Preserve normal caller precedence and both positive and negative assertions.
+
+## Decision 209 (2026-12-21 UTC) — make local usage history the default and show check evidence
+
+The maintainer requested useful history even when the console is closed.
+This supersedes Decision 208's opt-in and collection schedule. After a budget
+run or bounded loop returns a record, make a time-limited best-effort import
+outside the controller. Keep the console's periodic reconciliation, including
+for older ledgers. Never change the command result or write on a browser GET.
+Retain the read-only browser boundary. Use 90 UTC dates by default, allow
+1–365 via FACTORY_HISTORY_DAYS, and disable SQLite for zero or invalid settings.
+The console's --no-history applies to that process. Keep --history compatible.
+Retain only standard token counts with independent coverage alongside the
+previous usage fields. Preserve existing local histories across this change.
+
+The status command cannot recover discarded check output. Expose recent
+check outcomes, exit codes and durations from the checkpoint. Recognize a
+small set of failure signals at capture time and store only fixed categories.
+Withhold arbitrary output, paths and command strings because even short
+excerpts can contain credentials. Never infer a missing cause or repeat a
+check to reconstruct it. See [Spec 004](../specs/004-factory-console.md).

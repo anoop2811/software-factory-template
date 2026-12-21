@@ -13,8 +13,9 @@ In the unreleased OpenCode adapter, an **implementer** edit or write needs
 the shared check to finish successfully. Exit 2 means a policy denial.
 If the check times out, fails to start or returns another error, the edit
 is blocked because the adapter could not confirm permission. Check the
-script and CLI, then retry. Other roles retain the previous behavior if
-the script is unavailable. The v0.3.0 adapter can allow edits on a timeout.
+script and CLI, then retry. An explicit exit 2 blocks any role. For other
+roles, an unavailable check still allows the edit. The v0.3.0 adapter
+can allow edits on a timeout.
 See docs/DECISION_LOG.md:9867.
 
 ---

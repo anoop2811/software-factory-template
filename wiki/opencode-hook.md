@@ -8,8 +8,19 @@ Observed 2026-12-21 by calling the exported hook from Node in an isolated
 checkout with a compiled Factory executable and no installed SDK. The
 implementer was denied writes and edits to `a_test.go`, allowed edits to
 `a.go`, and the reviewer could edit the test. Formatting and the idle reminder
-also ran. Separately, TypeScript accepted the adapter as an OpenCode 1.18.23
-plugin. Live OpenCode session parity remains unobserved.
+also ran. The CI test exercises simulated callback arguments. It does not
+establish live client payloads or parity with an OpenCode session.
+
+In a separate local check, TypeScript accepted the following assignment
+against the installed 1.18.23 declarations. This is a one-time observation,
+not a CI dependency. See the [upstream hook definitions](https://github.com/anomalyco/opencode/blob/v1.18.23/packages/plugin/src/index.ts#L234-L278)
+checked on 2026-12-21.
+
+```ts
+import type { Plugin } from "@opencode-ai/plugin"
+import factoryHooks from "./factory-hooks.ts"
+const checked: Plugin = factoryHooks
+```
 
 The previous adapter allowed an edit when the shared script timed out
 after printing a denial. Reproduce a delayed exit and the other failure
@@ -17,5 +28,5 @@ modes with `node --experimental-strip-types scripts/selftest/opencode-hook.mjs`.
 Observed 2026-12-21 with the adapter above:
 
 ```text
-OpenCode hook: policy, role separation and inconclusive checks passed
+OpenCode hook: policy, role separation, inconclusive checks, gofmt and idle reminder passed
 ```

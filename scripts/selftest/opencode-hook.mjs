@@ -4,7 +4,7 @@
 import assert from "node:assert/strict"
 import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
-import { join } from "node:path"
+import { join, resolve } from "node:path"
 import { pathToFileURL } from "node:url"
 
 const directory = mkdtempSync(join(tmpdir(), "factory opencode "))
@@ -43,6 +43,11 @@ ${result}
       tool_name: tool, tool_input: { file_path: "example_test.go" },
     })
   }
+  // An explicit policy denial is authoritative for any role.
+  await assert.rejects(before("write", "reviewer"), /DENIED:/)
+  assert.equal(readFileSync(script + ".role", "utf8"), "")
+
+  // Deliberately keep DENIED on stderr to prove exit 0 alone authorizes the edit.
   install("exit 0")
   await before("edit")
   await before("write")
@@ -66,7 +71,20 @@ exit 0`
   rmSync(script)
   await assert.rejects(before("edit"), /could not confirm/i, "missing shared script")
   await before("write", "reviewer")
-  console.log("OpenCode hook: policy, role separation and inconclusive checks passed")
+
+  const filePath = resolve(directory, "example.go")
+  writeFileSync(filePath, "package example\nfunc f(){}")
+  await hooks["tool.execute.after"](
+    { tool: "edit", sessionID: "implementer", callID: "test", args: { filePath } },
+    { title: "edit", output: "", metadata: {} },
+  )
+  assert.equal(readFileSync(filePath, "utf8"), "package example\n\nfunc f() {}\n")
+
+  const memory = join(directory, "memory")
+  mkdirSync(memory)
+  await hooks.event({ event: { type: "session.idle", properties: { sessionID: "reviewer" } } })
+  assert.match(readFileSync(join(memory, ".pending-lesson-reminder"), "utf8"), /^sessionID: reviewer\n/)
+  console.log("OpenCode hook: policy, role separation, inconclusive checks, gofmt and idle reminder passed")
 } finally {
   rmSync(directory, { recursive: true, force: true })
 }

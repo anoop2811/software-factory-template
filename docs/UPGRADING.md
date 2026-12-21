@@ -16,7 +16,12 @@ that release imports the SDK only for TypeScript checking. The unreleased
 Go initializer installs the hook without an SDK import, a package manifest
 or an npm invocation. This change does not affect your application packages.
 
-Upgrading preserves existing OpenCode dependencies and customizations.
+Upgrading preserves the existing project hook and dependencies. To adopt
+the new timeout protection, compare `.opencode/plugin/factory-hooks.ts`
+with the adapter in the reviewed source revision you selected. Back up
+the original and merge the changes into any custom hook. Replacing only
+the CLI leaves the old adapter's behavior in place.
+
 To review a previous installation, close OpenCode first.
 
 1. Inspect `git status --short --ignored -- .opencode` and the files on

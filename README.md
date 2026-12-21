@@ -6,26 +6,63 @@ Software AI Factory bootstraps a new or existing repository for development with
 
 ## Quick start
 
-Run `gh auth status` before using the authenticated Go installer for `init` or `upgrade`. If this is your first time using the GitHub CLI, run `gh auth login`.
+### Install with Homebrew
 
-```bash
-# one shot — fetch, then set up the current repo:
-cd your-project
+Install the prebuilt CLI once per machine. v0.3.0 supports macOS 15+ and Ubuntu 24.04+ on arm64 and amd64.
+
+```sh
+brew install anoop2811/tap/factory
+factory help
+```
+
+Use the full name. The shorter `brew install factory` can select the [unrelated Factory.app cask](https://formulae.brew.sh/cask/factory).
+If Homebrew asks for trust, review the [formula](https://github.com/anoop2811/homebrew-tap/blob/main/Formula/factory.rb)
+and approve only `anoop2811/tap/factory`. Homebrew also installs GitHub CLI (`gh`).
+
+### Set up a project
+
+Already have a project-local `./factory`? [Preview an upgrade](#updating-the-cli-and-your-project) instead of running `init` again.
+For a new setup, check `gh auth status` and run `gh auth login` if needed.
+From the root of the Git repository you want to initialize, run the following commands.
+
+```sh
+factory init --pack go
+./factory doctor
+```
+
+Choose `--pack go,typescript` for both packs or `--pack none` for the core alone.
+The initializer authenticates the release, asks for your settings and confirmation,
+then installs the project-local `./factory` and tests the gates. Use `./factory`
+inside the project so everyone runs the version selected for that repository.
+
+- Setup attempts to install **OpenCode plugin dependencies** with npm. After installation, run `npm --prefix .opencode audit` and review any findings before using the plugin.
+- Pack checks start at the project root. In a **monorepo**, adapt the check command and workflow paths for nested modules or workspaces.
+- **Local Git hooks are opt-in.** Follow the [activation instructions](https://github.com/anoop2811/software-factory-template/blob/main/docs/HOOKS.md#full-pre-push-checks) and preserve existing hooks. The tracked `.githooks/pre-push` only blocks direct updates to `main`. Commit-message lint runs in CI or through `make lint-commits`. Initialization does not install a local `commit-msg` hook.
+
+### Install without Homebrew
+
+With an authenticated GitHub CLI, run the installer from your project root.
+
+```sh
 curl -fsSL https://softwareaifactory.sh/install.sh | sh -s -- init --ref v0.3.0 --pack go
+./factory doctor
+```
 
-# polyglot? pass several — e.g. a Go backend with a TypeScript frontend:
-curl -fsSL https://softwareaifactory.sh/install.sh | sh -s -- init --ref v0.3.0 --pack go,typescript
+To inspect the installer first, download it with `curl -fsSLO https://softwareaifactory.sh/install.sh`,
+read it, then run `sh install.sh init --ref v0.3.0 --pack go`.
 
-# From an existing v0.1.6 project, preview the upgrade before confirming it:
-curl -fsSL https://softwareaifactory.sh/install.sh | sh -s -- upgrade --ref v0.3.0 --dry-run --json
+### Updating the CLI and your project
 
-# From a v0.2.0 or v0.2.1 Go installation, preview v0.3.0 explicitly:
+`brew upgrade anoop2811/tap/factory` updates the global CLI. Existing projects keep their own version.
+If you installed the original `software-ai-factory` formula, follow the [Homebrew rename instructions](https://github.com/anoop2811/homebrew-tap#update-the-cli-and-projects-separately).
+
+For a project on v0.2.0 or v0.2.1, preview the move to v0.3.0 from the project root.
+
+```sh
 ./factory upgrade --ref v0.3.0 --dry-run --json
 ```
 
-The pack checks start at the project root. For a monorepo with nested modules or workspaces, adapt the check command and workflow paths to your directory layout.
-
-With no subcommand the installer only fetches the pinned source. With `init` it authenticates the published Go CLI using GitHub CLI (`gh`), prompts for project settings, installs the selected assets and runs a break/fix self-test. To inspect the installer first, download it with `curl -fsSLO https://softwareaifactory.sh/install.sh`, read it, then run `sh install.sh init --ref v0.3.0 --pack go`. Local Git hooks need explicit activation: follow the [full pre-push check setup](https://github.com/anoop2811/software-factory-template/blob/main/docs/HOOKS.md#full-pre-push-checks), preserving any existing hooks. The tracked `.githooks/pre-push` only blocks direct updates to `main`. Commit-message lint runs in the configured CI checks or through `make lint-commits`; init does not install a local `commit-msg` hook.
+Review the proposal and follow the [Go upgrade guide](https://github.com/anoop2811/software-factory-template/blob/main/docs/UPGRADING.md#ordinary-go-upgrades) before confirming. For v0.1.6, use the migration steps below.
 
 ## Upgrade from v0.1.6 to the Go factory
 

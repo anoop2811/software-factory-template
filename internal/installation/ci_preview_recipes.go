@@ -33,6 +33,16 @@ var ciLockIgnoreRecipe = func() map[string]string {
 	return recipe
 }()
 
+// The npm-free initializer keeps the lock-aware workflow renderer. Only
+// the complete generation qualifies. docs/DECISION_LOG.md:9861.
+var ciNoNPMRecipe = func() map[string]string {
+	recipe := maps.Clone(ciLockIgnoreRecipe)
+	recipe["internal/initcmd/boundaries.go"] = "30e8ae0905c2d2284dead22b5add9f8e37d375939892705d7f04952ba06ded09"
+	recipe["internal/initcmd/command.go"] = "c4ebaba1994df85804017b5d1aae672a376bdc0cfe77706c58404300309eca90"
+	recipe["internal/initcmd/plan.go"] = "8945ca89874f0e9584cefcf482af8f5dced4faacd954637271a08e5fc541c148"
+	return recipe
+}()
+
 // 6b8f08c820c347a9c9d12c4afd00b3f7e6aca547
 var ciCopiedRecipe = map[string]string{
 	"internal/initcmd/answers.go":         "8466ce2cf052e1d8cb3d1d7dc831081d3514b6127694219c529f98bb23bd20a9",

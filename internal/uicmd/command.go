@@ -12,11 +12,14 @@ import (
 	"io"
 	"net"
 	"net/http"
+	"os"
 	"strings"
+	"sync/atomic"
 	"time"
 
 	"github.com/anoop2811/software-factory-template/internal/budget"
 	"github.com/anoop2811/software-factory-template/internal/loop"
+	"github.com/anoop2811/software-factory-template/internal/telemetry"
 	"github.com/spf13/cobra"
 )
 
@@ -29,16 +32,27 @@ var stylesheet []byte
 //go:embed web/console.js
 var script []byte
 
+//go:embed web/NOTICE.txt
+var notices []byte
+
 // Run accepts no address or checkout overrides.
 func Run(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 	status := 2
+	var history, noHistory bool
 	cmd := &cobra.Command{Use: "factory ui", Short: "Serve the current directory’s managed activity on a private loopback URL until Ctrl+C.",
 		Args: cobra.NoArgs, SilenceUsage: true, SilenceErrors: true,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			status = 1
-			return serve(cmd.Context(), stdout)
+			days := telemetry.Retention(os.Getenv("FACTORY_HISTORY_DAYS"))
+			if noHistory || !history {
+				days = 0
+			}
+			return serve(cmd.Context(), stdout, days)
 		},
 	}
+	cmd.Flags().BoolVar(&history, "history", true, "Synchronize local usage history (FACTORY_HISTORY_DAYS defaults to 90, zero or invalid values disable it)")
+	cmd.Flags().BoolVar(&noHistory, "no-history", false, "Ignore SQLite for this console session")
+	cmd.MarkFlagsMutuallyExclusive("history", "no-history")
 	cmd.SetArgs(args)
 	cmd.SetOut(stdout)
 	cmd.SetErr(stderr)
@@ -49,7 +63,7 @@ func Run(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 	return 0
 }
 
-func serve(ctx context.Context, out io.Writer) error {
+func serve(ctx context.Context, out io.Writer, days int) error {
 	listener, err := (&net.ListenConfig{}).Listen(ctx, "tcp4", "127.0.0.1:0")
 	if err != nil {
 		return errors.New("cannot start loopback listener")
@@ -58,10 +72,16 @@ func serve(ctx context.Context, out io.Writer) error {
 	var token [24]byte
 	rand.Read(token[:])
 	c := &console{host: listener.Addr().String(), prefix: "/" + hex.EncodeToString(token[:]) + "/", reading: make(chan struct{}, 1)}
+	mode := "read-only"
+	if days > 0 {
+		mode = "local history configured (see console for status)"
+		stopHistory := c.record(ctx, days)
+		defer stopHistory()
+	}
 	server := &http.Server{Handler: c, ReadHeaderTimeout: 4 * time.Second, ReadTimeout: 5 * time.Second, WriteTimeout: 15 * time.Second,
 		IdleTimeout: 15 * time.Second, MaxHeaderBytes: 8192, BaseContext: func(net.Listener) context.Context { return ctx },
 		DisableGeneralOptionsHandler: true}
-	if _, err := fmt.Fprintf(out, "Factory Console · read-only · Ctrl+C to stop\nhttp://%s%s\n", c.host, c.prefix); err != nil {
+	if _, err := fmt.Fprintf(out, "Factory Console · %s · Ctrl+C to stop\nhttp://%s%s\n", mode, c.host, c.prefix); err != nil {
 		return errors.New("cannot print console address")
 	}
 	stop := context.AfterFunc(ctx, func() { _ = server.Close() })
@@ -75,6 +95,40 @@ func serve(ctx context.Context, out io.Writer) error {
 type console struct {
 	host, prefix string
 	reading      chan struct{}
+	history      atomic.Pointer[telemetry.Report]
+}
+
+// Recording belongs to the explicit CLI invocation. HTTP never triggers a write.
+// specs/004-factory-console.md:70
+func (c *console) record(parent context.Context, days int) func() {
+	ctx, cancel := context.WithCancel(parent)
+	update := func() {
+		readCtx, stop := context.WithTimeout(ctx, 10*time.Second)
+		defer stop()
+		report, err := telemetry.Sync(readCtx, ".", time.Now(), days)
+		if err != nil {
+			report = telemetry.Report{Retention: days, Unavailable: true}
+		}
+		c.history.Store(&report)
+	}
+	// A contended history lock must not delay the live board or URL.
+	c.history.Store(&telemetry.Report{Loading: true, Retention: days})
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		update()
+		ticker := time.NewTicker(30 * time.Second)
+		defer ticker.Stop()
+		for {
+			select {
+			case <-ctx.Done():
+				return
+			case <-ticker.C:
+				update()
+			}
+		}
+	}()
+	return func() { cancel(); <-done }
 }
 
 func (c *console) ServeHTTP(w http.ResponseWriter, r *http.Request) {
@@ -110,6 +164,9 @@ func (c *console) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	case "console.css":
 		data = stylesheet
 		header.Set("Content-Type", "text/css; charset=utf-8")
+	case "NOTICE.txt":
+		data = notices
+		header.Set("Content-Type", "text/plain; charset=utf-8")
 	case "console.js":
 		data = script
 		header.Set("Content-Type", "text/javascript; charset=utf-8")
@@ -124,6 +181,7 @@ type snapshot struct {
 	Runs        []budget.Activity `json:"runs"`
 	Loops       []loop.Activity   `json:"loops"`
 	Unavailable []string          `json:"unavailable"`
+	History     *telemetry.Report `json:"history,omitempty"`
 }
 
 // Each store validates its own snapshot. A partial read never implies zero runs.
@@ -139,6 +197,7 @@ func (c *console) snapshot(w http.ResponseWriter, r *http.Request) {
 	ctx, cancel := context.WithTimeout(r.Context(), 8*time.Second)
 	defer cancel()
 	data := snapshot{Runs: []budget.Activity{}, Loops: []loop.Activity{}, Unavailable: []string{}}
+	data.History = c.history.Load()
 	// The CLI never changes cwd. Resolve both reads against the pinned
 	// working directory even if its former absolute path gets reused.
 	if h, err := budget.NewLedger(".").Read(ctx); err == nil {

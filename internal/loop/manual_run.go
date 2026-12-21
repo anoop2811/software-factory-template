@@ -330,7 +330,17 @@ func (m *manualInvocation) checkStage(ctx, parent context.Context) (checkResult,
 	if execution.ExitCode != nil {
 		code = json.Number(strconv.Itoa(*execution.ExitCode))
 	}
-	m.row["evidence"] = append(m.row["evidence"].([]any), map[string]any{"kind": "check", "command": jsonvalue.RawString(m.config.CheckCommand), "exit_code": code, "outcome": execution.Outcome, "duration_seconds": number(execution.ElapsedSeconds), "snapshot": snapshotValue(before), "harness": m.request.Harness, "role": "deterministic"})
+	evidence := map[string]any{
+		"kind": "check", "command": jsonvalue.RawString(m.config.CheckCommand),
+		"exit_code": code, "outcome": execution.Outcome, "duration_seconds": number(execution.ElapsedSeconds),
+		"snapshot": snapshotValue(before), "harness": m.request.Harness, "role": "deterministic",
+	}
+	if execution.Outcome == "failed" {
+		if signal := checkSignal(execution.Stdout); signal != "" {
+			evidence["diagnostic"] = signal
+		}
+	}
+	m.row["evidence"] = append(m.row["evidence"].([]any), evidence)
 	if ctx.Err() != nil {
 		if parent.Err() != nil {
 			return m.stopCheck(parent, "interrupted", "Controller interrupted; inspect owned processes before recovery")

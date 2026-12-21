@@ -13,6 +13,7 @@ import (
 	"github.com/anoop2811/software-factory-template/internal/commandargs"
 	"github.com/anoop2811/software-factory-template/internal/loop"
 	"github.com/anoop2811/software-factory-template/internal/output"
+	"github.com/anoop2811/software-factory-template/internal/telemetry"
 	"github.com/spf13/cobra"
 )
 
@@ -151,6 +152,9 @@ func Run(parent context.Context, args []string, environment map[string]string, s
 		}
 	} else {
 		result, err = controller.Run(ctx, request, operation == "resume")
+		if result.Record != nil && request.Mode == "bounded" {
+			defer telemetry.Record(ctx, checkout, environment)
+		}
 		if err != nil {
 			return fail("loop stopped before terminal publication; inspect checkpoint")
 		}

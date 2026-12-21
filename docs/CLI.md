@@ -405,8 +405,18 @@ task metadata. Stop it with Ctrl+C before upgrading. This command was added
 after v0.3.0.
 
 Start with **Needs you**. Select a task to see why it needs attention.
-**Copy command** gives you a read-only status or report command to run in
-your terminal. The task panel shows **Overview**, **Attempts** and **Context**.
+The task panel shows up to five recent project checks, newest first, with
+recorded outcome, exit code or terminating signal, and duration when available.
+Missing timing does not hide the result. A supervisor timeout shows a deadline
+even if the check produced no output. New failed checks
+can include one signal. When several match, the first category in this
+list wins regardless of output order — missing command, permission denied,
+build failure, test failure, deadline. Matching is case-sensitive. A test
+that prints a TypeScript compiler error can therefore show a build failure
+even when the assertion failed. Treat the signal as a clue. Raw output is
+discarded. Unrecognized messages and older checkpoints may have no diagnostic.
+**View status command** reveals a read-only CLI summary. The task panel
+shows **Overview**, **Attempts** and **Context**.
 On a narrow screen, use **Back to board** to return to the selected card.
 A receipt records delivery, never whether the
 model followed the instructions. Unknown costs remain unknown.
@@ -446,6 +456,55 @@ the configured command with `./factory loop plan --harness codex --session local
 If you trust the command, run `./factory loop run --mode manual --harness codex --session local --task first-check`.
 This executes the project check and records a checkpoint without launching
 an agent. The plan alone leaves the board empty.
+
+### Local daily history
+
+Run `./factory ui` and open **Usage → Daily history**. No separate database,
+model call, account or background service is required. Budget runs and bounded
+loops attempt to save usage after returning a record, even with the UI closed.
+An interrupted command, busy lock or unavailable database can delay recording.
+The console opens the live board while it reconciles the ledger in the
+background. It repeats the sync every 30 seconds and labels unavailable or
+stale snapshots.
+Refreshing the page never writes history.
+
+Each day shows invocations, unsuccessful outcomes, elapsed agent time,
+reported input and output tokens and estimated USD. Each counter has its own
+coverage. A missing estimate is unknown. Dates use the UTC start of each run.
+A successful sync keeps today and the previous 89 dates by default, skips
+undated and future dates, and counts each run ID once. Manual checks appear
+only on the board. **Current ledger** shows individual attempts and can cover
+a different period. Runs removed from the ledger before capture are lost.
+
+| Setting | Effect |
+| --- | --- |
+| `./factory ui --no-history` | Ignore SQLite for this console session. Other commands keep their own settings. |
+| `export FACTORY_HISTORY_DAYS=30` | Keep 30 UTC dates on the next successful sync. Choose 1–365. Use a consistent setting across terminals. |
+| `export FACTORY_HISTORY_DAYS=0` | Disable SQLite reads and writes for commands started in this shell. An invalid nonempty value also disables history. |
+| `unset FACTORY_HISTORY_DAYS` | Restore the default 90 days for new commands. |
+
+**Shortening retention deletes older SQLite records at the next successful sync.**
+Every writer shares the same database. Changes from one terminal affect all
+others in this checkout. Records no longer in the ledger cannot be restored
+by increasing retention again.
+
+Disabling history preserves the database and the operational JSON ledger.
+Re-enabling it can import eligible entries from that ledger, including runs
+made while recording was off. Set the variable in every relevant shell or
+runner and restart open consoles. The earlier `--history` flag still works
+and respects the environment setting.
+
+The private, unencrypted `.factory/telemetry.sqlite` stores a run ID hash,
+UTC day, harness, outcome, elapsed seconds, reported input and output counts
+and estimated cost when available. It omits prompts, responses, task and
+session names, commands and model names. Keep `.factory/` out of Git.
+The JSON ledger and checkpoints remain authoritative. Neither the CLI nor
+the browser sends this history to a service.
+
+The console reports a failed sync independently of the live board.
+The database is limited to 32 MiB. To reset, stop all consoles, budget runs
+and loops, then move or remove only `.factory/telemetry.sqlite`. A later
+sync rebuilds from eligible ledger entries. Cleanup happens only during sync.
 
 ## Command map
 

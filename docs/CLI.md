@@ -409,9 +409,10 @@ The task panel shows up to five recent project checks, newest first, with
 recorded outcome, exit code and duration when available. New failed checks
 can include one signal. When several match, the first category in this
 list wins regardless of output order — missing command, permission denied,
-build failure, test failure, timeout. Matching is case-sensitive. Treat the
-signal as a clue. Raw output is discarded. Unrecognized messages and older
-checkpoints may have no diagnostic.
+build failure, test failure, deadline. Matching is case-sensitive. A test
+that prints a TypeScript compiler error can therefore show a build failure
+even when the assertion failed. Treat the signal as a clue. Raw output is
+discarded. Unrecognized messages and older checkpoints may have no diagnostic.
 **View status command** reveals a read-only CLI summary. The task panel
 shows **Overview**, **Attempts** and **Context**.
 On a narrow screen, use **Back to board** to return to the selected card.

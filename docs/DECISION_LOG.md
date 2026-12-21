@@ -9741,3 +9741,84 @@ repeat attempts within a role, reported input and output tokens and estimate
 coverage. Never add loop time to invocation time, count a role change as a
 retry, infer spend from tokens or treat a finished invocation as a passed test.
 Use only the existing snapshot. No analytics collector or third-party runtime.
+
+## Decision 208 (2026-12-20 UTC): opt in to local SQLite usage history
+
+The maintainer requested durable telemetry without changing budget admission,
+recovery or loop state. Extend [Spec 004](../specs/004-factory-console.md)
+with `factory ui --history`. Keep plain `ui` non-creating. The optional recorder
+imports validated ended invocations at startup and periodically while serving.
+HTTP requests only read the latest result. A recorder failure leaves the live
+view and command execution independent. No provider, account or daemon.
+
+Use one row per invocation ID digest, retaining 90 UTC start dates including
+today. Exclude prompts, paths, task and session IDs, raw invocation IDs,
+context contents and model names. Preserve missing estimates as NULL.
+The daily report includes time, outcomes and cost coverage. It is independent
+of the live ledger totals and never authorizes a run.
+
+Use the [Go SQLite driver v0.39.0](https://github.com/ncruces/go-sqlite3/releases/tag/v0.39.0)
+(released 2026-12-09, MIT) with its [memory VFS](https://pkg.go.dev/github.com/ncruces/go-sqlite3/vfs/memdb).
+The SQL engine operates on a bounded private snapshot, never on a path from
+the checkout. Use the existing statefile lock and atomic publication for
+the SQLite image. Keep the compiler-free installation and CGO-free build.
+Check exact dependency notices before distribution. See the [SQLite safety
+guidance](https://sqlite.org/security.html) for handling untrusted files.
+
+The console rehearsal exposed a configuration leak in the development
+self-test. A manual check inherits this repository's enabled review lane.
+The historical pending-work fixture tests its own legacy file, so clear the
+three competing caller values only inside that fixture's child process.
+Preserve normal caller precedence and both positive and negative assertions.
+
+## Decision 209 (2026-12-21 UTC) — make local usage history the default and show check evidence
+
+The maintainer requested useful history even when the console is closed.
+This supersedes Decision 208's opt-in and collection schedule. After a budget
+run or bounded loop returns a record, make a time-limited best-effort import
+outside the controller. Keep the console's periodic reconciliation, including
+for older ledgers. Never change the command result or write on a browser GET.
+Retain the read-only browser boundary. Use 90 UTC dates by default, allow
+1–365 via FACTORY_HISTORY_DAYS, and disable SQLite for zero or invalid settings.
+The console's --no-history applies to that process. Keep --history compatible.
+Retain only standard token counts with independent coverage alongside the
+previous usage fields. Preserve existing local histories across this change.
+
+The status command cannot recover discarded check output. Expose recent
+check outcomes, exit codes and durations from the checkpoint. Recognize a
+small set of failure signals at capture time and store only fixed categories.
+Withhold arbitrary output, paths and command strings because even short
+excerpts can contain credentials. Never infer a missing cause or repeat a
+check to reconstruct it. See [Spec 004](../specs/004-factory-console.md).
+
+### Decision 209 clarification (2026-12-21 UTC)
+
+During review of #217, separate the first SQLite sync from serving the
+live board. A held writer lock must not hide the URL or block access to
+checkpoints. Show pending, unavailable and stale data explicitly. Publish
+a schema upgrade even when there are no rows to copy. Keep numeric validation
+at the ledger boundary and bind validated measurements as SQLite numbers.
+
+### Decision 209 clarification on partial evidence (2026-12-21 UTC)
+
+Keep each recognized check even when individual measurements are missing.
+Display a negative native exit code as its signal number. A supervisor timeout
+establishes a deadline without matching any output. Preserve the original
+checkpoint representation and apply these rules in the console projection.
+
+## Decision 210 (2026-12-21 UTC) — run ordinary installer checks with default initialization
+
+PR #217's [macOS base job](https://github.com/anoop2811/software-factory-template/actions/runs/50731066187/job/156546884806)
+hit the 25-minute suite limit with one worker waiting for its peer. The
+incomplete report does not identify a failing assertion. In [the preceding
+successful run](https://github.com/anoop2811/software-factory-template/actions/runs/50721390707),
+macOS base took 1,410 seconds. The ordinary installer family accounted for
+315 combined worker-seconds. The current macOS default-init job took 5m36s.
+
+Move the whole authenticated ordinary installer family, including its watcher
+and cancellation cases, to default-init on both platforms. Use the same
+anchored expression for selection and base exclusion in local and prepared
+runs. Preserve all 3,600 identities across the existing 16 partitions, with
+3,179 in base and 28 in default-init. Keep race checks, worker limits and
+deadlines unchanged. This updates the placement described in
+[ADR 0124](adr/0124-ordinary-authenticated-go-installer-bootstrap.md).

@@ -64,6 +64,7 @@ nav button:hover,.tab:hover {color:var(--brand);background:transparent}
 #theme {border:1px solid var(--rule);margin-left:6px;padding-inline:11px;color:var(--ink)}
 #warning {background:var(--cream);color:var(--amber);padding:13px 16px;border-radius:8px;margin-top:18px}
 #app {padding-top:28px}
+footer a {color:var(--brand)}
 footer {padding:22px 0 26px}
 .workspace {display:grid;grid-template-columns:minmax(0,1fr) clamp(355px,28vw,415px);gap:24px;align-items:start}
 .board,.inspector,.decision,.usage,.analysis,.identity {min-width:0}
@@ -137,6 +138,21 @@ footer {padding:22px 0 26px}
 .empty code {padding:12px;background:var(--soft);border-radius:7px;display:block}
 .command {display:grid;grid-template-columns:minmax(0,1fr);gap:9px}
 .usage {max-width:1210px;margin:auto}
+.periods {border-top:0;padding:0;margin:8px 0 20px;justify-content:flex-start}
+.dayLine {display:grid;grid-template-columns:1.1fr .55fr 1fr 1.55fr repeat(3,1.2fr);gap:2%;align-items:center;font-size:.9rem;font-variant-numeric:tabular-nums;padding:15px 0;border-bottom:1px solid var(--rule)}
+.dayLine.headerRow {margin-top:14px}
+.dayLine .metric {min-width:0;overflow-wrap:anywhere}
+.checks {padding:4px 12px;background:var(--soft);border-radius:10px}
+.checkLine {display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;padding:10px 0;font-size:.8rem;font-variant-numeric:tabular-nums}
+.checkLine strong {margin-right:auto}
+.checkLine+.checkLine {border-top:1px solid var(--rule)}
+.checkNote {padding-bottom:10px;color:var(--muted);font-size:.84rem;line-height:1.5}
+.inspect summary {cursor:pointer;font-weight:600;font-size:.8rem;color:var(--brand);padding:12px 0 4px}
+.inspect[open] summary {padding-bottom:12px}
+
+.dayLine progress {margin-bottom:0}
+.coverage {font-size:.77rem;color:var(--muted)}
+.dayLine+.sub {margin-top:18px}
 .intro {margin-top:6px}
 .totals,.split {display:grid;gap:16px;margin:20px 0}
 .totals {grid-template-columns:1.2fr 1fr 1fr 1fr;gap:8px;padding:20px 24px}
@@ -169,6 +185,11 @@ progress::-moz-progress-bar {background:var(--brand)}
   .column {font-size:.78rem;padding-inline:6px;gap:4px}
 }
 @media(max-width:1050px) {
+  .dayLine {grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+  .dayLine.headerRow {display:none}
+  .dayLine .metric>.sub {display:block}
+  .dayLine .identity {grid-column:1/-1}
+
   .workspace {grid-template-columns:minmax(0,1fr)}
   .inspector {position:static;max-height:none;overflow:visible}
   .back {display:flex;margin:12px 12px 0;color:var(--brand)}
@@ -209,8 +230,8 @@ progress::-moz-progress-bar {background:var(--brand)}
   .tabs {gap:10px;justify-content:space-between;padding-inline:14px}
   .analysis,.ranking,.totals,.empty {padding:16px}
   .totals {gap:14px}
-  .rankLine {grid-template-columns:repeat(2,minmax(0,1fr));padding:15px 0}
-  .rankLine.headerRow {display:none}
+  .rankLine,.dayLine {grid-template-columns:repeat(2,minmax(0,1fr));padding:15px 0;gap:10px}
+  .rankLine.headerRow,.dayLine.headerRow {display:none}
   .metric>.sub {display:block}
   .identity {grid-column:1/-1}
   .rank svg {grid-column:2;justify-self:end}

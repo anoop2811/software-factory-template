@@ -1,6 +1,6 @@
 # Inspect work in the Factory Console
 
-**Spec 004 · Read-only slice approved for implementation · Codex · 2026-12-20 · Tier 1**
+**Spec 004 · Read-only console and local history approved · Codex · 2026-12-20 · Tier 1**
 
 ## 1. Overview
 
@@ -20,7 +20,7 @@ A stopped loop may need intervention even when its last model invocation exited 
 
 ## 4. Acceptance Criteria
 
-1. Given an empty checkout, opening and refreshing the console leaves storage absent.
+1. Given an empty checkout, opening and refreshing the default console leaves storage absent.
 2. Given overlapping task IDs, selecting a session shows only its own attempts and checkpoint.
 3. Given a stopped or uncertain checkpoint, show the recorded state and a safe inspection step.
 4. Given invalid storage, warn about the source and retain the independent source's task states and inspection commands.
@@ -65,9 +65,36 @@ invocations only. Expose only the input and output token counters as exact
 decimal strings when present. Label estimate and token coverage. No billing,
 productivity or time-saved claims.
 
+### Local history and diagnostics
+
+Import completed budget invocations by default after a budget run or bounded
+loop publishes a result, and at console startup and every 30 seconds. Use
+bounded best-effort work outside admission and checkpoint ownership. Keep
+the current UTC date and 89 prior dates by start time. FACTORY_HISTORY_DAYS
+accepts 1–365 dates. Zero or invalid settings disable SQLite for that process.
+The --no-history flag disables it for the console alone. Empty checkouts stay
+empty. Reconcile eligible ledger rows when re-enabled and after missed writes.
+Deduplicate corrections, omit undated and future days and preserve rotated
+records. Exclude active runs and manual checks from daily invocation counts.
+
+Store only a run ID digest, UTC day, harness, outcome, elapsed time, nullable
+estimated USD and optional exact input and output counters in the private
+.factory/telemetry.sqlite database. Report daily totals with independent
+coverage. Preserve prior images without token fields. Reject corruption or
+foreign schemas. A failed sync leaves live data and exit codes intact.
+Browser GETs never write. Stop all recorders before removing the database.
+
+Show up to five recent check outcomes. Keep outcomes with missing durations
+and show available exit codes or signals. A supervisor timeout establishes a
+deadline. Allow only known diagnostic categories from bounded check output.
+Never expose arbitrary diagnostics, paths, commands or unrecognized extensions.
+Distinguish missing evidence from a passing check. Preserve older checkpoints.
+Use the first matching category in priority order (missing command, permission
+denied, build failure, test failure, deadline). A signal cannot prove causality.
+
 ## 9. Out of Scope
 
-No execution, approvals, raw logs, generic terminal observation, tracker synchronization, CI
+No agent execution, approvals, raw logs, generic terminal observation, tracker synchronization, CI
 queries, automatic merging or persistent service. The existing metrics report remains separate.
 
 ## 10. Open Questions
@@ -80,6 +107,9 @@ Which independent observers can establish check results on a particular revision
 Decision 207. Adapt the handoff and trust boundaries in the maintainer-supplied verified-changes
 proposal. Defer its new work-order schema, proof engine and coordinator. See [budgets](../docs/BUDGETS.md),
 [loops](../docs/LOOPS.md) and [role-specific context](003-task-context-and-skills.md).
+
+Decision 209 revises Decision 208 to default local history and inline check evidence. Test re-import, retention, rotation
+and failed sync independently from the live view.
 
 ## 12. Success Metrics
 

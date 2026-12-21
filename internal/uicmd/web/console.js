@@ -12,6 +12,7 @@ const price = row => row.estimate == null ? 'Unknown cost' : '$'+row.estimate.to
 const key = row => row.session+'/'+row.task;
 const active = row => row.status === 'active';
 let lane = 'Session', view = 'work', order = 'seconds';
+let showDaily = false;
 let snapshot, tasks=[], selected, query = '', tab = 'Overview', lastResponse, lastRead;
 
 // All project values become text nodes, never executable markup or navigation targets.
@@ -184,7 +185,7 @@ function guidance(t){
     const steps={
       interrupted:['Check the interrupted run','The run stopped before finishing. Inspect the last recorded step and confirm the process has exited before deciding whether to retry.'],
       timeout:['Investigate the timeout','Check which attempt ran out of time. Confirm the process stopped before changing limits.'],
-      manual_failed:['Inspect the failed local check','The configured command failed. Review its output in the terminal before editing code or running it again.'],
+      manual_failed:['Local check failed',l.checks?.length?'The project check exited unsuccessfully. No agent ran.':'No check details were recorded. Inspect the configured check before deciding whether to run it again.'],
       attempt_limit:['Review the last failed attempt','The loop reached its attempt limit. Inspect the remaining failure before authorizing more work.'],
       no_progress:['Revisit the repair plan','The repair made no source progress. Review the check and the task scope before spending another attempt.'],
       repeated_failure:['Investigate the repeated failure','The same check failed against the same source. Inspect the failure before asking an agent to try again.'],
@@ -207,7 +208,29 @@ function copyButton(command) {
     setTimeout(()=>{b.textContent='Copy command'},2600);
   },'copy');
 }
+function checkEvidence(checks) {
+  const signals={
+    test_failure:'The output reported a test failure. Check the failing assertions against the expected behavior.',
+    build_failure:'The output reported a build error. Check compiler and dependency compatibility.',
+    deadline:'A deadline expired. Check for blocked work before increasing a timeout.',
+    command_missing:'A command was missing. Check the tools available on PATH.',
+    permission_denied:'The output reported a permission error. Check access to the required files and tools.'
+  };
+  const list=div('checks');
+  for(const [i,c] of checks.entries()){
+    const label=c.exitCode==null?'Exit unavailable':c.exitCode<0?'Signal '+(-c.exitCode):'Exit '+c.exitCode;
+    const line=div('checkLine',node('strong','',i===0?'Last check':'Earlier check'),
+      node('span','',pretty(c.outcome)),node('span','',label),node('span','',c.seconds==null?'Duration unavailable':elapsed(c)));
+    list.append(line);
+    if(i===0 && (c.outcome==='failed'||c.outcome==='timeout')) {
+      const hint=signals[c.diagnostic]||'No specific cause was recorded. Review the project check and its prerequisites. Raw output is not stored.';
+      list.append(div('checkNote',hint));
+    }
+  }
+  return list;
+}
 function decision(t) {
+
   const [title,why]=guidance(t);
   const inspect=t.loop
     ? './factory loop status --session '+t.session+' --task '+t.task
@@ -218,7 +241,15 @@ function decision(t) {
     target?.scrollIntoView({block:'center'});
   },'back');
   const head=div('panelHead',div('between',small(t.session),stateBadge(t)),node('h2','',t.task));
-  const next=div('next',node('h3','',title),node('p','',why),div('terminal',code(inspect),copyButton(inspect)));
+  const next=div('next',node('h3','',title),node('p','',why));
+  const terminal=div('terminal',code(inspect),copyButton(inspect));
+  if(t.loop?.checks?.length) {
+    next.append(checkEvidence(t.loop.checks),
+      node('details','inspect',node('summary','','View status command'),terminal));
+  } else {
+    next.append(terminal);
+  }
+
   const panel=div('decision',back,head,next,detail(t));
   panel.id='decision';
   panel.tabIndex=-1;
@@ -298,9 +329,61 @@ function tokenTotal(rows,field) {
   const value=reported.reduce((total,r)=>total+BigInt(r[field]),0n);
   return div('quantity',reported.length?value.toLocaleString():'Unknown',small(reported.length+' of '+rows.length+' reported'));
 }
+// The daily rollup survives ledger rotation, so never add it to live totals.
+// specs/004-factory-console.md:70
+function dailyHistory({days,skipped,unavailable,retention,loading}) {
+  const panel=div('ranking daily');
+  if(loading) {
+    panel.append(node('h3','','Loading daily history'),small('The current ledger is available while SQLite starts.'));
+    return panel;
+  }
+  if(unavailable) {
+    panel.append(node('h3','','Daily history unavailable'),
+      small('Check permissions and file integrity in .factory/. The recorder retries every 30 seconds. You can still inspect the current ledger.'));
+    return panel;
+  }
+  panel.append(node('h3','',retention===1?'Today (UTC)':'Last '+retention+' days'),
+    small('Ended runs by UTC start date. Only recorded days appear. History updates every 30 seconds.'));
+  if(skipped) panel.append(small('Skipped '+plural(skipped,'run')+' with missing, invalid or future dates.'));
+  if(!days.length) {
+    panel.append(node('p','intro','No eligible runs yet. Active runs appear once they end.'));
+    return panel;
+  }
+  const peak=Math.max(...days.map(d=>d.seconds));
+  panel.append(headers('dayLine','Date (UTC)','Runs','Unsuccessful','Agent time','Input tokens','Output tokens','Known cost'));
+  for(const d of days) {
+    const bar=node('progress','');
+    bar.max=peak||1;
+    bar.value=d.seconds;
+    bar.setAttribute('aria-hidden','true');
+    const field=(label,...values)=>div('metric',small(label),...values);
+    const coverage=n=>div('coverage',(n??0)+' of '+d.runs+' reported');
+    panel.append(div('dayLine',node('strong','identity',d.day),
+
+      field('Runs',d.runs),field('Unsuccessful',d.unsuccessful),
+      field('Agent time',duration(d.seconds),bar),
+      field('Input tokens',tokens(d,'inputTokens'),coverage(d.inputKnown)),
+      field('Output tokens',tokens(d,'outputTokens'),coverage(d.outputKnown)),
+      field('Known cost',d.estimate==null?'Unknown':price(d),coverage(d.known))));
+
+  }
+  panel.append(small('Bars compare elapsed agent time with the busiest recorded day. Parallel runs overlap. Tokens and cost include only reported values.'));
+  return panel;
+}
 function usage() {
   const rows=snapshot.runs;
   const view=node('section','usage',node('h2','','Agent usage'));
+  if(snapshot.history) {
+    view.append(div('tabs periods',
+      button('current','Current ledger',()=>{showDaily=false;render()},'tab',!showDaily),
+      button('daily','Daily history',()=>{showDaily=true;render()},'tab',showDaily)));
+    if(showDaily){
+      view.append(dailyHistory(snapshot.history));
+      return view;
+    }
+  } else {
+    view.append(node('p','intro','Daily history is off for this session. Showing the current ledger only.'));
+  }
   if(!rows.length) {
     view.append(div('empty',node('h3','',snapshot.unavailable.includes('budget')?'Budget history unavailable':'No agent runs recorded'),
       small('Usage comes from managed agent invocations. Manual checks appear on the board and do not add agent time.')));
@@ -308,7 +391,7 @@ function usage() {
   }
   const all=telemetry(rows);
   const totalTime=all.ended.length?duration(all.seconds):'No ended runs';
-  view.append(node('p','intro','All recorded sessions in this checkout. Board filters do not apply.'),
+  view.append(node('p','intro','All runs in the current ledger. Board filters do not apply.'),
     div('totals',row('Agent runs',rows.length+' · '+(rows.length-all.ended.length)+' active at last write'),
       row('Unsuccessful runs',all.issues+' of '+all.ended.length+' ended'),
       row('Same-role repeats',String(all.repeats)),
@@ -389,13 +472,28 @@ function render() {
     if(key==='search' && target) target.setSelectionRange(focus.selectionStart,focus.selectionEnd);
   }
 }
+function historyStatus(history) {
+  if(!history) return 'Read only';
+  if(history.loading) return 'Loading daily history';
+  if(history.unavailable) return 'Daily history unavailable';
+  return 'Local history enabled';
+}
 async function refresh(){
   const control=byId('refresh');
   if(control.disabled) return;
   control.disabled=true;
   const warning=byId('warning');
+  const mode=byId('mode');
+  const stale=lastRead?'Showing previous snapshot':'History status unknown';
   try{
     const response=await fetch('./snapshot',{cache:'no-store',mode:'same-origin',redirect:'error',signal:AbortSignal.timeout(12000)});
+    if(response.status===503){
+      mode.textContent=stale;
+      byId('sync').textContent='Busy · retrying';
+      warning.hidden=false;
+      warning.textContent='Snapshot busy or timed out. Retrying automatically.'+(lastRead?' Showing data from '+lastRead+'.':'');
+      return;
+    }
     if(!response.ok) throw Error();
     const text=await response.text();
     if(text!==lastResponse){
@@ -404,11 +502,16 @@ async function refresh(){
       render();
       lastResponse=text;
     }
-    warning.hidden=!snapshot.unavailable.length;
-    warning.textContent='Incomplete history · Unavailable: '+snapshot.unavailable.join(', ')+'. Only readable records are shown. Check permissions and file integrity before retrying work.';
+    const alerts=[];
+    if(snapshot.unavailable.length) alerts.push('Incomplete history · Unavailable: '+snapshot.unavailable.join(', ')+'. Only readable records are shown. Check permissions and file integrity before retrying work.');
+    if(snapshot.history?.unavailable) alerts.push('Daily history unavailable. Retrying in the background.');
+    warning.hidden=!alerts.length;
+    warning.textContent=alerts.join(' ');
+    mode.textContent=historyStatus(snapshot.history);
     lastRead=new Date().toLocaleTimeString();
     byId('sync').textContent='Read at '+lastRead;
   }catch{
+    mode.textContent=stale;
     byId('sync').textContent='Disconnected';
     warning.hidden=false;
     warning.textContent=lastRead?'Stale view · Last read at '+lastRead+'. Check the terminal and refresh.':'Cannot read local history. Check the terminal and refresh.';

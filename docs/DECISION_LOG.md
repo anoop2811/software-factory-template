@@ -9936,3 +9936,8 @@ Treat malformed API envelopes as lookup failures. Automatic lookup must
 receive one array of PR objects and manual lookup one object. Only valid
 list responses may report a benign no-match skip. Neither outcome grants
 review access without an eligible identity.
+
+Count the two repository admission cases in the base acceptance group.
+The [source scheduling check](https://github.com/anoop2811/software-factory-template/actions/runs/50867418022/job/157007609942)
+observed 3,602 cases against the old 3,600 total. Keep the exact group
+counts, disjointness checks and complete coverage assertion.

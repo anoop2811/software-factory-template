@@ -9849,3 +9849,9 @@ loader](https://github.com/anomalyco/opencode/blob/v1.18.23/packages/opencode/sr
 requests its version of the plugin, and the [package manager](https://github.com/anomalyco/opencode/blob/v1.18.23/packages/core/src/npm.ts#L139-L189)
 checks project dependencies. Removing the factory's install step does
 not remediate packages managed by that client.
+
+Preserve an existing `.opencode/.gitignore` byte for byte during Go
+initialization so local rules for private files survive. Seed the template
+ignore file only when absent. Check the private, dependency-free source
+manifest against the committed snapshot, since a running client can
+rewrite the working copy.

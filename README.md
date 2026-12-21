@@ -44,13 +44,14 @@ inside the project so everyone runs the version selected for that repository.
 
 This example uses the Go pack. For both packs, replace `--pack go` with
 `--pack go,typescript` below. Use `--pack none` for the core alone.
-With `gh` installed and signed in, run this block from your project root.
+With `gh` installed and signed in, paste this block into an interactive terminal at your project root.
 It checks the downloaded installer against the SHA-256 of the v0.3.0 script.
-Read the script in `less`, press `q` to return, then choose an action.
+Read the script in `less` and press `q` to return. If `less` is unavailable,
+the script prints to the terminal. The temporary file is removed on exit.
 
 - `init` authenticates the release assets and sets up the project.
 - `fetch` only clones the v0.3.0 Git template or reuses the existing cache unchanged. It skips release asset verification.
-- Press Enter to cancel. The temporary script is removed on exit for all three choices.
+- Press Enter to cancel. Only the two choices above proceed. Other input or end of input cancels with status 130.
 
 ```sh
 (
@@ -64,13 +65,17 @@ Read the script in `less`, press `q` to return, then choose an action.
     actual=$(shasum -a 256 < "$installer") || exit 1
   fi
   [ "${actual%% *}" = "$expected" ] || { echo 'Installer checksum mismatch' >&2; exit 1; }
-  less "$installer" || exit 1
+  if command -v less >/dev/null 2>&1; then
+    less "$installer" || exit 1
+  else
+    cat "$installer" || exit 1
+  fi
   printf 'Choose init or fetch, or press Enter to cancel > '
-  IFS= read -r action || exit 1
+  IFS= read -r action || action=
   case "$action" in
     init) sh "$installer" init --ref v0.3.0 --pack go && ./factory doctor ;;
     fetch) sh "$installer" --ref v0.3.0 ;;
-    *) echo Cancelled. ;;
+    *) echo 'Cancelled.' >&2; exit 130 ;;
   esac
 )
 ```

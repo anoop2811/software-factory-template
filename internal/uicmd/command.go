@@ -32,6 +32,9 @@ var stylesheet []byte
 //go:embed web/console.js
 var script []byte
 
+//go:embed web/NOTICE.txt
+var notices []byte
+
 // Run accepts no address or checkout overrides.
 func Run(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 	status := 2
@@ -47,7 +50,7 @@ func Run(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 			return serve(cmd.Context(), stdout, days)
 		},
 	}
-	cmd.Flags().BoolVar(&history, "history", true, "Synchronize local usage history (FACTORY_HISTORY_DAYS defaults to 90, 0 disables it)")
+	cmd.Flags().BoolVar(&history, "history", true, "Synchronize local usage history (FACTORY_HISTORY_DAYS defaults to 90, zero or invalid values disable it)")
 	cmd.Flags().BoolVar(&noHistory, "no-history", false, "Ignore SQLite for this console session")
 	cmd.MarkFlagsMutuallyExclusive("history", "no-history")
 	cmd.SetArgs(args)
@@ -159,6 +162,9 @@ func (c *console) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	case "console.css":
 		data = stylesheet
 		header.Set("Content-Type", "text/css; charset=utf-8")
+	case "NOTICE.txt":
+		data = notices
+		header.Set("Content-Type", "text/plain; charset=utf-8")
 	case "console.js":
 		data = script
 		header.Set("Content-Type", "text/javascript; charset=utf-8")

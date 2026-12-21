@@ -64,6 +64,7 @@ nav button:hover,.tab:hover {color:var(--brand);background:transparent}
 #theme {border:1px solid var(--rule);margin-left:6px;padding-inline:11px;color:var(--ink)}
 #warning {background:var(--cream);color:var(--amber);padding:13px 16px;border-radius:8px;margin-top:18px}
 #app {padding-top:28px}
+footer a {color:var(--brand)}
 footer {padding:22px 0 26px}
 .workspace {display:grid;grid-template-columns:minmax(0,1fr) clamp(355px,28vw,415px);gap:24px;align-items:start}
 .board,.inspector,.decision,.usage,.analysis,.identity {min-width:0}

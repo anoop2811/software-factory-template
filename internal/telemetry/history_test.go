@@ -2,6 +2,7 @@ package telemetry_test
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"fmt"
 	"os"
@@ -9,6 +10,7 @@ import (
 	"time"
 
 	"github.com/anoop2811/software-factory-template/internal/telemetry"
+	"github.com/ncruces/go-sqlite3/driver"
 	. "github.com/onsi/ginkgo/v2"
 	. "github.com/onsi/gomega"
 )
@@ -38,6 +40,46 @@ var _ = Describe("Local telemetry imports", func() {
 		Expect(err).NotTo(HaveOccurred())
 		Expect(os.WriteFile(ledger, data, 0600)).To(Succeed())
 	}
+	It("preserves rotated totals from the original six-column database across upgrade and reopen", func(ctx SpecContext) {
+		db, err := driver.Open(database)
+		Expect(err).NotTo(HaveOccurred())
+		_, err = db.ExecContext(ctx, `CREATE TABLE runs (
+ id BLOB PRIMARY KEY CHECK(length(id)=32),
+ day TEXT NOT NULL CHECK(length(day)=10 AND day=date(day)),
+ harness TEXT NOT NULL CHECK(harness IN ('codex','claude','opencode')),
+ outcome TEXT NOT NULL CHECK(outcome IN ('completed','failed','interrupted','timeout','output_limit','launch_error')),
+ seconds REAL NOT NULL CHECK(seconds>=0),
+ estimate REAL CHECK(estimate>=0)
+) STRICT, WITHOUT ROWID;
+INSERT INTO runs VALUES(zeroblob(32),'2026-02-28','codex','completed',11,NULL)`)
+		Expect(err).NotTo(HaveOccurred())
+		Expect(db.Close()).To(Succeed())
+		today := run("new", 0)
+		today["tokens"] = map[string]any{"input_tokens": 21, "output_tokens": json.Number("-0")}
+		write(today)
+		for range 2 {
+			got, err := telemetry.Sync(ctx, root, now, 90)
+			Expect(err).NotTo(HaveOccurred())
+			Expect(got.Days).To(Equal([]telemetry.Day{
+				{Day: "2026-03-01", Runs: 1, Seconds: 2, InputKnown: 1, InputTokens: "21", OutputKnown: 1, OutputTokens: "0"},
+				{Day: "2026-02-28", Runs: 1, Seconds: 11},
+			}))
+		}
+	})
+	It("attempts bounded recording for an already-published interrupted run", func(ctx SpecContext) {
+		item := run("interrupted", 0)
+		item["started_at"] = time.Now().UTC().Format(time.RFC3339)
+		item["outcome"] = "interrupted"
+		write(item)
+		ended, cancel := context.WithCancel(ctx)
+		cancel()
+		telemetry.Record(ended, root, nil)
+		Expect(os.Remove(ledger)).To(Succeed())
+		report, err := telemetry.Sync(ctx, root, time.Now(), 90)
+		Expect(err).NotTo(HaveOccurred())
+		Expect(report.Days).To(HaveLen(1))
+		Expect(report.Days[0].Unsuccessful).To(Equal(1))
+	})
 	It("retains exactly 90 UTC dates and distinguishes missing costs from zero", func(ctx SpecContext) {
 		active := run("active", 0)
 		active["status"], active["outcome"], active["ended_at"], active["complete"] = "active", "running", nil, false

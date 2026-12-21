@@ -24,10 +24,12 @@ func Retention(value string) int {
 // A subsequent sync reconciles any missed records still in the ledger.
 func Record(parent context.Context, root string, environment map[string]string) {
 	days := Retention(environment["FACTORY_HISTORY_DAYS"])
-	if days == 0 || parent.Err() != nil {
+	if days == 0 {
 		return
 	}
-	ctx, cancel := context.WithTimeout(parent, 2*time.Second)
+	// The ledger may have committed an interrupted invocation. Give it
+	// the same bounded opportunity to sync after the command is canceled.
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(parent), 2*time.Second)
 	defer cancel()
 	_, _ = syncHistory(ctx, root, time.Now(), days, false)
 }

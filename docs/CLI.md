@@ -410,7 +410,8 @@ recorded outcome, exit code and duration when available. New failed checks
 can include a recognized test, build, timeout, permission or missing-command
 signal. Treat this as a clue. Output can be ambiguous and the factory does
 not save the raw text. Earlier checkpoints may have no diagnostic.
-**View status command** reveals the optional read-only CLI equivalent. The task panel shows **Overview**, **Attempts** and **Context**.
+**View status command** reveals a read-only CLI summary. The task panel
+shows **Overview**, **Attempts** and **Context**.
 On a narrow screen, use **Back to board** to return to the selected card.
 A receipt records delivery, never whether the
 model followed the instructions. Unknown costs remain unknown.

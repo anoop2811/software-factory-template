@@ -173,7 +173,7 @@ func checkSchema(ctx context.Context, db *sql.DB, fresh bool) error {
 	// canonical CREATE statement for upgraded and new images.
 	if ddl == originalSchema {
 		_, err := db.ExecContext(ctx, "ALTER TABLE runs RENAME TO previous; "+schema+
-			"; INSERT INTO runs(id,day,harness,outcome,seconds,estimate) SELECT * FROM previous; DROP TABLE previous")
+			"; INSERT INTO runs(id,day,harness,outcome,seconds,estimate) SELECT id,day,harness,outcome,seconds,estimate FROM previous; DROP TABLE previous")
 		return err
 	}
 	return nil
@@ -224,7 +224,7 @@ func importRuns(ctx context.Context, db *sql.DB, runs []budget.Activity, now tim
 		if r.Estimate != nil {
 			cost = r.Estimate.String()
 		}
-		if _, err = stmt.ExecContext(ctx, id[:], day, r.Harness, r.Outcome, r.Seconds.String(), cost, r.InputTokens, r.OutputTokens); err != nil {
+		if _, err = stmt.ExecContext(ctx, id[:], day, r.Harness, r.Outcome, r.Seconds.String(), cost, canonicalCounter(r.InputTokens), canonicalCounter(r.OutputTokens)); err != nil {
 			return report, false, err
 		}
 	}
@@ -241,6 +241,15 @@ func importRuns(ctx context.Context, db *sql.DB, runs []budget.Activity, now tim
 	return report, changes != 0, tx.Commit()
 }
 
+func canonicalCounter(raw string) string {
+	if raw == "-0" {
+		return "0"
+	}
+	return raw
+}
+
+func finite(n float64) bool { return !math.IsNaN(n) && !math.IsInf(n, 0) }
+
 // SQLite integer sums can overflow and floating-point sums lose precision.
 // Accumulate both counters as exact integers, preserving missing versus zero.
 func addTokens(total *big.Int, count *int, raw sql.NullString) error {
@@ -251,7 +260,8 @@ func addTokens(total *big.Int, count *int, raw sql.NullString) error {
 	if len(raw.String) > 309 {
 		return errInvalid
 	}
-	if _, ok := n.SetString(raw.String, 10); !ok || n.Sign() < 0 || (raw.String != n.String() && raw.String != "-0") {
+	// Budget JSON permits the integer -0. Store canonical zero on import.
+	if _, ok := n.SetString(raw.String, 10); !ok || n.Sign() < 0 || raw.String != n.String() {
 		return errInvalid
 	}
 	total.Add(total, &n)
@@ -296,7 +306,7 @@ func daily(ctx context.Context, tx *sql.Tx) ([]Day, error) {
 			*d.Estimate += estimate.Float64
 			d.Known++
 		}
-		if math.IsInf(d.Seconds, 0) || d.Estimate != nil && math.IsInf(*d.Estimate, 0) ||
+		if !finite(d.Seconds) || d.Estimate != nil && !finite(*d.Estimate) ||
 			addTokens(&input, &d.InputKnown, in) != nil || addTokens(&output, &d.OutputKnown, out) != nil {
 			return nil, errInvalid
 		}

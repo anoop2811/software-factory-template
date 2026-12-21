@@ -27,6 +27,7 @@ var _ = Describe("Read-only Factory Console", func() {
 		out := publicCommand(root, cwd, "ui", []string{"--help"}, nil)
 		Expect(out.status).To(BeZero(), out.stderr)
 		Expect(out.stdout).To(ContainSubstring("factory ui"))
+		Expect(out.stdout).To(ContainSubstring("invalid"))
 		for _, arg := range []string{"--host=0.0.0.0", "outside"} {
 			result := publicCommand(root, cwd, "ui", []string{arg}, nil)
 			Expect(result.status).To(Equal(2))
@@ -68,7 +69,7 @@ var _ = Describe("Read-only Factory Console", func() {
 			Expect(resp.StatusCode).To(Equal(code))
 			Expect(resp.Header.Get("Access-Control-Allow-Origin")).To(BeEmpty())
 			if code == 200 {
-				types := map[string]string{"console.css": "text/css", "console.js": "text/javascript", "snapshot": "application/json", "": "text/html"}
+				types := map[string]string{"console.css": "text/css", "console.js": "text/javascript", "NOTICE.txt": "text/plain", "snapshot": "application/json", "": "text/html"}
 				Expect(resp.Header.Get("Content-Type")).To(HavePrefix(types[strings.TrimPrefix(path, base.Path)]))
 				Expect(resp.Header.Get("Cache-Control")).To(ContainSubstring("no-store"))
 				Expect(resp.Header.Get("Content-Security-Policy")).To(ContainSubstring("frame-ancestors 'none'"))
@@ -76,7 +77,7 @@ var _ = Describe("Read-only Factory Console", func() {
 			return string(body)
 		}
 		Expect(get("GET", base.Path, "", "", 200)).To(ContainSubstring("Factory Console"))
-		for _, asset := range []string{"console.css", "console.js"} {
+		for _, asset := range []string{"console.css", "console.js", "NOTICE.txt"} {
 			want, err := os.ReadFile(filepath.Join("..", "internal", "uicmd", "web", asset))
 			Expect(err).NotTo(HaveOccurred())
 			Expect(get("GET", base.Path+asset, "", "", 200)).To(Equal(string(want)))

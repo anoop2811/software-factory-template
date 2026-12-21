@@ -40,7 +40,8 @@ var _ = Describe("Local telemetry imports", func() {
 		Expect(err).NotTo(HaveOccurred())
 		Expect(os.WriteFile(ledger, data, 0600)).To(Succeed())
 	}
-	It("preserves rotated totals from the original six-column database across upgrade and reopen", func(ctx SpecContext) {
+	legacy := func(ctx SpecContext, populated bool) {
+		GinkgoHelper()
 		db, err := driver.Open(database)
 		Expect(err).NotTo(HaveOccurred())
 		_, err = db.ExecContext(ctx, `CREATE TABLE runs (
@@ -50,10 +51,34 @@ var _ = Describe("Local telemetry imports", func() {
  outcome TEXT NOT NULL CHECK(outcome IN ('completed','failed','interrupted','timeout','output_limit','launch_error')),
  seconds REAL NOT NULL CHECK(seconds>=0),
  estimate REAL CHECK(estimate>=0)
-) STRICT, WITHOUT ROWID;
-INSERT INTO runs VALUES(zeroblob(32),'2026-02-28','codex','completed',11,NULL)`)
+) STRICT, WITHOUT ROWID`)
 		Expect(err).NotTo(HaveOccurred())
+		if populated {
+			_, err = db.ExecContext(ctx, `INSERT INTO runs VALUES(zeroblob(32),'2026-02-28','codex','completed',11,NULL)`)
+			Expect(err).NotTo(HaveOccurred())
+		}
 		Expect(db.Close()).To(Succeed())
+	}
+	It("publishes an empty schema upgrade once even without an operational ledger", func(ctx SpecContext) {
+		legacy(ctx, false)
+		_, err := telemetry.Sync(ctx, root, now, 90)
+		Expect(err).NotTo(HaveOccurred())
+		first, err := os.Stat(database)
+		Expect(err).NotTo(HaveOccurred())
+		db, err := driver.Open(database)
+		Expect(err).NotTo(HaveOccurred())
+		var count int
+		Expect(db.QueryRowContext(ctx, "SELECT count(*) FROM pragma_table_info('runs') WHERE name IN ('input_tokens','output_tokens')").Scan(&count)).To(Succeed())
+		Expect(db.Close()).To(Succeed())
+		Expect(count).To(Equal(2))
+		_, err = telemetry.Sync(ctx, root, now, 90)
+		Expect(err).NotTo(HaveOccurred())
+		second, err := os.Stat(database)
+		Expect(err).NotTo(HaveOccurred())
+		Expect(os.SameFile(first, second)).To(BeTrue())
+	})
+	It("preserves rotated totals from the original six-column database across upgrade and reopen", func(ctx SpecContext) {
+		legacy(ctx, true)
 		today := run("new", 0)
 		today["tokens"] = map[string]any{"input_tokens": 21, "output_tokens": json.Number("-0")}
 		write(today)
@@ -152,6 +177,14 @@ INSERT INTO runs VALUES(zeroblob(32),'2026-02-28','codex','completed',11,NULL)`)
 		Expect(err).NotTo(HaveOccurred())
 		original, err := os.ReadFile(database)
 		Expect(err).NotTo(HaveOccurred())
+		for _, key := range []string{"estimated_usd", "elapsed_seconds"} {
+			malformed := run("bad-number", 0)
+			malformed[key] = "not a measurement"
+			write(malformed)
+			_, err = telemetry.Sync(ctx, root, now, 90)
+			Expect(err).To(HaveOccurred())
+			Expect(os.ReadFile(database)).To(Equal(original))
+		}
 		write(map[string]any{"id": "bad"})
 		_, err = telemetry.Sync(ctx, root, now, 90)
 		Expect(err).To(HaveOccurred())

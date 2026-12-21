@@ -43,10 +43,11 @@ func recentChecks(raw any) []CheckEvidence {
 	var checks []CheckEvidence
 	for i := len(entries) - 1; i >= 0 && len(checks) < 5; i-- {
 		e, _ := entries[i].(map[string]any)
-		if e["kind"] != "check" || !nonnegative(e["duration_seconds"], false) {
+		seconds, ok := e["duration_seconds"].(json.Number)
+		if e["kind"] != "check" || !ok || !nonnegative(seconds, false) {
 			continue
 		}
-		check := CheckEvidence{Seconds: e["duration_seconds"].(json.Number)}
+		check := CheckEvidence{Seconds: seconds}
 		switch outcome, _ := e["outcome"].(string); outcome {
 		case "completed", "failed", "timeout", "interrupted", "launch_error", "output_limit":
 			check.Outcome = outcome

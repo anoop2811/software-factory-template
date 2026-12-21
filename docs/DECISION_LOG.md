@@ -9790,3 +9790,11 @@ small set of failure signals at capture time and store only fixed categories.
 Withhold arbitrary output, paths and command strings because even short
 excerpts can contain credentials. Never infer a missing cause or repeat a
 check to reconstruct it. See [Spec 004](../specs/004-factory-console.md).
+
+### Decision 209 clarification (2026-12-21 UTC)
+
+During review of #217, separate the first SQLite sync from serving the
+live board. A held writer lock must not hide the URL or block access to
+checkpoints. Show pending, unavailable and stale data explicitly. Publish
+a schema upgrade even when there are no rows to copy. Keep numeric validation
+at the ledger boundary and bind validated measurements as SQLite numbers.

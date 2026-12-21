@@ -39,6 +39,7 @@ type Day struct {
 }
 
 type Report struct {
+	Loading     bool  `json:"loading,omitempty"`
 	Retention   int   `json:"retention"`
 	Days        []Day `json:"days"`
 	Skipped     int   `json:"skipped"`
@@ -122,14 +123,15 @@ func syncHistory(ctx context.Context, root string, now time.Time, days int, cons
 	}
 	defer func() { _ = db.Close() }()
 	db.SetMaxOpenConns(1)
-	if err = checkSchema(ctx, db, fresh); err != nil {
+	schemaChanged, err := prepareSchema(ctx, db, fresh)
+	if err != nil {
 		return Report{}, err
 	}
 	report, changed, err := importRuns(ctx, db, ledger.Activity(), now.UTC(), days, console)
 	if err != nil {
 		return Report{}, err
 	}
-	if fresh || changed {
+	if schemaChanged || changed {
 		image, err := readImage(name)
 		if err != nil {
 			return Report{}, err
@@ -141,42 +143,44 @@ func syncHistory(ctx context.Context, root string, now time.Time, days int, cons
 	return report, nil
 }
 
-func checkSchema(ctx context.Context, db *sql.DB, fresh bool) error {
+// Creating or upgrading a schema must publish a new image even when the
+// transaction changes no rows (for example, a rotated, empty ledger).
+func prepareSchema(ctx context.Context, db *sql.DB, fresh bool) (bool, error) {
 	if fresh {
 		_, err := db.ExecContext(ctx, schema)
-		return err
+		return true, err
 	}
 	var count int
 	var ddl, integrity string
 	if err := db.QueryRowContext(ctx, "SELECT count(*), coalesce(min(sql),'') FROM sqlite_schema").Scan(&count, &ddl); err != nil {
-		return err
+		return false, err
 	}
 	if count != 1 || (ddl != schema && ddl != originalSchema) {
-		return errInvalid
+		return false, errInvalid
 	}
 	if err := db.QueryRowContext(ctx, "PRAGMA quick_check(1)").Scan(&integrity); err != nil {
-		return err
+		return false, err
 	}
 	if integrity != "ok" {
-		return errInvalid
+		return false, errInvalid
 	}
 	// A NULL date() passes a SQLite CHECK. Reject it before retention can
 	// silently prune evidence of damage from an existing image.
 	var invalid bool
 	if err := db.QueryRowContext(ctx, "SELECT EXISTS(SELECT 1 FROM runs WHERE date(day) IS NOT day)").Scan(&invalid); err != nil {
-		return err
+		return false, err
 	}
 	if invalid {
-		return errInvalid
+		return false, errInvalid
 	}
 	// The first development build had no token counters. Use the same
 	// canonical CREATE statement for upgraded and new images.
 	if ddl == originalSchema {
 		_, err := db.ExecContext(ctx, "ALTER TABLE runs RENAME TO previous; "+schema+
 			"; INSERT INTO runs(id,day,harness,outcome,seconds,estimate) SELECT id,day,harness,outcome,seconds,estimate FROM previous; DROP TABLE previous")
-		return err
+		return true, err
 	}
-	return nil
+	return false, nil
 }
 
 func importRuns(ctx context.Context, db *sql.DB, runs []budget.Activity, now time.Time, days int, console bool) (Report, bool, error) {
@@ -220,11 +224,21 @@ func importRuns(ctx context.Context, db *sql.DB, runs []budget.Activity, now tim
 			}
 			continue
 		}
+		// The ledger validates these values. Bind numbers, avoiding a
+		// second, potentially different decimal conversion inside SQLite.
+		seconds, err := r.Seconds.Float64()
+		if err != nil || !finite(seconds) || seconds < 0 {
+			return report, false, errInvalid
+		}
 		var cost any
 		if r.Estimate != nil {
-			cost = r.Estimate.String()
+			estimate, err := r.Estimate.Float64()
+			if err != nil || !finite(estimate) || estimate < 0 {
+				return report, false, errInvalid
+			}
+			cost = estimate
 		}
-		if _, err = stmt.ExecContext(ctx, id[:], day, r.Harness, r.Outcome, r.Seconds.String(), cost, canonicalCounter(r.InputTokens), canonicalCounter(r.OutputTokens)); err != nil {
+		if _, err = stmt.ExecContext(ctx, id[:], day, r.Harness, r.Outcome, seconds, cost, canonicalCounter(r.InputTokens), canonicalCounter(r.OutputTokens)); err != nil {
 			return report, false, err
 		}
 	}

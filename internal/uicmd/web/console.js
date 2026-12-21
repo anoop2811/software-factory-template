@@ -331,8 +331,12 @@ function tokenTotal(rows,field) {
 }
 // The daily rollup survives ledger rotation, so never add it to live totals.
 // specs/004-factory-console.md:70
-function dailyHistory({days,skipped,unavailable,retention}) {
+function dailyHistory({days,skipped,unavailable,retention,loading}) {
   const panel=div('ranking daily');
+  if(loading) {
+    panel.append(node('h3','','Loading daily history'),small('The current ledger is available while SQLite starts.'));
+    return panel;
+  }
   if(unavailable) {
     panel.append(node('h3','','Daily history unavailable'),
       small('Check permissions and file integrity in .factory/. The recorder retries every 30 seconds. You can still inspect the current ledger.'));
@@ -468,14 +472,23 @@ function render() {
     if(key==='search' && target) target.setSelectionRange(focus.selectionStart,focus.selectionEnd);
   }
 }
+function historyStatus(history) {
+  if(!history) return 'Read only';
+  if(history.loading) return 'Loading daily history';
+  if(history.unavailable) return 'Daily history unavailable';
+  return 'Local history enabled';
+}
 async function refresh(){
   const control=byId('refresh');
   if(control.disabled) return;
   control.disabled=true;
   const warning=byId('warning');
+  const mode=byId('mode');
+  const stale=lastRead?'Showing previous snapshot':'History status unknown';
   try{
     const response=await fetch('./snapshot',{cache:'no-store',mode:'same-origin',redirect:'error',signal:AbortSignal.timeout(12000)});
     if(response.status===503){
+      mode.textContent=stale;
       byId('sync').textContent='Busy · retrying';
       warning.hidden=false;
       warning.textContent='Snapshot busy or timed out. Retrying automatically.'+(lastRead?' Showing data from '+lastRead+'.':'');
@@ -494,10 +507,11 @@ async function refresh(){
     if(snapshot.history?.unavailable) alerts.push('Daily history unavailable. Retrying in the background.');
     warning.hidden=!alerts.length;
     warning.textContent=alerts.join(' ');
-    byId('mode').textContent=snapshot.history?'Local history enabled':'Read only';
+    mode.textContent=historyStatus(snapshot.history);
     lastRead=new Date().toLocaleTimeString();
     byId('sync').textContent='Read at '+lastRead;
   }catch{
+    mode.textContent=stale;
     byId('sync').textContent='Disconnected';
     warning.hidden=false;
     warning.textContent=lastRead?'Stale view · Last read at '+lastRead+'. Check the terminal and refresh.':'Cannot read local history. Check the terminal and refresh.';

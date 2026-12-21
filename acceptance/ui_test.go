@@ -108,6 +108,7 @@ var _ = Describe("Read-only Factory Console", func() {
 			map[string]any{"kind": "check", "exit_code": 3, "outcome": "failed", "duration_seconds": 1, "diagnostic": "secret-text"},
 			map[string]any{"kind": "check", "exit_code": "secret-text", "outcome": "secret-text", "duration_seconds": 1},
 		}
+		checkpoint["evidence"] = append(checkpoint["evidence"].([]any), map[string]any{"kind": "check", "outcome": "failed", "duration_seconds": "secret-text"})
 		writeCheckpoint := func(row map[string]any) {
 			GinkgoHelper()
 			record, err := json.Marshal(row)
@@ -232,6 +233,9 @@ var _ = Describe("Factory Console history", func() {
 		Expect(out.status).To(Equal(2), "%+v", out)
 		Expect(out.stdout).To(ContainSubstring(`"diagnostic":"test_failure"`))
 		Expect(out.stdout).NotTo(ContainSubstring("private-test-name"))
+		out = boundedCommand(root, cwd, checkout, false, []string{"run", "--session=s", "--task=missing", "--harness=codex", "--json"}, "FACTORY_LOOP_CHECK_COMMAND=factory-intentionally-absent-check-binary")
+		Expect(out.status).To(Equal(2), "%+v", out)
+		Expect(out.stdout).To(ContainSubstring(`"diagnostic":"command_missing"`))
 	})
 
 	It("retains daily totals locally across restarts and ledger rotation without changing the live records", func(ctx SpecContext) {
@@ -252,6 +256,7 @@ var _ = Describe("Factory Console history", func() {
 		b["estimated_usd"], b["outcome"] = nil, "failed"
 		original := budgetHistory(a, b)
 		writeFixture(path, original, 0600)
+		var held *os.File
 		snapshot := func(env ...string) []byte {
 			GinkgoHelper()
 			cmd := exec.CommandContext(ctx, filepath.Join(root, "factory"), "ui") // #nosec G204 -- compiled fixture
@@ -266,12 +271,25 @@ var _ = Describe("Factory Console history", func() {
 			req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
 			Expect(err).NotTo(HaveOccurred())
 			client := &http.Client{Timeout: 5 * time.Second, Transport: &http.Transport{DisableKeepAlives: true}}
-			res, err := client.Do(req) // #nosec G704 -- compiled test server on IPv4 loopback
-			Expect(err).NotTo(HaveOccurred())
-			defer func() { Expect(res.Body.Close()).To(Succeed()) }()
-			Expect(res.StatusCode).To(Equal(http.StatusOK))
-			body, err := io.ReadAll(res.Body)
-			Expect(err).NotTo(HaveOccurred())
+			read := func() []byte {
+				GinkgoHelper()
+				res, err := client.Do(req) // #nosec G704 -- compiled test server on IPv4 loopback
+				Expect(err).NotTo(HaveOccurred())
+				defer func() { Expect(res.Body.Close()).To(Succeed()) }()
+				Expect(res.StatusCode).To(Equal(http.StatusOK))
+				body, err := io.ReadAll(res.Body)
+				Expect(err).NotTo(HaveOccurred())
+				return body
+			}
+			if held != nil {
+				initial := string(read())
+				Expect(initial).To(ContainSubstring(`"loading":true`))
+				Expect(initial).To(ContainSubstring("private-run-one"))
+				Expect(syscall.Flock(int(held.Fd()), syscall.LOCK_UN)).To(Succeed())
+				held = nil
+			}
+			var body []byte
+			Eventually(func() string { body = read(); return string(body) }, 12*time.Second, 50*time.Millisecond).ShouldNot(ContainSubstring(`"loading":true`))
 			proc.Signal(syscall.SIGTERM)
 			Eventually(proc, 5*time.Second).Should(gexec.Exit(0))
 			return body
@@ -282,7 +300,6 @@ var _ = Describe("Factory Console history", func() {
 			Expect(os.IsNotExist(err)).To(BeTrue())
 		}
 		check := func() {
-
 			GinkgoHelper()
 			var data struct {
 				History struct{ Days []map[string]any }
@@ -291,6 +308,11 @@ var _ = Describe("Factory Console history", func() {
 			Expect(data.History.Days).To(HaveLen(1))
 			Expect(data.History.Days[0]).To(Equal(map[string]any{"day": day, "runs": float64(2), "unsuccessful": float64(1), "seconds": float64(2), "known": float64(1), "estimate": 0.1, "inputTokens": "9007199254740995", "outputTokens": "0", "inputKnown": float64(2), "outputKnown": float64(1)}))
 		}
+		lock, err := os.OpenFile(filepath.Join(state, "telemetry.lock"), os.O_CREATE|os.O_RDWR, 0600)
+		Expect(err).NotTo(HaveOccurred())
+		DeferCleanup(lock.Close)
+		Expect(syscall.Flock(int(lock.Fd()), syscall.LOCK_EX|syscall.LOCK_NB)).To(Succeed())
+		held = lock
 		check()
 		image, err := os.ReadFile(db)
 		Expect(err).NotTo(HaveOccurred())

@@ -458,7 +458,9 @@ Run `./factory ui` and open **Usage → Daily history**. No separate database,
 model call, account or background service is required. Budget runs and bounded
 loops attempt to save usage after returning a record, even with the UI closed.
 An interrupted command, busy lock or unavailable database can delay recording.
-Starting the console reconciles the ledger and repeats every 30 seconds.
+The console opens the live board while it reconciles the ledger in the
+background. It repeats the sync every 30 seconds and labels unavailable or
+stale snapshots.
 Refreshing the page never writes history.
 
 Each day shows invocations, unsuccessful outcomes, elapsed agent time,

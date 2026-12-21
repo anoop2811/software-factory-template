@@ -74,7 +74,7 @@ func serve(ctx context.Context, out io.Writer, days int) error {
 	c := &console{host: listener.Addr().String(), prefix: "/" + hex.EncodeToString(token[:]) + "/", reading: make(chan struct{}, 1)}
 	mode := "read-only"
 	if days > 0 {
-		mode = "local history enabled"
+		mode = "local history configured"
 		stopHistory := c.record(ctx, days)
 		defer stopHistory()
 	}
@@ -111,10 +111,12 @@ func (c *console) record(parent context.Context, days int) func() {
 		}
 		c.history.Store(&report)
 	}
-	update()
+	// A contended history lock must not delay the live board or URL.
+	c.history.Store(&telemetry.Report{Loading: true, Retention: days})
 	done := make(chan struct{})
 	go func() {
 		defer close(done)
+		update()
 		ticker := time.NewTicker(30 * time.Second)
 		defer ticker.Stop()
 		for {

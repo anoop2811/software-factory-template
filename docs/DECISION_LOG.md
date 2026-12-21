@@ -9878,3 +9878,34 @@ fail-open exception in the hooks guide.
 [OpenCode 1.18.23 hook definitions](https://github.com/anomalyco/opencode/blob/v1.18.23/packages/plugin/src/index.ts#L234-L278)
 checked on 2026-12-21 place the agent on chat messages, arguments on the
 before callback's output and on the after callback's input.
+
+## Decision 213 (2026-12-21 UTC) — start repository reviews from trusted Template CI requests
+
+GitHub blocked the [automatic review of PR 219](https://github.com/anoop2811/software-factory-template/actions/runs/50850189577)
+before job startup. Preserve the public repository's event policy. For this
+repository only, use the default branch's `workflow_run` listener on the
+first request for Template CI, plus the existing manual PR dispatch on the
+default branch. Do not wait for CI completion or charge for CI reruns.
+The generated review lane has no guaranteed Template CI workflow and keeps
+its separate contract. This changes the repository trigger in ADR-0052.
+
+A one-minute resolver with only pull-request read access checks the event,
+workflow path, repository and attempt before any privileged work. Treat
+branch names as data. Resolve one open PR via the API, checking the same
+repository on both sides, default target, trusted base SHA and exact
+triggering branch and head. The [PR 219 run](https://github.com/anoop2811/software-factory-template/actions/runs/50850197401)
+returned an empty pull_requests list when inspected after merge. Do not
+depend on that list, artifacts, logs, caches or code from the upstream job.
+Manual dispatch must also resolve a valid open same-repository PR. Skip
+ineligible automatic events. Fail closed on acquisition errors.
+
+Pass only the PR number and exact head SHA to the review job. Scope
+cancellation to an admitted PR. Check out only the trusted default branch
+commit and require the Go client to recheck both SHAs. Keep the existing
+provider limits, authenticated cache, coverage check and manual fallback.
+Reserve 19 minutes for review within the 20-minute combined job budget.
+The automatic path can only be observed after the listener lands on main.
+
+Sources checked 2026-12-21: [GitHub workflow_run](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#workflow_run),
+[PR filters](https://docs.github.com/en/rest/pulls/pulls#list-pull-requests)
+and [event policy](https://docs.github.com/en/actions/reference/security/securely-using-pull_request_target#default-policy-for-pull_request_target).

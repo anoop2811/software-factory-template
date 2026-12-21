@@ -224,7 +224,8 @@ func buildPlan(ctx context.Context, source, target *tree, o options, v map[strin
 				a.data = mergeBlock(a.previous, a.data, path)
 			}
 		}
-		if path == "README.md" && a.existed {
+		// Retain project-specific OpenCode ignore rules. docs/DECISION_LOG.md:9853.
+		if a.existed && (path == "README.md" || (selected != nil && path == ".opencode/.gitignore")) {
 			delete(assets, path)
 			continue
 		}

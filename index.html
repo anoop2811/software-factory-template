@@ -63,33 +63,7 @@
 }
 </script>
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://www.googletagmanager.com; connect-src 'self' https://www.googletagmanager.com https://www.google-analytics.com https://*.google-analytics.com https://*.analytics.google.com; img-src 'self' data: https://www.google-analytics.com https://*.google-analytics.com; style-src 'self' 'unsafe-inline'; font-src 'self'; base-uri 'self'; form-action 'none'; object-src 'none'">
-<script>
-// Restore only an explicit choice before first paint. Decision 217, docs/DECISION_LOG.md:9995.
-(function () {
-  if (!window.CSS || !CSS.supports('color', 'light-dark(black, white)')) return;
-  var root = document.documentElement;
-  var key = 'saf-theme';
-  try {
-    var saved = localStorage.getItem(key);
-    if (saved === 'light' || saved === 'dark') root.dataset.theme = saved;
-  } catch (error) { /* Storage can be blocked. */ }
-
-  document.addEventListener('DOMContentLoaded', function () {
-    var picker = document.getElementById('theme');
-    if (!picker) return;
-    picker.value = root.dataset.theme || 'system';
-    picker.parentElement.hidden = false;
-    picker.addEventListener('change', function () {
-      if (picker.value === 'system') delete root.dataset.theme;
-      else root.dataset.theme = picker.value;
-      try {
-        if (picker.value === 'system') localStorage.removeItem(key);
-        else localStorage.setItem(key, picker.value);
-      } catch (error) { /* Keep the choice for this page. */ }
-    });
-  });
-})();
-</script>
+<script src="site-assets/theme.js"></script>
 <!-- frame-ancestors is deliberately absent: it is ignored in a <meta> CSP (it is
      header-only), and static Pages hosting cannot set response headers. -->
 
@@ -132,7 +106,7 @@
       <a href="#why">Evidence</a>
       <a href="#install">Install</a>
       <a href="#roadmap">Roadmap</a>
-      <a href="https://github.com/anoop2811/software-factory-template/blob/main/docs/CLI.md">CLI docs</a>
+      <a href="docs/">Docs</a>
       <a class="nav-gh" href="https://github.com/anoop2811/software-factory-template">
         <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.5 7.5 0 0 1 2-.27c.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg>
         GitHub
@@ -214,7 +188,7 @@ selftest: 14 shipped gates proved, 0 failed</pre>
         <p class="lede">A test failed and a reviewer timed out. Did anyone retry? The Factory Console groups work by session or coding agent so you can see each attempt and decide what to do next.</p>
         <p class="table-note">Run <code>./factory ui</code> in your project and open the private URL on this machine. The read-only board shows factory-managed work. Local SQLite history keeps 90 days of agent usage by default, even with the board closed.</p>
         <div class="cta-row">
-          <a class="btn" href="https://github.com/anoop2811/software-factory-template/blob/v0.4.0/docs/CLI.md#factory-console">Try your first check</a>
+          <a class="btn" href="docs/#check">Try your first check</a>
           <a class="btn" href="https://github.com/anoop2811/software-factory-template/blob/main/docs/CLI.md#local-daily-history">Privacy and retention</a>
         </div>
       </div>
@@ -413,9 +387,9 @@ selftest: 14 shipped gates proved, 0 failed</pre>
       </div>
       <p class="table-note">Choose <code>--pack go,typescript</code> for both packs or <code>--pack none</code> for the core alone. Fresh v0.4.0 setup installs the hook without running npm. Upgrades preserve existing hooks and dependencies. OpenCode itself can still install packages. <a href="https://github.com/anoop2811/software-factory-template/blob/main/docs/UPGRADING.md#opencode-dependencies">Review OpenCode dependencies</a>.</p>
       <div class="docs-strip">
-        <a href="https://github.com/anoop2811/software-factory-template/blob/main/docs/CLI.md"><span class="dt">CLI.md</span><span class="dd">Commands, options and side effects</span></a>
-        <a href="https://github.com/anoop2811/software-factory-template/blob/main/docs/UPGRADING.md"><span class="dt">UPGRADING.md</span><span class="dd">v0.1.6 to Go, backups and recovery</span></a>
-        <a href="https://github.com/anoop2811/software-factory-template/blob/main/docs/HOOKS.md"><span class="dt">HOOKS.md</span><span class="dd">How to configure hooks</span></a>
+        <a href="docs/#commands"><span class="dt">CLI guide</span><span class="dd">Commands, options and side effects</span></a>
+        <a href="docs/#upgrade"><span class="dt">Upgrade guide</span><span class="dd">Version selection, migration and recovery</span></a>
+        <a href="https://github.com/anoop2811/software-factory-template/blob/main/docs/HOOKS.md"><span class="dt">Git hooks</span><span class="dd">How to configure hooks</span></a>
       </div>
     </div>
   </section>

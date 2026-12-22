@@ -1,0 +1,270 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<title>Developer guide · Software AI Factory</title>
+<meta name="description" content="Install Software AI Factory, upgrade a project, check agent work and troubleshoot failed runs. Short guides for Codex, Claude Code and OpenCode.">
+<link rel="canonical" href="https://softwareaifactory.sh/docs/">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<script src="../site-assets/theme.js"></script>
+<link rel="stylesheet" href="../site-assets/site.css">
+<link rel="stylesheet" href="../site-assets/guide.css">
+<script defer src="../site-assets/guide.js"></script>
+</head>
+<body>
+<a class="skip" href="#reading">Skip to guide</a>
+<header>
+  <div class="bar">
+    <a class="domain" href="../"><img src="../favicon.svg" width="30" height="30" alt="">Software AI Factory</a>
+    <a class="home" href="#start">Docs</a>
+    <label class="search" hidden>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+      <input type="search" id="query" aria-label="Search guides and commands" placeholder="Search guides and commands" maxlength="120" autocomplete="off">
+      <kbd>/</kbd>
+    </label>
+    <a class="repo" href="https://github.com/anoop2811/software-factory-template">GitHub</a>
+    <label class="theme-picker" title="Color theme" hidden>
+      <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+        <g class="system-icon">
+          <circle cx="10" cy="10" r="8"/>
+          <path d="M10 2a8 8 0 0 1 0 16Z" fill="currentColor" stroke="none"/>
+        </g>
+        <g class="light-icon">
+          <circle cx="10" cy="10" r="4"/>
+          <path d="M10 1v2m0 14v2M1 10h2m14 0h2M3.6 3.6 5 5m10 10 1.4 1.4M3.6 16.4 5 15M15 5l1.4-1.4"/>
+        </g>
+        <path class="dark-icon" d="M18 11.3A8.1 8.1 0 0 1 8.7 2 8.1 8.1 0 1 0 18 11.3Z"/>
+      </svg>
+      <select id="theme" aria-label="Color theme" autocomplete="off">
+        <option value="system">System</option>
+        <option value="light">Light</option>
+        <option value="dark">Dark</option>
+      </select>
+    </label>
+  </div>
+</header>
+<div class="layout">
+  <aside>
+    <button id="browse" hidden aria-expanded="false" aria-controls="topics">Browse guides</button>
+    <nav id="topics" aria-label="Guides">
+      <a href="#start">Overview</a>
+      <h2>Get started</h2>
+      <a href="#setup">Set up a project</a>
+      <a href="#upgrade">Upgrade a project</a>
+      <a href="#harnesses">Choose a coding agent</a>
+      <h2>Work on a change</h2>
+      <a href="#context">Preview context</a>
+      <a href="#limits">Set a budget</a>
+      <a href="#check">Run a check</a>
+      <a href="#console">Factory Console</a>
+      <a href="#review">Review a pull request</a>
+      <h2>Reference</h2>
+      <a href="#trouble">Troubleshoot</a>
+      <a href="#commands">Command index</a>
+    </nav>
+  </aside>
+  <main id="reading" tabindex="-1">
+    <div id="results" hidden>
+      <h1>Search results</h1>
+      <p role="status"></p>
+      <div class="rows"></div>
+    </div>
+    <article id="start">
+      <h1>Where should I <em>start?</em></h1>
+      <p>Choose a task for your repository. These guides cover Factory v0.4.0.</p>
+      <div class="routes">
+        <a href="#setup">
+          <svg viewBox="0 0 56 56" aria-hidden="true"><path fill="var(--card-blue)" d="M5 13h17l5 6h22v26H5z"/><path d="M5 25h46l-4 20H5l4-20"/><path d="M25 29v12m-6-6h12"/></svg>
+          <span><strong>Set up a project</strong>Install the CLI and add shared roles, checks and CI.</span>
+        </a>
+        <a href="#upgrade">
+          <svg viewBox="0 0 56 56" aria-hidden="true"><path fill="var(--card-warm)" d="m5 33 23 12 23-12-23-12z"/><path fill="var(--sheet)" d="m5 24 23 12 23-12-23-12z"/><path d="M28 26V5m-7 7 7-7 7 7"/></svg>
+          <span><strong>Upgrade a project</strong>Preview the changes before replacing an older installation.</span>
+        </a>
+        <a href="#trouble">
+          <svg viewBox="0 0 56 56" aria-hidden="true"><circle fill="var(--card-violet)" cx="23" cy="23" r="16"/><path d="m34 35 14 14m-15-11 5-5M13 24h5l4-8 4 14 3-6h4"/></svg>
+          <span><strong>Find out what went wrong</strong>Diagnose a failed check, an empty board or a blocked run.</span>
+        </a>
+      </div>
+      <h2>Already have <code>./factory</code>?</h2>
+      <p>From your project root, check the installation and see which gates are active. Doctor runs isolated tests without launching an agent.</p>
+      <pre><code>./factory doctor</code></pre>
+      <p>Next, <a href="#check">run a project check</a> or <a href="#commands">look up a command</a>.</p>
+    </article>
+
+    <article id="setup" data-terms="init install brew homebrew typescript">
+      <h1>Set up a <em>project</em></h1>
+      <p>Start in a Git repository on macOS 15+ or Ubuntu 24.04+ (arm64 or amd64). If you already have <code>./factory</code>, <a href="#upgrade">upgrade it instead</a>.</p>
+      <h2>Install the CLI</h2>
+      <p>Review the <a href="https://github.com/anoop2811/homebrew-tap/blob/main/Formula/factory.rb">Homebrew formula</a>. This installs the global CLI and GitHub CLI. Use <code>gh auth login</code> if the status check asks you to sign in.</p>
+      <pre><code>brew install anoop2811/tap/factory
+gh auth status</code></pre>
+      <p>Without Homebrew, use the <a href="https://github.com/anoop2811/software-factory-template#install-without-homebrew">checksum-checked installer</a> and skip to Doctor.</p>
+      <h2>Choose a language pack</h2>
+      <p>Check the settings before confirming. This adds project files, coding agent configuration and a GitHub workflow. The project version is pinned separately from Homebrew.</p>
+      <pre><code>factory init --ref v0.4.0 --pack go</code></pre>
+      <p>Replace <code>go</code> with <code>typescript</code>, <code>go,typescript</code> or <code>none</code> for the core alone. In a monorepo, review paths and the root check command for nested projects.</p>
+      <h2>Check the installation</h2>
+      <pre><code>./factory doctor</code></pre>
+      <p>Look for a healthy result and read any warnings. Local Git hooks require <a href="https://github.com/anoop2811/software-factory-template/blob/main/docs/HOOKS.md#full-pre-push-checks">separate activation</a>. Review the generated files before committing.</p>
+      <p class="next">Next <a href="#harnesses">Choose a coding agent</a></p>
+    </article>
+
+    <article id="upgrade" data-terms="upgrade migrate migration rollback recovery">
+      <h1>Upgrade a <em>project</em></h1>
+      <p>Updating Homebrew changes the global command. To update the project, work from its root with Git and an authenticated GitHub CLI.</p>
+      <h2>Preview the changes</h2>
+      <p>For a Go installation on v0.2.x or v0.3.0, use the local CLI.</p>
+      <pre><code>./factory upgrade --ref v0.4.0 --dry-run --json</code></pre>
+      <p><strong>Still on v0.1.6 Bash?</strong> Use the website installer for both steps. Keep the explicit version even for a preview.</p>
+      <pre><code>curl -fsSL https://softwareaifactory.sh/install.sh | sh -s -- upgrade --ref v0.4.0 --dry-run --json</code></pre>
+      <h2>Read the plan</h2>
+      <p>Review file actions, CI changes and backups. Resolve all blockers before proceeding. Never remove custom files or change version markers to get past a refusal.</p>
+      <h2>Confirm during a quiet window</h2>
+      <p>Stop factory jobs, agents and open Consoles. Use the same command as your preview, replacing <code>--dry-run --json</code> with <code>--confirm PROPOSAL_DIGEST --quiescent</code>. Substitute the digest from a fresh plan. This step writes changes.</p>
+      <p>Run <code>./factory doctor</code> afterwards. Upgrades preserve existing OpenCode hooks and dependencies. <a href="https://github.com/anoop2811/software-factory-template/blob/main/docs/UPGRADING.md#opencode-dependencies">Review the adapter separately</a>.</p>
+      <p class="next">Interrupted? <a href="https://github.com/anoop2811/software-factory-template/blob/main/docs/UPGRADING.md#interrupted-upgrades-and-rollback">Recovery and rollback</a></p>
+    </article>
+
+    <article id="harnesses" data-terms="codex claude opencode agents sync">
+      <h1>Choose a <em>coding agent</em></h1>
+      <p>One initialization prepares the repository for Codex, Claude Code and OpenCode. Install and sign in to the client you want to use separately.</p>
+      <h2>Check the integration</h2>
+      <p>Start with a local wiring check. Replace <code>codex</code> with <code>claude</code> or <code>opencode</code> for your client.</p>
+      <pre><code>./factory eval structural --harness=codex</code></pre>
+      <p>This checks configuration. It does not run a model or prove that a client will honor every instruction.</p>
+      <h2>Work from your repository</h2>
+      <p>Launch your client as usual. Give concurrent edits separate working trees to avoid overwriting changes. Interactive chats do not appear in the Factory Console.</p>
+      <p class="next">Next <a href="#context">Preview what an agent will receive</a></p>
+    </article>
+
+    <article id="context" data-terms="context skills catalog preview">
+      <h1>Preview <em>context</em></h1>
+      <p>Inspect the evidence for a task before sending anything to a coding agent. Use a tracked file you’re comfortable sharing.</p>
+      <pre><code>./factory context preview --file README.md --json</code></pre>
+      <h2>Check the selection</h2>
+      <p>Check the included text and citations, look for omissions and inspect the byte count. Preview runs locally with zero model calls. Its digest identifies the selection.</p>
+      <p>A saved request can include a <a href="https://github.com/anoop2811/software-factory-template/blob/main/docs/CLI.md#include-a-procedure-for-a-particular-role">role-specific skill</a>. Pass the request and expected digest to an enabled budget run to block a changed selection before launch.</p>
+      <p>Managed delivery supports Codex, Claude Code and compatible local OpenCode 1.x. With OpenCode 2.x, hand off the reviewed preview manually.</p>
+      <p class="next">Next <a href="#limits">Set a budget</a> or <a href="https://github.com/anoop2811/software-factory-template/blob/main/docs/CLI.md#managed-context-delivery">see the delivery flags</a>.</p>
+    </article>
+
+    <article id="limits" data-terms="budget costs tokens">
+      <h1>Set a <em>budget</em></h1>
+      <p>Check whether an agent could start before spending an attempt. Planning is local and makes no model call.</p>
+      <pre><code>./factory budget plan --harness codex --session work --task issue-1</code></pre>
+      <h2>Decide what to allow</h2>
+      <p>Exit 2 is expected when budgeting is disabled. Review the <a href="https://github.com/anoop2811/software-factory-template/blob/main/docs/BUDGETS.md#interface-and-configuration">limits in factory.yaml</a> for attempts, time and concurrency. Set <code>budget_enabled: true</code> only when ready, then repeat the plan.</p>
+      <h2>Run an agent</h2>
+      <p><strong>This can incur charges and edit files.</strong> Review your instructions in <code>task.md</code> first. Replace <code>codex</code> with <code>claude</code> or <code>opencode</code> in both commands if needed.</p>
+      <pre><code>./factory budget run --harness codex --session work --task issue-1 --prompt-file task.md</code></pre>
+      <p>Review recorded usage with <code>./factory budget report --session work</code>. Missing cost estimates remain unknown.</p>
+      <p class="next">Next <a href="#console">Inspect attempts and usage</a></p>
+    </article>
+
+    <article id="check" data-terms="loop manual check">
+      <h1>Run a <em>check</em></h1>
+      <p>Use a manual loop to run one configured project check and leave a record in the Console. Factory launches no agent in this mode.</p>
+      <h2>Inspect the command first</h2>
+      <p>Make sure the repository has at least one commit and a check configured in <code>factory.yaml</code>.</p>
+      <pre><code>./factory loop plan --harness codex --session local --task first-check</code></pre>
+      <p>The plan creates no checkpoint. Review the command and its effects before running it. A project script can write files or call other services.</p>
+      <h2>Run once</h2>
+      <pre><code>./factory loop run --mode manual --harness codex --session local --task first-check</code></pre>
+      <p>A failed check stops the loop. For full output, inspect the command from the plan and run it directly only if safe. Read the result with the same session and task IDs.</p>
+      <pre><code>./factory loop status --session local --task first-check</code></pre>
+      <p>After changing source or settings, choose a fresh task ID. <a href="https://github.com/anoop2811/software-factory-template/blob/main/docs/LOOPS.md#usage-and-cost-choices">Bounded loops</a> can call agents and cost money.</p>
+      <p class="next">Next <a href="#console">Find the check in the Console</a></p>
+    </article>
+
+    <article id="console" data-terms="ui console history sqlite telemetry">
+      <h1>Inspect a <em>run</em></h1>
+      <p>Start the read-only Factory Console in the project. Open the private URL on the same machine. Anyone with access to the listener and URL can read task metadata.</p>
+      <pre><code>./factory ui</code></pre>
+      <h2>Read the board</h2>
+      <p>Start with <strong>Needs you</strong>. Select a task to see its checks and attempts. An active record may outlive a process. Confirm the previous run has stopped before retrying.</p>
+      <p>An empty board is normal in a new project. <a href="#check">Run a manual check</a> in another terminal. Ordinary chats and plans stay off the board.</p>
+      <h2>Understand usage</h2>
+      <p>Open <strong>Usage → Daily history</strong> for recorded agent time, unsuccessful runs and available estimates. Manual checks add no agent runs. Stop the Console with Ctrl+C.</p>
+      <p>SQLite history is local, unencrypted and on by default for 90 UTC dates. To disable it, set this in every relevant shell before launching commands.</p>
+      <pre><code>export FACTORY_HISTORY_DAYS=0</code></pre>
+      <p>This preserves existing records. <code>./factory ui --no-history</code> applies to one Console session only.</p>
+      <p class="next">Details <a href="https://github.com/anoop2811/software-factory-template/blob/main/docs/CLI.md#local-daily-history">Retention, storage and privacy</a></p>
+    </article>
+
+    <article id="review" data-terms="pr review review-lane">
+      <h1>Review a <em>pull request</em></h1>
+      <p>Start with the project’s existing checks. Optional model review can send a same-repository pull request’s diff to a provider and post findings on GitHub.</p>
+      <pre><code>./factory review-lane status</code></pre>
+      <h2>Before enabling review</h2>
+      <p>Check your policy for sharing code and your provider’s pricing. Review the <a href="https://github.com/anoop2811/software-factory-template/blob/main/docs/REVIEW_LANE.md#turning-it-on">workflow and secret setup</a> first. Enabling the lane changes project files. A review can consume paid tokens.</p>
+      <h2>Read the findings</h2>
+      <p>Compare the reviewed commit with the current head. Completion describes coverage. Read the findings, confirm each one against the code and keep human review for protected changes.</p>
+      <p class="next">Details <a href="https://github.com/anoop2811/software-factory-template/blob/main/docs/CLI.md#batched-review-and-ci">Batched review and CI</a></p>
+    </article>
+
+    <article id="trouble" data-terms="troubleshoot failed failure error blocked doctor prereq">
+      <h1>Find the <em>problem</em></h1>
+      <p>Start with the symptom. Keep the original terminal output until you understand the failure.</p>
+      <h2>The CLI can’t find a command</h2>
+      <p>Compare <code>factory help</code> with <code>./factory help</code>. Homebrew installs the global command. If the local copy lacks <code>ui</code>, check its version in <code>.factory/installation.current</code> and <a href="#upgrade">preview an upgrade</a>.</p>
+      <h2>Factory cannot plan a loop</h2>
+      <p>In a new repository, review and commit the files you want to keep first. Confirm <code>git rev-parse HEAD</code> returns a commit, then repeat the plan.</p>
+      <h2>A check failed</h2>
+      <p>Inspect the task under <a href="#console">Needs you</a>. The Console can show an exit code and a recognized failure signal. The Console discards raw output. If you need the full error, inspect the <a href="#check">planned command</a> and run it directly if safe. For missing tools, run the prerequisite check.</p>
+      <pre><code>./factory prereq</code></pre>
+      <h2>The board is empty</h2>
+      <p>Open the Console in the same checkout as the work. A plan alone leaves no record. Try <a href="#check">a manual check</a>.</p>
+      <h2>A budget plan exits with code 2</h2>
+      <p>Read the blocker. Budgets are off by default. <a href="#limits">Review limits</a> before opting in.</p>
+      <h2>An upgrade stopped halfway</h2>
+      <p>Leave backups and pending files in place. Keep other factory activity stopped and follow the <a href="https://github.com/anoop2811/software-factory-template/blob/main/docs/UPGRADING.md#interrupted-upgrades-and-rollback">recovery procedure</a> for your installation.</p>
+    </article>
+
+    <article id="commands" data-terms="cli commands flags help">
+      <h1>Command <em>index</em></h1>
+      <p>Use <code>./factory</code> inside your project. Add <code>--help</code> to a command to see its flags and defaults.</p>
+      <pre><code>./factory help</code></pre>
+      <h2>Project setup</h2>
+      <dl>
+        <dt>help</dt><dd>List commands and their options.</dd>
+        <dt>init</dt><dd><a href="#setup">Install the project CLI and packs</a>.</dd>
+        <dt>upgrade</dt><dd><a href="#upgrade">Preview an upgrade</a>, apply it or recover.</dd>
+        <dt>prereq</dt><dd>Look for missing tools.</dd>
+        <dt>doctor</dt><dd>Inspect the installation and test its gates.</dd>
+        <dt>sync</dt><dd>Regenerate harness files after editing roles or models.</dd>
+        <dt>migrate-config</dt><dd>Preview legacy configuration conversion with <code>--dry-run</code>.</dd>
+      </dl>
+      <h2>Agent work</h2>
+      <dl>
+        <dt>context</dt><dd><a href="#context">Inspect sources and skills</a>.</dd>
+        <dt>budget</dt><dd><a href="#limits">Plan, run or report</a> managed invocations.</dd>
+        <dt>loop</dt><dd><a href="#check">Check once</a> or opt into a bounded loop.</dd>
+        <dt>ui</dt><dd><a href="#console">Open the Console</a> on this machine.</dd>
+        <dt>metrics</dt><dd>Summarize repository activity and enforcement.</dd>
+        <dt>report</dt><dd>Read gate and block history.</dd>
+      </dl>
+      <h2>Checks and review</h2>
+      <dl>
+        <dt>check</dt><dd>Execute the configured project checks.</dd>
+        <dt>selftest</dt><dd>Exercise factory gates with broken and healthy fixtures.</dd>
+        <dt>eval</dt><dd><a href="#harnesses">Check wiring</a> or run evaluations.</dd>
+        <dt>review-lane</dt><dd><a href="#review">Manage advisory PR review</a>.</dd>
+        <dt>review</dt><dd>Send a saved diff to the configured provider.</dd>
+        <dt>review-batch</dt><dd>Plan or run a review in smaller batches.</dd>
+        <dt>ci</dt><dd>Prepare a CI checkout, acquire a review client or render a workflow.</dd>
+      </dl>
+      <p class="next">Reference <a href="https://github.com/anoop2811/software-factory-template/blob/main/docs/CLI.md#command-map">All commands, flags and side effects</a></p>
+    </article>
+    <div class="sources">
+      <a href="#start">Guide home</a>
+      <a href="https://github.com/anoop2811/software-factory-template/blob/main/docs/CLI.md">Full CLI reference</a>
+      <a href="https://github.com/anoop2811/software-factory-template/releases/tag/v0.4.0">v0.4.0 release notes</a>
+    </div>
+  </main>
+</div>
+</body>
+</html>

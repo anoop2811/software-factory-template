@@ -2,7 +2,7 @@
 
 Software AI Factory bootstraps a new or existing repository for development with Codex, Claude Code and OpenCode. Give the next developer a working set of language-pack files, shared agent roles, project checks and GitHub Actions without assembling a separate setup for each tool.
 
-[v0.4.0](https://github.com/anoop2811/software-factory-template/releases/tag/v0.4.0) ships one project-local Go CLI. Preview the files and role-specific procedures an agent will receive with `./factory context preview --file README.md`. Preview runs locally with zero model calls. Turn on budgeted agent runs, bounded repair loops or model-assisted PR review when you need them. [Explore the commands](https://github.com/anoop2811/software-factory-template/blob/main/docs/CLI.md).
+[v0.4.0](https://github.com/anoop2811/software-factory-template/releases/tag/v0.4.0) ships one project-local Go CLI. Preview the files and role-specific procedures an agent will receive with `./factory context preview --file README.md`. Preview runs locally with zero model calls. Turn on budgeted agent runs, bounded repair loops or model-assisted PR review when you need them. [Browse the developer guide](https://softwareaifactory.sh/docs/) or [look up a command](https://softwareaifactory.sh/docs/#commands).
 
 **New in v0.4.0** · Run [`./factory ui`](#factory-console) to see which checks failed, who retried a task and what your agents reported using. [Explore a recorded session](https://softwareaifactory.sh/#console).
 

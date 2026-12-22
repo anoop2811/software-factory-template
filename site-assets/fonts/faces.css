@@ -1,0 +1,9 @@
+/* Self-hosted Google Fonts, Latin subsets. Licenses in fonts/ under each family name. */
+@font-face {
+  font-family: "DM Sans"; font-weight: 400 800; font-display: swap;
+  src: url("fonts/dmsans.woff2") format("woff2");
+}
+@font-face {
+  font-family: Newsreader; font-weight: 500; font-style: italic; font-display: swap;
+  src: url("fonts/newsreader.woff2") format("woff2");
+}

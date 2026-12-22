@@ -10022,3 +10022,28 @@ Keep prior qualification reports attached to their original version.
 The Homebrew tap has its own review and publication step. Pin the installer
 by commit and checksum in the packaged README so setup can be inspected
 independently of the tap.
+
+## Decision 219 (2026-12-22 UTC) — organize the public guide around developer tasks
+
+For the v0.4.1 documentation work, give the website a single entry at
+`/docs/`. Start with a reader's immediate choice of setup, upgrade or
+diagnosis. Keep examples on the published v0.4.0 interface until a new
+release qualifies. Show the command, what it changes, what to expect and
+the next safe step. Keep full command contracts, security details and
+operational procedures in the existing Markdown references.
+
+Use stable section links, local search and the site's day and night themes.
+Serve ordinary HTML from the existing Pages root. Allow all guides to be
+read with JavaScript disabled. Keep searches in the browser. Avoid a second
+publishing toolchain, analytics on searches or executable project actions.
+
+Use the same type on the homepage and guide. Self-host the Latin DM Sans
+and italic Newsreader webfonts with their SIL Open Font Licenses. Keep
+system fallbacks and the local monospace stack. Use deep blue ink, cobalt
+links and warm accents with distinct pale and night surfaces.
+
+Stage the two webfonts only in the Pages output. Use fixed HTTPS URLs and
+check the bytes against reviewed SHA-256 pins before including them. Keep
+binary additions out of the text review lane. A temporary download outage
+can fall back to system fonts. Reject a mismatched digest. Trigger the
+website check for guide-only and sitemap changes too.

@@ -9991,3 +9991,17 @@ read an empty PID immediately after observing the file. Shell redirection can
 create the file before the write. Have the TERM-resistant fixture publish
 the PID by renaming a completed sibling file. Keep the existing readiness
 and cancellation limits, exact PID parsing and child-reaping assertions.
+
+## Decision 217 (2026-12-22 UTC) — give the public website a browser-local theme
+
+Follow the system color scheme by default. Offer System, Light and Dark
+in the masthead, including on small screens. Restore a valid override before
+the stylesheet loads. Choosing System clears the override. Storage denial
+must leave the selector usable for the current page. Without scripting,
+CSS follows the device and the inactive picker stays hidden.
+
+Keep the ivory and cobalt day palette. Use layered ink surfaces, pale blue
+links and warm accents at night. Preserve the meaning of the Console labels
+and the legibility of code, focus rings and selected platforms in both modes.
+This preference is independent of analytics, the local Console and the
+static social card.

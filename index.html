@@ -3,33 +3,6 @@
 <head>
 <meta charset="utf-8">
 <meta name="color-scheme" content="light dark">
-<script>
-// Restore only an explicit choice before first paint. See docs/DECISION_LOG.md:9995.
-(function () {
-  if (!window.CSS || !CSS.supports('color', 'light-dark(black, white)')) return;
-  var root = document.documentElement;
-  var key = 'saf-theme';
-  try {
-    var saved = localStorage.getItem(key);
-    if (saved === 'light' || saved === 'dark') root.dataset.theme = saved;
-  } catch (error) { /* Storage can be blocked. */ }
-
-  document.addEventListener('DOMContentLoaded', function () {
-    var picker = document.getElementById('theme');
-    if (!picker) return;
-    picker.value = root.dataset.theme || 'system';
-    picker.parentElement.hidden = false;
-    picker.addEventListener('change', function () {
-      if (picker.value === 'system') delete root.dataset.theme;
-      else root.dataset.theme = picker.value;
-      try {
-        if (picker.value === 'system') localStorage.removeItem(key);
-        else localStorage.setItem(key, picker.value);
-      } catch (error) { /* Keep the choice for this page. */ }
-    });
-  });
-})();
-</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Software AI Factory v0.3.0 — Project setup for AI coding agents</title>
 <meta name="description" content="Set up your repo for Codex, Claude Code and OpenCode. Preview cited task context locally, share role-specific skills and set limits on agent runs with one Go CLI.">
@@ -90,6 +63,33 @@
 }
 </script>
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://www.googletagmanager.com; connect-src 'self' https://www.googletagmanager.com https://www.google-analytics.com https://*.google-analytics.com https://*.analytics.google.com; img-src 'self' data: https://www.google-analytics.com https://*.google-analytics.com; style-src 'self' 'unsafe-inline'; font-src 'self'; base-uri 'self'; form-action 'none'; object-src 'none'">
+<script>
+// Restore only an explicit choice before first paint. Decision 217, docs/DECISION_LOG.md:9995.
+(function () {
+  if (!window.CSS || !CSS.supports('color', 'light-dark(black, white)')) return;
+  var root = document.documentElement;
+  var key = 'saf-theme';
+  try {
+    var saved = localStorage.getItem(key);
+    if (saved === 'light' || saved === 'dark') root.dataset.theme = saved;
+  } catch (error) { /* Storage can be blocked. */ }
+
+  document.addEventListener('DOMContentLoaded', function () {
+    var picker = document.getElementById('theme');
+    if (!picker) return;
+    picker.value = root.dataset.theme || 'system';
+    picker.parentElement.hidden = false;
+    picker.addEventListener('change', function () {
+      if (picker.value === 'system') delete root.dataset.theme;
+      else root.dataset.theme = picker.value;
+      try {
+        if (picker.value === 'system') localStorage.removeItem(key);
+        else localStorage.setItem(key, picker.value);
+      } catch (error) { /* Keep the choice for this page. */ }
+    });
+  });
+})();
+</script>
 <!-- frame-ancestors is deliberately absent: it is ignored in a <meta> CSP (it is
      header-only), and static Pages hosting cannot set response headers. -->
 

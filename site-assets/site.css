@@ -33,7 +33,7 @@
 :root[data-theme="dark"] { color-scheme: dark; }
 /* Preserve the day palette on engines without paired colors. */
 @supports not (color: light-dark(black, white)) {
-  :root, :root[data-theme] {
+  :root {
     color-scheme: light;
     --paper: #faf8f1;
     --sheet: #fffefb;
@@ -92,7 +92,7 @@ nav a:hover { text-decoration: underline; }
 }
 #theme {
   appearance: none; min-height: 44px; padding: 0 1.85rem 0 2.2rem; cursor: pointer;
-  border: 1px solid var(--muted); border-radius: 6px; font: 600 .9rem var(--sans); background: var(--sheet); color: inherit;
+  border: 1px solid var(--muted); border-radius: 6px; font: 600 1rem var(--sans); background: var(--sheet); color: inherit;
 }
 #theme:hover { border-color: var(--link); color: var(--link); }
 .hero-art, .pilot, .command pre { outline: 1px solid var(--panel-outline); outline-offset: -1px; }
@@ -268,9 +268,9 @@ footer :focus-visible { outline-color: var(--highlight); }
 .btns .allow { background: var(--panel); color: white; }
 
 @media (max-width: 1240px) {
-  .masthead { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; padding-block: 12px; gap: .4rem .7rem; }
-  .domain { justify-self: start; line-height: 1.15; }
-  nav { grid-column: 1 / -1; grid-row: 2; flex-wrap: wrap; }
+  .masthead { flex-wrap: wrap; padding-block: 12px; gap: .4rem .7rem; }
+  .domain { flex: 1 1 0; min-width: 0; line-height: 1.15; }
+  nav { order: 1; flex-wrap: wrap; }
   #nav-toggle:not([hidden]) { display: block; min-height: 44px; background: transparent; color: var(--ink); border: 1px solid var(--link); border-radius: 6px; padding: .4rem .75rem; font-weight: 600; font-size: .92rem; }
   #nav-toggle[aria-expanded="true"], #nav-toggle:hover { background: var(--panel); color: white; }
   #nav-toggle:not([hidden])[aria-expanded="false"] + nav { display: none; }

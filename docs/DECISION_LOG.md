@@ -9995,8 +9995,8 @@ and cancellation limits, exact PID parsing and child-reaping assertions.
 ## Decision 217 (2026-12-22 UTC) — give the public website a browser-local theme
 
 Follow the system color scheme by default. Offer System, Light and Dark
-in the masthead, including on small screens. Restore a valid override before
-the stylesheet loads. Choosing System clears the override. Storage denial
+in the masthead, including on small screens. Apply a valid override before
+the first paint. Choosing System clears the override. Storage denial
 must leave the selector usable for the current page. Without scripting,
 CSS follows the device and the inactive picker stays hidden.
 

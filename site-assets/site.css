@@ -185,8 +185,7 @@ summary::-webkit-details-marker { display: none; }
 .install-commands summary:hover, .install-commands [open] summary { color: var(--teal); }
 .command { position: relative; margin-bottom: 1.35rem; }
 .command p { font-size: .98rem; color: var(--muted); }
-.command pre { margin-top: .65rem; padding: 1rem; background: var(--pine); border-radius: 8px; white-space: pre-wrap; overflow-wrap: anywhere; font-size: .86rem; line-height: 1.6; color: var(--sheet); }
-.command pre { padding-right: 6.3rem; min-height: 4rem; }
+.command pre { margin-top: .65rem; padding: 1rem 6.3rem 1rem 1rem; min-height: 4rem; background: var(--pine); border-radius: 8px; white-space: pre-wrap; overflow-wrap: anywhere; font-size: .86rem; line-height: 1.6; color: var(--sheet); }
 .command:has(button[hidden]) pre { padding: 1rem; min-height: 0; }
 .command button { position: absolute; bottom: .65rem; right: .65rem; padding: .5rem; border: 1px solid #8faea1; background: transparent; color: white; font: 600 .85rem var(--sans); border-radius: 6px; min-width: 4.6rem; min-height: 44px; }
 .command button:focus-visible { outline: 2px solid var(--lime); outline-offset: 2px; }

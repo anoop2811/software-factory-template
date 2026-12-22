@@ -404,12 +404,18 @@ shows how to reuse one reviewer request across all three harnesses.
 **v0.4.0 preview.** The v0.3.0 CLI, including the Homebrew build, has no
 `ui` command. To try the [Console](../specs/004-factory-console.md) today,
 use a trusted checkout of this repository's `main` branch. Run the following
-from its root. The launcher builds offline using the local Go toolchain.
-Check its version against [go.mod](../go.mod) and populate the module cache first.
+from its root. Check the local Go version against [go.mod](../go.mod).
+The download step can use the network. On an offline machine, the required
+modules must already be cached and you can skip that step.
 
 ```sh
 GOTOOLCHAIN=local go version
-go mod download
+GOTOOLCHAIN=local go mod download
+```
+
+With the module cache ready, the launcher builds offline and starts the board.
+
+```sh
 ./factory ui --no-history
 ```
 

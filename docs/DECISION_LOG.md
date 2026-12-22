@@ -9957,7 +9957,9 @@ Use recorded outcomes and coverage, with no connection to a visitor's
 checkout. Keep the source-only launch instructions separate from stable
 setup and name the local history default before users try the preview.
 
-Keep the homepage's paper and pine palette, editorial typography and
-release matrix. Give installation, upgrade and source preview distinct
+Use warm ivory and ink blue across the homepage, favicon and share card.
+Reserve vermilion for the primary install action and amber for highlights
+on dark surfaces. Retain the editorial typography and release matrix.
+Give installation, upgrade and source preview distinct
 entrances. Group each setup path with its prerequisites and commands.
 Keep all examples usable without JavaScript, including the pilot evidence.

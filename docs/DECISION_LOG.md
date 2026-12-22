@@ -10005,3 +10005,20 @@ links and warm accents at night. Preserve the meaning of the Console labels
 and the legibility of code, focus rings and selected platforms in both modes.
 This preference is independent of analytics, the local Console and the
 static social card.
+
+## Decision 218 (2026-12-22 UTC) — release the local Factory Console as v0.4.0
+
+Prepare v0.4.0 as the default in the installer and Go controller. Keep
+v0.2.0 as the minimum stable Go target. Ship the [Console](../specs/004-factory-console.md),
+local daily history and check diagnostics together. Document the 90-day
+default and opt-out, and distinguish fresh OpenCode setup from upgrades
+that preserve existing project hooks and dependencies.
+
+Keep v0.3.0 as Latest and leave the public installer unchanged while this
+PR is open. After CI and human review, tag the reviewed revision. Require
+signed assets, all four native qualification jobs and a signed v0.3.0
+upgrade, Console check and rollback before promotion and website cutover.
+Keep prior qualification reports attached to their original version.
+The Homebrew tap has its own review and publication step. Pin the installer
+by commit and checksum in the packaged README so setup can be inspected
+independently of the tap.

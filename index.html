@@ -95,8 +95,11 @@
 <header>
   <div class="wrap masthead">
     <a class="domain" href="#" aria-label="Software AI Factory home"><img src="favicon.svg" alt="" width="28" height="28"> Software AI Factory</a>
-    <nav aria-label="Main navigation">
+    <button type="button" id="nav-toggle" aria-expanded="false" aria-controls="main-nav" hidden>Menu</button>
+    <nav id="main-nav" aria-label="Main navigation">
       <a href="#runtime">How it works</a>
+      <a href="#task-context">Context</a>
+      <a href="#console">Console</a>
       <a href="#features">Agent runs</a>
       <a href="#why">Evidence</a>
       <a href="#install">Install</a>
@@ -114,17 +117,17 @@
   <section class="hero">
     <div class="wrap hero-grid">
       <div class="hero-copy">
-      <div class="pills"><a class="pill green" href="https://github.com/anoop2811/software-factory-template/releases/tag/v0.3.0">v0.3.0 <span>Release notes</span></a></div>
-      <h1>Your repo, ready for <em>coding agents.</em></h1>
-      <p class="sub">A new repo can mean wiring up tests, CI and instructions for each coding agent by hand. Software AI Factory bootstraps that setup in a new or existing project. Codex, Claude Code and OpenCode share the project’s roles and checks, and you can preview the project material for a task before spending tokens on a run.</p>
-      <div class="cta-row">
-        <a class="btn primary" href="#install">Install or upgrade <span aria-hidden="true">↗</span></a>
-        <a class="btn" href="#task-context">Explore task context <span aria-hidden="true">↓</span></a>
-      </div>
+        <h1>Your repo, ready <em>for coding agents.</em></h1>
+        <p class="sub">Set up a new or existing repo with shared roles, Git hooks and CI for Codex, Claude Code and OpenCode. Preview the context you send, limit agent attempts and run your project’s checks before you merge.</p>
+        <div class="cta-row">
+          <a class="btn primary" href="#install">Install v0.3.0</a>
+          <a class="btn" href="#upgrade-preview">Upgrade a project</a>
+        </div>
+        <p class="hero-links"><a href="https://github.com/anoop2811/software-factory-template/releases/tag/v0.3.0">Release notes</a><a class="preview" href="#console">Preview the v0.4.0 Console</a></p>
       </div>
       <figure class="hero-art" aria-labelledby="matrix-title">
         <div class="matrix">
-          <div class="matrix-title"><strong id="matrix-title">v0.3.0 qualification</strong><a href="https://github.com/anoop2811/software-factory-template/actions/runs/50665633943">Run evidence ↗</a></div>
+          <div class="matrix-title"><strong id="matrix-title">v0.3.0 release checks</strong><a href="https://github.com/anoop2811/software-factory-template/actions/runs/50665633943">View CI run</a></div>
           <div class="matrix-stage" aria-hidden="true">
             <div class="tile-grid">
               <div class="tile-row linux-amd"><i></i><i></i><i></i><i></i><i></i></div>
@@ -134,13 +137,13 @@
             </div>
           </div>
           <fieldset class="matrix-picker">
-            <legend>Each tile is one passing scenario. Select a platform.</legend>
+            <legend>Each tile is a passing check. Select a platform to highlight its row.</legend>
             <label><input type="radio" name="target" value="linux-amd" checked><span>Linux · amd64</span></label>
             <label><input type="radio" name="target" value="linux-arm"><span>Linux · arm64</span></label>
             <label><input type="radio" name="target" value="mac-amd"><span>macOS · Intel</span></label>
             <label><input type="radio" name="target" value="mac-arm"><span>macOS · arm64</span></label>
           </fieldset>
-          <div class="matrix-reading">
+          <div class="matrix-reading" aria-live="polite">
             <span class="linux-amd">Ubuntu 24.04.5 LTS · amd64</span>
             <span class="linux-arm">Ubuntu 24.04.5 LTS · arm64</span>
             <span class="mac-amd">macOS 15.8.3 · amd64</span>
@@ -157,10 +160,57 @@ selftest: 14 shipped gates proved, 0 failed</pre>
     </div>
   </section>
 
+  <!-- Recorded example only. See docs/DECISION_LOG.md:9954 and specs/004-factory-console.md:61. -->
+  <section id="console" aria-labelledby="console-heading">
+    <div class="wrap console-grid">
+      <div>
+        <h2 id="console-heading">What needs <em>your attention?</em></h2>
+        <p class="lede">A test failed and a reviewer timed out. Did anyone retry? The Factory Console groups work by session or coding agent so you can see each attempt and decide what to do next.</p>
+        <p class="table-note"><strong>v0.4.0 preview.</strong> Run <code>./factory ui</code> from a trusted checkout of <code>main</code>. The v0.3.0 release has no Console. The read-only board shows only factory-managed work. By default, local SQLite history keeps 90 days of agent usage, even with the board closed.</p>
+        <div class="cta-row">
+          <a class="btn" href="https://github.com/anoop2811/software-factory-template/blob/main/docs/CLI.md#factory-console-in-development-builds">Try the source build</a>
+          <a class="btn" href="https://github.com/anoop2811/software-factory-template/blob/main/docs/CLI.md#local-daily-history">Privacy and retention</a>
+        </div>
+      </div>
+      <div class="pilot">
+        <div class="pilot-heading"><h3>Three tasks, one session</h3><a href="https://github.com/anoop2811/software-factory-template/blob/main/docs/CONSOLE_PILOT.md">Pilot report</a></div>
+        <p>Select a row to explore a local OpenCode session.</p>
+        <details name="pilot" open>
+          <summary><span class="signal failed">Needs you</span> Failed test</summary>
+          <div class="pilot-detail">
+            <p class="mono-label">limit-check · Manual check · Exit 1</p>
+            <p>The code rejected a value equal to the limit. The Console showed the test failure and exit code. To see the full assertion, inspect the test or rerun the check locally.</p>
+          </div>
+        </details>
+        <details name="pilot">
+          <summary><span class="signal">Finished locally</span> Reviewer retry</summary>
+          <div class="pilot-detail">
+            <p class="mono-label">limit-review · OpenCode · 2 attempts</p>
+            <p>The reviewer timed out after 150 seconds. The next attempt finished in 98.74 seconds with the Console closed. Both attempts appeared after restart. Read the review before deciding to merge.</p>
+          </div>
+        </details>
+        <details name="pilot">
+          <summary><span class="signal">Finished locally</span> Follow-up test</summary>
+          <div class="pilot-detail">
+            <p class="mono-label">limit-fixed · Manual check · Exit 0</p>
+            <p>The tester corrected the comparison and ran the check as a new task. It passed. The original failure stayed visible. Neither manual check counted as an agent run.</p>
+          </div>
+        </details>
+        <details name="pilot">
+          <summary><span class="signal usage">Daily history</span> Usage and cost</summary>
+          <div class="pilot-detail">
+            <p class="mono-label">2 agent runs · 1 timeout · 4m 8s total</p>
+            <p>Only the retry reported usage. Its 2,482 input tokens, 296 output tokens and $0 estimate cover one of two runs. The total cost is unknown.</p>
+          </div>
+        </details>
+      </div>
+    </div>
+  </section>
+
   <section id="task-context" aria-labelledby="context-heading">
     <div class="wrap">
       <h2 id="context-heading">Give an agent the <em>right project context.</em></h2>
-      <p class="lede">A ticket asks for a refund change. The rule lives in a handbook, the API contract lives in another folder, and the reviewer has a checklist. In v0.3.0 you can select those passages once, see their sources and decide exactly what to send.</p>
+      <p class="lede">A refund rule lives in a handbook. The API contract lives in another folder. Your reviewer has a checklist. Bring those passages together and inspect the sources before you send anything.</p>
       <div class="grid3">
         <article class="cell c-blue">
           <h3>Start with a file</h3>
@@ -197,11 +247,11 @@ selftest: 14 shipped gates proved, 0 failed</pre>
         </article>
         <article class="cell">
           <h3>Find out what actually ran</h3>
-          <p>Use <code>./factory doctor</code> to find an inactive gate or a missing adapter. Use <code>./factory metrics --json</code> to inspect local block and rework signals. When an enabled agent run reports usage, <code>./factory budget report</code> shows it. <a href="https://github.com/anoop2811/software-factory-template/blob/main/docs/METRICS.md">Read your project metrics</a>.</p>
+          <p>Use <code>./factory doctor</code> to find an inactive gate or a missing adapter. Run <code>./factory metrics --json</code> to inspect local blocks and rework. <a href="https://github.com/anoop2811/software-factory-template/blob/main/docs/METRICS.md">Read your project metrics</a>.</p>
         </article>
         <article class="cell c-blue">
           <h3>Review a change in context</h3>
-          <p>Use the spec template and role-based review recipe to take one behavior from requirement to reviewed PR. Enable advisory review to ask a configured model to inspect same-repository PRs targeting the default branch. These reviews can use paid tokens. <a href="https://github.com/anoop2811/software-factory-template/blob/main/docs/REVIEW_LANE.md">Set up PR review</a>.</p>
+          <p>Enable advisory review to send a same-repository PR diff to a configured model. The workflow targets the default branch and can use paid tokens. Check the trigger permissions on public repositories. <a href="https://github.com/anoop2811/software-factory-template/blob/main/docs/REVIEW_LANE.md">Set up PR review</a>.</p>
         </article>
         <article class="cell c-violet">
           <h3>Upgrade an existing factory</h3>
@@ -219,25 +269,25 @@ selftest: 14 shipped gates proved, 0 failed</pre>
       <p class="lede">Start with a local plan. To launch an agent through <code>factory budget run</code>, enable the budget and use your configured harness CLI and credentials.</p>
       <div class="grid3">
         <div class="cell">
-          <span class="mono-label">factory budget</span>
           <h3>Limit attempts and runtime</h3>
-          <p>Limit task attempts, session runs, execution time, and concurrent factory invocations. Preview the plan locally before enabling a run. An optional threshold uses estimated cost to warn or stop later launches. A single invocation can exceed that estimate. <a href="https://github.com/anoop2811/software-factory-template/blob/main/docs/BUDGETS.md">Choose your budget controls &rarr;</a></p>
+          <span class="mono-label">factory budget</span>
+          <p>Limit task attempts, session runs, execution time, and concurrent factory invocations. Preview the plan locally before enabling a run. An optional threshold uses estimated cost to warn or stop later launches. A single invocation can exceed that estimate. <a href="https://github.com/anoop2811/software-factory-template/blob/main/docs/BUDGETS.md">Choose your budget controls</a></p>
         </div>
         <div class="cell c-blue">
-          <span class="mono-label">factory budget report</span>
           <h3>Inspect each attempt</h3>
-          <p>The local ledger records the harness, role, duration and outcome of factory-managed attempts. Reports show token usage or cost estimates when available and mark missing values as unknown. The ledger omits prompt and response bodies. Your harness controls its own history. <a href="https://github.com/anoop2811/software-factory-template/blob/main/docs/BUDGETS.md#execution-and-storage">Explore run reporting &rarr;</a></p>
+          <span class="mono-label">factory budget report</span>
+          <p>The local ledger records the harness, role, duration and outcome of factory-managed attempts. Reports show token usage or cost estimates when available and mark missing values as unknown. The ledger omits prompt and response bodies. Your harness controls its own history. <a href="https://github.com/anoop2811/software-factory-template/blob/main/docs/BUDGETS.md#execution-and-storage">Explore run reporting</a></p>
         </div>
         <div class="cell c-violet">
-          <span class="mono-label">factory loop</span>
           <h3>Choose when to retry</h3>
-          <p>In manual mode the factory runs your configured check once. The factory itself makes no model call in this mode. In bounded mode, the factory runs the implementer, checks the changes and calls a separate reviewer after checks pass. Repair attempts share the budget and stop at the configured limits. <a href="https://github.com/anoop2811/software-factory-template/blob/main/docs/LOOPS.md">Configure a bounded loop &rarr;</a></p>
+          <span class="mono-label">factory loop</span>
+          <p>In manual mode the factory runs your configured check once. The factory itself makes no model call in this mode. In bounded mode, the factory runs the implementer, checks the changes and calls a separate reviewer after checks pass. Repair attempts share the budget and stop at the configured limits. <a href="https://github.com/anoop2811/software-factory-template/blob/main/docs/LOOPS.md">Configure a bounded loop</a></p>
         </div>
         <!-- Delivery practice: docs/adr/0114-incremental-go-cutover-delivery.md:15. -->
         <div class="delivery">
 
           <h3>Keep a pull request reviewable</h3>
-          <p>The project recommends shipping one change in behavior with its tests, compatibility work and documentation. For model-assisted PR review, the optional review lane can split a diff into batches with request and token limits. <a href="https://github.com/anoop2811/software-factory-template/blob/main/docs/BOUNDED_DELIVERY.md">Plan reviewable changes &rarr;</a></p>
+          <p>Ship one behavior change with its tests, compatibility work and documentation. For model-assisted PR review, the optional review lane can split a diff into batches with request and token limits. <a href="https://github.com/anoop2811/software-factory-template/blob/main/docs/BOUNDED_DELIVERY.md">Plan reviewable changes</a></p>
         </div>
       </div>
       <details class="examples"><summary>Try the local plan and report commands</summary>
@@ -262,7 +312,7 @@ selftest: 14 shipped gates proved, 0 failed</pre>
         <div class="stat"><div class="n">14</div><p>Gates passed the installed self-test on macOS arm64, both in a fresh Go project and after upgrading from v0.2.1. Each gate rejected a broken example and accepted its healthy counterpart.</p></div>
       </div>
       <p class="table-note">All 12 platform assets passed GitHub attestation checks, covering the bootstrap executable, installation image and runtime archive for each target. <a href="https://github.com/anoop2811/software-factory-template/actions/runs/50665633943">View the release run</a> · <a href="https://github.com/anoop2811/software-factory-template/releases/download/v0.3.0/factory-qualification-v0.3.0-50665633943.tar.gz">Download the platform reports</a>.</p>
-      <div class="callout green">
+      <div class="callout">
         <h3>From v0.2.1 to a first context preview</h3>
         <p>On macOS arm64, the installed CLI and the website installer produced the same upgrade plan. The upgrade preserved the project’s README, configuration, application file, Git HEAD and index. We then used the upgraded CLI to preview the application’s refund policy. In a separate two-team example, it selected the requirement, shared schema and reviewer-only skill with no omissions. <a href="https://github.com/anoop2811/software-factory-template/releases/tag/v0.3.0">See the upgrade results and doctor warnings</a>.</p>
       </div>
@@ -271,26 +321,51 @@ selftest: 14 shipped gates proved, 0 failed</pre>
 
   <section id="install">
     <div class="wrap">
-      <h2>Install v0.3.0 <em>in your project.</em></h2>
-      <p class="lede">Run these commands from the project directory. The installer uses Git, Bash and an authenticated GitHub CLI. Check <code>gh auth status</code> first. The packaged Go CLI needs neither a Go compiler nor Python to initialize a new project. Project builds, retained hooks and coding harnesses have their own prerequisites.</p>
-      <div class="install-commands">
-        <div class="command"><h3>New project</h3>
-          <pre tabindex="0"><code id="cmd-init">curl -fsSL https://softwareaifactory.sh/install.sh | sh -s -- init --ref v0.3.0 --pack go</code></pre>
-          <button type="button" data-copy="cmd-init" aria-label="Copy the new project command" hidden>Copy</button>
+      <div class="setup-grid">
+        <div>
+          <h2>Start with <em>v0.3.0.</em></h2>
+          <p class="lede">Choose one setup path for your project. Already have <code>./factory</code>? Preview an upgrade first.</p>
+          <p class="table-note">Setup uses Git and an authenticated GitHub CLI. Run <code>gh auth status</code> and sign in with <code>gh auth login</code> if needed. The packaged CLI needs no Go compiler or Python. Your project checks may require other tools.</p>
         </div>
-        <div class="command"><h3>Preview an upgrade</h3>
-          <pre tabindex="0"><code id="cmd-preview">curl -fsSL https://softwareaifactory.sh/install.sh | sh -s -- upgrade --ref v0.3.0 --dry-run --json</code></pre>
-          <button type="button" data-copy="cmd-preview" aria-label="Copy the preview command" hidden>Copy</button>
+        <div class="install-commands">
+          <details name="setup" open>
+            <summary>Install with Homebrew</summary>
+            <div class="command">
+              <p>Review the <a href="https://github.com/anoop2811/homebrew-tap/blob/main/Formula/factory.rb">formula</a> before installing. Use the full name to get this CLI and its <code>gh</code> dependency.</p>
+              <pre tabindex="0"><code id="cmd-brew">brew install anoop2811/tap/factory &amp;&amp; factory help</code></pre>
+              <button type="button" data-copy="cmd-brew" aria-label="Copy the Homebrew install command" hidden>Copy</button>
+            </div>
+            <div class="command">
+              <p>Then set up your Go project from its root. Homebrew updates the global CLI. The project keeps its own <code>./factory</code>.</p>
+              <pre tabindex="0"><code id="cmd-brew-init">factory init --ref v0.3.0 --pack go &amp;&amp; ./factory doctor</code></pre>
+              <button type="button" data-copy="cmd-brew-init" aria-label="Copy the project setup command" hidden>Copy</button>
+            </div>
+          </details>
+          <details name="setup">
+            <summary>Install with the shell script</summary>
+            <div class="command">
+              <p>Run from the project root with Bash available. You can also <a href="https://github.com/anoop2811/software-factory-template#install-without-homebrew">check the installer checksum first</a>.</p>
+              <pre tabindex="0"><code id="cmd-init">curl -fsSL https://softwareaifactory.sh/install.sh | sh -s -- init --ref v0.3.0 --pack go</code></pre>
+              <button type="button" data-copy="cmd-init" aria-label="Copy the shell installer command" hidden>Copy</button>
+            </div>
+          </details>
+          <details name="setup" id="upgrade-preview">
+            <summary>Upgrade an existing project</summary>
+            <div class="command">
+              <p>From the project root, preview the file changes. Modified or unrecognized files can block migration. Keep the exact version on both commands, especially on v0.1.6.</p>
+              <pre tabindex="0"><code id="cmd-preview">curl -fsSL https://softwareaifactory.sh/install.sh | sh -s -- upgrade --ref v0.3.0 --dry-run --json</code></pre>
+              <button type="button" data-copy="cmd-preview" aria-label="Copy the upgrade preview command" hidden>Copy</button>
+            </div>
+            <div class="command">
+              <p>Review the plan, resolve blockers and pause other factory work. Replace <code>PROPOSAL_DIGEST</code> with the digest from your preview. The upgrade keeps a Git-ignored local recovery backup.</p>
+              <pre tabindex="0"><code id="cmd-confirm">curl -fsSL https://softwareaifactory.sh/install.sh | sh -s -- upgrade --ref v0.3.0 --confirm PROPOSAL_DIGEST --quiescent</code></pre>
+              <button type="button" data-copy="cmd-confirm" aria-label="Copy the confirmation command" hidden>Copy</button>
+            </div>
+          </details>
+          <span id="copy-status" class="visually-hidden" role="status"></span>
         </div>
-        <div class="command"><h3>Confirm the reviewed upgrade</h3>
-          <p>Pause other factory work and replace <code>PROPOSAL_DIGEST</code> with the digest from your preview.</p>
-          <pre tabindex="0"><code id="cmd-confirm">curl -fsSL https://softwareaifactory.sh/install.sh | sh -s -- upgrade --ref v0.3.0 --confirm PROPOSAL_DIGEST --quiescent</code></pre>
-          <button type="button" data-copy="cmd-confirm" aria-label="Copy the confirmation command" hidden>Copy</button>
-        </div>
-        <span id="copy-status" class="visually-hidden" role="status"></span>
       </div>
-      <p class="table-note">The preview reports file actions and blockers. Modified or unrecognized factory files can block automatic migration. A confirmed upgrade retains a Git-ignored local recovery backup. For a v0.2.1 Go installation, you can also run <code>./factory upgrade --ref v0.3.0 --dry-run --json</code>. <a href="https://github.com/anoop2811/software-factory-template/blob/main/docs/UPGRADING.md">Upgrade and recovery guide</a>.</p>
-
+      <p class="table-note">Choose <code>--pack go,typescript</code> for both packs or <code>--pack none</code> for the core alone. The v0.3.0 initializer attempts an optional npm install for OpenCode. <a href="https://github.com/anoop2811/software-factory-template/blob/main/docs/UPGRADING.md#opencode-dependencies">Review OpenCode dependencies</a>.</p>
       <div class="docs-strip">
         <a href="https://github.com/anoop2811/software-factory-template/blob/main/docs/CLI.md"><span class="dt">CLI.md</span><span class="dd">Commands, options and side effects</span></a>
         <a href="https://github.com/anoop2811/software-factory-template/blob/main/docs/UPGRADING.md"><span class="dt">UPGRADING.md</span><span class="dd">v0.1.6 to Go, backups and recovery</span></a>
@@ -302,7 +377,7 @@ selftest: 14 shipped gates proved, 0 failed</pre>
   <section id="roadmap" class="band" aria-labelledby="roadmap-heading">
     <div id="graph" class="wrap">
       <h2 id="roadmap-heading">What’s <em>next?</em></h2>
-      <p class="lede">v0.3.0 adds local task context and skills. These proposals are still on the roadmap.</p>
+      <p class="lede">The <a href="#console">Factory Console preview</a> is in development for v0.4.0. The Go initializer in development also installs the OpenCode hook without running npm. <a href="https://github.com/anoop2811/software-factory-template/blob/main/docs/UPGRADING.md#opencode-dependencies">OpenCode can still install its own dependencies</a>. The following ideas are longer-term proposals.</p>
       <div class="grid3">
         <div class="cell"><h3>Project memory</h3><p>Records of decisions, lessons and handoffs that can be checked for freshness across sessions.</p></div>
         <div class="cell c-blue"><h3>Harness and graph engineering</h3><p>Capability probes, isolated execution and resumable workflows with explicit handoffs.</p></div>
@@ -319,7 +394,7 @@ selftest: 14 shipped gates proved, 0 failed</pre>
     <span><a href="https://github.com/anoop2811/software-factory-template">github.com/anoop2811/software-factory-template</a></span>
   </div>
   <div class="wrap footer-preferences">
-    <span>This website uses Google Analytics. You can change its analytics storage preference for this browser. <button type="button" id="consent-reopen"><span id="consent-link-text">Analytics settings</span></button></span>
+    <span>This website uses Google Analytics. You can change its analytics storage preference for this browser. <button type="button" id="consent-reopen">Analytics settings</button></span>
   </div>
 </footer>
 
@@ -337,7 +412,10 @@ selftest: 14 shipped gates proved, 0 failed</pre>
   var KEY = "saf-analytics-consent";
   var bar = document.getElementById("consent");
   var status = document.getElementById("consent-status");
-  var linkText = document.getElementById("consent-link-text");
+  var reopen = document.getElementById("consent-reopen");
+  var allow = document.getElementById("consent-allow");
+  var deny = document.getElementById("consent-deny");
+  if (!bar || !status || !reopen || !allow || !deny) return;
   function read() { try { return localStorage.getItem(KEY); } catch (e) { return null; } }
   function store(v) { try { localStorage.setItem(KEY, v); } catch (e) {} }
   // On unless this browser has explicitly opted out.
@@ -346,27 +424,67 @@ selftest: 14 shipped gates proved, 0 failed</pre>
     status.innerHTML = isFull()
       ? "Analytics storage is <strong>allowed</strong> for this browser. This site configures advertising storage and personalization as denied."
       : "Analytics storage is <strong>denied</strong> for this browser. The Google tag still loads and may send cookieless measurements. This site saves your preference locally when browser storage is available.";
-    linkText.textContent = "Analytics settings";
   }
   function set(v) {
     store(v);
     if (window.gtag) { gtag("consent", "update", { analytics_storage: v }); }
     paint();
     bar.classList.remove("show");
+    reopen.focus();
   }
+  bar.addEventListener("keydown", function (event) {
+    if (event.key === "Escape") {
+      bar.classList.remove("show");
+      reopen.focus();
+    }
+  });
   paint();
   // The bar is a control, not a gate: it appears only when asked for.
-  document.getElementById("consent-reopen").addEventListener("click", function () {
+  reopen.addEventListener("click", function () {
     paint();
     bar.classList.add("show");
-    document.getElementById(isFull() ? "consent-deny" : "consent-allow").focus();
+    (isFull() ? deny : allow).focus();
   });
-  document.getElementById("consent-allow").addEventListener("click", function () { set("granted"); });
-  document.getElementById("consent-deny").addEventListener("click", function () { set("denied"); });
+  allow.addEventListener("click", function () { set("granted"); });
+  deny.addEventListener("click", function () { set("denied"); });
 })();
 </script>
 
 <script>
+(function () {
+  var menu = document.getElementById('nav-toggle');
+  var nav = document.getElementById('main-nav');
+  if (!menu || !nav) return;
+  menu.hidden = false;
+  menu.addEventListener('click', function () {
+    menu.setAttribute('aria-expanded', menu.getAttribute('aria-expanded') === 'false' ? 'true' : 'false');
+  });
+  nav.addEventListener('click', function (event) {
+    if (event.target.closest('a')) menu.setAttribute('aria-expanded', 'false');
+  });
+  function closeOnEscape(event) {
+    if (event.key === 'Escape' && menu.offsetWidth && menu.getAttribute('aria-expanded') === 'true') {
+      menu.setAttribute('aria-expanded', 'false');
+      menu.focus();
+    }
+  }
+  menu.addEventListener('keydown', closeOnEscape);
+  nav.addEventListener('keydown', closeOnEscape);
+})();
+var upgrade = document.getElementById('upgrade-preview');
+if (upgrade) {
+  var showUpgrade = function () {
+    if (location.hash === '#upgrade-preview') {
+      upgrade.open = true;
+      upgrade.scrollIntoView({block: 'nearest'});
+    }
+  };
+  window.addEventListener('hashchange', showUpgrade);
+  document.querySelectorAll('a[href="#upgrade-preview"]').forEach(function (link) {
+    link.addEventListener('click', function () { upgrade.open = true; });
+  });
+  showUpgrade();
+}
 if (navigator.clipboard && navigator.clipboard.writeText) {
   document.querySelectorAll('[data-copy]').forEach(function (button) {
     button.hidden = false;

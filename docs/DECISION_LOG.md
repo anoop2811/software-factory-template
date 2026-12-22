@@ -9941,3 +9941,53 @@ Count the two repository admission cases in the base acceptance group.
 The [source scheduling check](https://github.com/anoop2811/software-factory-template/actions/runs/50867418022/job/157007609942)
 observed 3,602 cases against the old 3,600 total. Keep the exact group
 counts, disjointness checks and complete coverage assertion.
+
+## Decision 214 (2026-12-22 UTC) — preview the Console separately from the stable installer
+
+Keep the homepage release links, installer commands, structured version and
+qualification results on [v0.3.0](https://github.com/anoop2811/software-factory-template/releases/tag/v0.3.0)
+until a new release passes its own checks. On 2026-12-22 UTC, GitHub's latest
+release and the [tap revision](https://github.com/anoop2811/homebrew-tap/blob/7d24c0e88f3b6f13cec078d1f8e3144a2432c120/SOURCE_REVISION)
+both identified v0.3.0. Explain that Homebrew installs a machine-wide CLI
+and project updates still need an explicit upgrade.
+
+Show the planned v0.4.0 [Console](../specs/004-factory-console.md) through
+a self-contained example from the [installed pilot](CONSOLE_PILOT.md).
+Use recorded outcomes and coverage, with no connection to a visitor's
+checkout. Keep the source-only launch instructions separate from stable
+setup and name the local history default before users try the preview.
+
+Use warm ivory and ink blue across the homepage, favicon and share card.
+Reserve vermilion for the primary install action and amber for highlights
+on dark surfaces. Retain the editorial typography and release matrix.
+Give installation, upgrade and source preview distinct
+entrances. Group each setup path with its prerequisites and commands.
+Keep all examples usable without JavaScript, including the pilot evidence.
+Initialize optional controls independently so missing navigation or analytics
+markup cannot disable setup commands.
+
+## Decision 215 (2026-12-22 UTC) — bound two slow macOS acceptance operations separately
+
+On the last [successful main run](https://github.com/anoop2811/software-factory-template/actions/runs/50930058582),
+the macOS reports measured 88.72 seconds to produce the foreign image and
+85.14 seconds to confirm an installed two-source upgrade. Both had a
+90-second test deadline. In the next website PR, [foreign image setup](https://github.com/anoop2811/software-factory-template/actions/runs/50952633755/job/157298421622)
+expired during compilation. The [installed confirmation](https://github.com/anoop2811/software-factory-template/actions/runs/50952633755/job/157298421499)
+reported a timeout after 90.82 seconds with child exit confirmed.
+
+Allow 120 seconds for the foreign image alone, including producer compilation
+and packaging under one deadline. This narrowly supersedes the shared fixture
+limit in [ADR 0151](adr/0151-reliable-ci-qualification.md). Apply the same
+180-second confirmation allowance as the other [two-source upgrades](adr/0152-phase-bounded-local-recovery-qualification.md)
+to the successful installed confirmation in Decision 200. Preserve the original
+competing-reader refusal, pending barrier, compiler and cleanup checks. Skip launching
+the packager if compilation used up the shared deadline. Keep all other
+image, runtime, suite and job limits unchanged.
+
+## Decision 216 (2026-12-22 UTC) — publish a complete verifier PID before cancellation
+
+The [macOS bootstrap test](https://github.com/anoop2811/software-factory-template/actions/runs/50963762963/job/157334539463)
+read an empty PID immediately after observing the file. Shell redirection can
+create the file before the write. Have the TERM-resistant fixture publish
+the PID by renaming a completed sibling file. Keep the existing readiness
+and cancellation limits, exact PID parsing and child-reaping assertions.

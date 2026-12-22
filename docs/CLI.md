@@ -8,7 +8,10 @@ The v0.3.0 scaffold includes the updated README. An existing project keeps its o
 
 A v0.3.0 installation runs a packaged Go binary. Read the `version` field in `.factory/installation.current` at the project root. A v0.1.6 installation still runs Bash until you preview and confirm a migration. Follow the [upgrade guide](UPGRADING.md) from that project. Contributors running the source checkout use the same `./factory` entrypoint with a local Go toolchain and module cache.
 
-With a new project, start with the [initializer and pack choices](ADAPTING.md). The table below describes the released v0.3.0 CLI. **Go only** identifies commands absent from the v0.1.6 dispatcher.
+With a new project, start with the [initializer and pack choices](ADAPTING.md).
+The [command map](#command-map) describes the released v0.3.0 CLI. **Go only**
+identifies commands absent from the v0.1.6 dispatcher. For the planned v0.4.0
+release, see the [Factory Console preview](#factory-console-in-development-builds).
 
 <a id="preview-project-context-in-a-development-build"></a>
 
@@ -398,12 +401,32 @@ shows how to reuse one reviewer request across all three harnesses.
 
 ## Factory Console in development builds
 
-From a source checkout containing [Spec 004](../specs/004-factory-console.md),
-run `./factory ui` at the project root. Open the printed URL on the same machine.
-Keep that URL private. Anyone who can reach the listener with the URL can read
-task metadata. Stop it with Ctrl+C before upgrading. This command was added
-after v0.3.0. See the [local macOS pilot](CONSOLE_PILOT.md) for an example
-of how history counted two OpenCode attempts and excluded manual checks.
+**v0.4.0 preview.** The v0.3.0 CLI, including the Homebrew build, has no
+`ui` command. To try the [Console](../specs/004-factory-console.md) today,
+use a trusted checkout of this repository's `main` branch. Run the following
+from its root. Check the local Go version against [go.mod](../go.mod).
+The download step can use the network. On an offline machine, the required
+modules must already be cached and you can skip that step.
+
+```sh
+GOTOOLCHAIN=local go version
+GOTOOLCHAIN=local go mod download
+```
+
+With the module cache ready, the launcher builds offline and starts the board.
+
+```sh
+./factory ui --no-history
+```
+
+Open the printed URL on the same machine. Keep it private. Anyone who can
+reach the listener with the URL can read task metadata. This first run
+skips SQLite and shows this checkout's board. A fresh clone can be empty.
+Stop with Ctrl+C and run `./factory ui` to include [local history](#local-daily-history).
+Stop the Console before upgrading.
+
+To explore an example without running a check, see the [local macOS pilot](CONSOLE_PILOT.md).
+It shows why a completed review and a failed manual check can appear together.
 
 Start with **Needs you**. Select a task to see why it needs attention.
 The task panel shows up to five recent project checks, newest first, with

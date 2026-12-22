@@ -16,7 +16,7 @@ estimates. Update only from observed acceptance results.
 |---|---|---|---|---|---|
 | P0 — First | Budgeting and observability | Run plan, enforced invocation limits, truthful usage metadata and reports | Task/session limits; estimate warning or stop; JSON export | No model calls for reporting; unknown usage stays unknown | 100% — shipped in v0.2.0, deterministic acceptance (Decision 46) |
 | P1 | Loop engineering | Bounded implement/test/review/repair, progress detection and checkpoints | Manual, bounded repair, explicitly unattended | Manual first; limited opt-in attempts | 100% — shipped in v0.2.0, deterministic acceptance (Decision 47) |
-| P1 | Context engineering and Skills | [Task-specific context and on-demand procedures](../specs/003-task-context-and-skills.md) | Explicit files, local retrieval, optional summaries | Local selection and bounded context | 100% in source — five milestones, including [installed adopter checks](DECISION_LOG.md#decision-203-2026-12-18-utc-exercise-task-context-from-installed-adopter-projects), a [three-harness handoff](../examples/context/multi-team/README.md) and the [offline paired evaluation](../eval/experiments/context-pair/README.md). Live comparison unmeasured. |
+| P1 | Context engineering and Skills | [Task-specific context and on-demand procedures](../specs/003-task-context-and-skills.md) | Explicit files, local retrieval, optional summaries | Local selection and bounded context | 100% — [shipped in v0.3.0](https://github.com/anoop2811/software-factory-template/releases/tag/v0.3.0), including [installed adopter checks](DECISION_LOG.md#decision-203-2026-12-18-utc-exercise-task-context-from-installed-adopter-projects), a [three-harness handoff](../examples/context/multi-team/README.md) and the [offline paired evaluation](../eval/experiments/context-pair/README.md). Live comparison unmeasured. |
 | P1 | Memory engineering | Scoped records, provenance, freshness, supersession and handoffs using [Spec 003 for retrieval](../specs/003-task-context-and-skills.md#memory-handoff) | Off, session, project, explicitly shared team | Local files and lexical search | 0% |
 | P1 | Harness engineering | Capability probes, isolation and evidence tied to tested code | Existing gates, isolated execution, stricter boundaries | Shared scripts and native controls | 0% |
 | P2 — Next | Graph engineering | Executable resumable recipes, typed handoffs and deterministic aggregation. [First proposed pilot](#work-order-pilot) | Serial, bounded parallel, task-specific graphs | One active role; preserve role separation | 0% |
@@ -32,6 +32,10 @@ dropped. Feature selection is separate from the existing standard/economy model
 profiles; no quality gate is relaxed by selecting a cheaper profile.
 
 For P0, the five deliverables and acceptance boundary are in [BUDGETS.md](BUDGETS.md).
+The [Factory Console preview](CLI.md#factory-console-in-development-builds)
+extends observability in development builds with a read-only board, check
+diagnostics and local daily history. The [OpenCode pilot](CONSOLE_PILOT.md)
+covers one macOS installation. Release qualification for v0.4.0 is still pending.
 
 For P1 Loop engineering, bounded mode is explicit unattended execution with finite
 limits; terminal runs hand off rather than automatically restart. Fresh manual

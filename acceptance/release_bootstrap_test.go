@@ -290,7 +290,16 @@ var _ = Describe("Authenticated candidate shell bootstrap", func() {
 	// per docs/adr/0101-go-release-handoff.md:119
 	It("cancels and reaps a verifier that ignores TERM without hanging acquisition cleanup", func() {
 		f := handoffBootstrap("Linux", "x86_64", "linux-amd64", "")
-		writeFixture(filepath.Join(f.root, "host tools", "gh"), []byte("#!/bin/sh\ntrap '' TERM\nprintf '%s' \"$$\" > \"$HANDOFF_RECORD_DIR/resistant-pid\"\nprintf '%s' \"$PWD\" > \"$HANDOFF_RECORD_DIR/resistant-cwd\"\nwhile :; do /bin/sleep 1; done\n"), 0700)
+		// Publish the ready path only after closing the PID file. per docs/DECISION_LOG.md:9987
+		writeFixture(filepath.Join(f.root, "host tools", "gh"), []byte(`#!/bin/sh
+set -e
+trap '' TERM
+printf '%s' "$PWD" > "$HANDOFF_RECORD_DIR/resistant-cwd"
+pidfile="$HANDOFF_RECORD_DIR/resistant-pid"
+printf '%s' "$$" > "$pidfile.tmp"
+mv "$pidfile.tmp" "$pidfile"
+while :; do /bin/sleep 1; done
+`), 0700)
 		ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 		defer cancel()
 		cmd := exec.CommandContext(ctx, "/bin/sh", f.installer, "init", "--go-candidate", handoffVersion) // #nosec G204 -- fixed host shell and owned inert fixture paths.

@@ -9983,3 +9983,11 @@ to the successful installed confirmation in Decision 200. Preserve the original
 competing-reader refusal, pending barrier, compiler and cleanup checks. Skip launching
 the packager if compilation used up the shared deadline. Keep all other
 image, runtime, suite and job limits unchanged.
+
+## Decision 216 (2026-12-22 UTC) — publish a complete verifier PID before cancellation
+
+The [macOS bootstrap test](https://github.com/anoop2811/software-factory-template/actions/runs/50963762963/job/157334539463)
+read an empty PID immediately after observing the file. Shell redirection can
+create the file before the write. Have the TERM-resistant fixture publish
+the PID by renaming a completed sibling file. Keep the existing readiness
+and cancellation limits, exact PID parsing and child-reaping assertions.

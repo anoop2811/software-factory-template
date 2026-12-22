@@ -97,7 +97,9 @@ func (f *defaultInitFixtures) setupCommand(ctx context.Context, cooperative bool
 	var result native.CommandResult
 	var err error
 	if cooperative {
-		result, err = native.ExecuteCommandCooperative(ctx, f.source, argv, environment, 90*time.Second)
+		deadline, bounded := ctx.Deadline()
+		Expect(bounded).To(BeTrue(), "image production requires a shared setup deadline")
+		result, err = native.ExecuteCommandCooperative(ctx, f.source, argv, environment, time.Until(deadline))
 	} else {
 		result, err = native.ExecuteCommandWithOptions(ctx, f.source, argv, environment, native.CommandOptions{StdoutLimit: 16 << 20, StderrLimit: 16 << 20})
 	}
@@ -124,6 +126,13 @@ func (f *defaultInitFixtures) setupCommand(ctx context.Context, cooperative bool
 // per docs/adr/0148-transactional-installed-ci-migration.md:643
 func (f *defaultInitFixtures) packageImage(version, target, outputDirectory string, selectedCompiler ...string) packaging.Result {
 	GinkgoHelper()
+	return f.packageImageWithin(fixtureCommandTimeout, version, target, outputDirectory, selectedCompiler...)
+}
+
+// Keep the producer build and its child under one deadline, including cross-compilation.
+// per docs/DECISION_LOG.md:9967
+func (f *defaultInitFixtures) packageImageWithin(allowance time.Duration, version, target, outputDirectory string, selectedCompiler ...string) packaging.Result {
+	GinkgoHelper()
 	compiler, err := exec.LookPath("go")
 	Expect(err).NotTo(HaveOccurred())
 	compiler, err = filepath.EvalSymlinks(compiler)
@@ -142,7 +151,7 @@ func (f *defaultInitFixtures) packageImage(version, target, outputDirectory stri
 		Expect(err).NotTo(HaveOccurred())
 	}
 	retainedRoots := []string{f.invoker.work, f.source, outputDirectory}
-	ctx, cancel := context.WithTimeout(context.Background(), 90*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), allowance)
 	defer cancel()
 	// Compile once, inside the first image's existing deadline, then exercise the
 	// real producer for every version. per docs/adr/0132-go-source-golden-evaluation.md:86

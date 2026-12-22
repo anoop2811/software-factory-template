@@ -9963,3 +9963,20 @@ on dark surfaces. Retain the editorial typography and release matrix.
 Give installation, upgrade and source preview distinct
 entrances. Group each setup path with its prerequisites and commands.
 Keep all examples usable without JavaScript, including the pilot evidence.
+
+## Decision 215 (2026-12-22 UTC) — bound two slow macOS acceptance operations separately
+
+On the last [successful main run](https://github.com/anoop2811/software-factory-template/actions/runs/50930058582),
+the macOS reports measured 88.72 seconds to produce the foreign image and
+85.14 seconds to confirm an installed two-source upgrade. Both had a
+90-second test deadline. In the next website PR, [foreign image setup](https://github.com/anoop2811/software-factory-template/actions/runs/50952633755/job/157298421622)
+expired during compilation. The [installed confirmation](https://github.com/anoop2811/software-factory-template/actions/runs/50952633755/job/157298421499)
+reported a timeout after 90.82 seconds with child exit confirmed.
+
+Allow 120 seconds for the foreign image alone, including producer compilation
+and packaging under one deadline. This narrowly supersedes the shared fixture
+limit in [ADR 0151](adr/0151-reliable-ci-qualification.md). Apply the same
+180-second confirmation allowance as the other [two-source upgrades](adr/0152-phase-bounded-local-recovery-qualification.md)
+to the successful installed confirmation in Decision 200. Preserve the original
+competing-reader refusal, pending barrier, compiler and cleanup checks. Keep
+all other image, runtime, suite and job limits unchanged.

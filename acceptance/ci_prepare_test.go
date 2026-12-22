@@ -525,7 +525,8 @@ var _ = Describe("Whole installation upgrade release candidate handoff CI checko
 			invoker: project.image, source: filepath.Join(project.image.work, "exact-source"), revision: project.image.revision,
 		}
 		producing := time.Now()
-		bundle := producer.packageImage(handoffVersion, foreignTarget, filepath.Join(project.image.work, "foreign-origin-image"))
+		// per docs/DECISION_LOG.md:9967
+		bundle := producer.packageImageWithin(120*time.Second, handoffVersion, foreignTarget, filepath.Join(project.image.work, "foreign-origin-image"))
 		AddReportEntry("ci-prepare.foreign-image-setup", map[string]any{
 			"producer": producer.packager, "source": producer.source, "revision": bundle.Revision,
 			"version": bundle.Version, "target": bundle.Target, "archive": bundle.Archive,

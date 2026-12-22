@@ -796,7 +796,8 @@ var _ = Describe("Go explicit local source upgrade", Ordered, ContinueOnFailure,
 		Expect(refused.status).To(Equal(2), "competing reader must prevent publication: %+v", refused)
 		Expect(installationSnapshot(root)).To(Equal(snapshot))
 		Expect(lease.Close(context.Background())).To(Succeed())
-		applied := handoffCooperativeProcess(root, f.environment, "", []string{f.root, root, fixture.image.work}, installed, append(args, "--confirm", preview["proposal_digest"].(string), "--quiescent")...)
+		// per docs/DECISION_LOG.md:9967
+		applied := handoffCooperativeProcessWithin(qualification.LocalRecoveryLimits().Command, root, f.environment, "", []string{f.root, root, fixture.image.work}, installed, append(args, "--confirm", preview["proposal_digest"].(string), "--quiescent")...)
 		Expect(applied.status).To(Equal(0), "installed upgrade must not retain its own shared lease: %+v", applied)
 		localInitPoisonCompiler(f)
 		noSource := handoffNativeProcess(root, f.environment, "", installed, "upgrade", "--local", "--dry-run", "--json")

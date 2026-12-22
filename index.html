@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="color-scheme" content="light dark">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Software AI Factory v0.3.0 — Project setup for AI coding agents</title>
-<meta name="description" content="Set up your repo for Codex, Claude Code and OpenCode. Preview cited task context locally, share role-specific skills and set limits on agent runs with one Go CLI.">
-<meta property="og:title" content="Software AI Factory v0.3.0 — Project setup for AI coding agents">
-<meta property="og:description" content="Set up your repo for Codex, Claude Code and OpenCode. Preview cited task context locally, share role-specific skills and set limits on agent runs with one Go CLI.">
+<title>Software AI Factory v0.4.0 — Project setup for AI coding agents</title>
+<meta name="description" content="Set up your repo for Codex, Claude Code and OpenCode. Preview task context, limit agent runs and inspect failed checks and usage in a local Console.">
+<meta property="og:title" content="Software AI Factory v0.4.0 — Project setup for AI coding agents">
+<meta property="og:description" content="Set up your repo for Codex, Claude Code and OpenCode. Preview task context, limit agent runs and inspect failed checks and usage in a local Console.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://softwareaifactory.sh/">
 <meta property="og:image" content="https://softwareaifactory.sh/site-assets/share-card.png">
@@ -20,8 +20,8 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://softwareaifactory.sh/site-assets/share-card.png">
 <meta name="twitter:image:alt" content="Software AI Factory. Your repo, ready for coding agents. Codex, Claude Code and OpenCode.">
-<meta name="twitter:title" content="Software AI Factory v0.3.0 — Project setup for AI coding agents">
-<meta name="twitter:description" content="Set up your repo for Codex, Claude Code and OpenCode. Preview cited task context locally, share role-specific skills and set limits on agent runs with one Go CLI.">
+<meta name="twitter:title" content="Software AI Factory v0.4.0 — Project setup for AI coding agents">
+<meta name="twitter:description" content="Set up your repo for Codex, Claude Code and OpenCode. Preview task context, limit agent runs and inspect failed checks and usage in a local Console.">
 <link rel="canonical" href="https://softwareaifactory.sh/">
 <!-- Site/source identity, not a claim of search ranking or app rich-result eligibility.
      per docs/DECISION_LOG.md:4569 -->
@@ -36,13 +36,13 @@
       "name": "Software AI Factory",
       "alternateName": "softwareaifactory.sh",
       "inLanguage": "en",
-      "description": "Set up your repo for Codex, Claude Code and OpenCode. Preview cited task context locally, share role-specific skills and set limits on agent runs with one Go CLI."
+      "description": "Set up your repo for Codex, Claude Code and OpenCode. Preview task context, limit agent runs and inspect failed checks and usage in a local Console."
     },
     {
       "@type": "WebPage",
       "@id": "https://softwareaifactory.sh/#webpage",
       "url": "https://softwareaifactory.sh/",
-      "name": "Software AI Factory v0.3.0 — Project setup for AI coding agents",
+      "name": "Software AI Factory v0.4.0 — Project setup for AI coding agents",
       "inLanguage": "en",
       "isPartOf": {"@id": "https://softwareaifactory.sh/#website"},
       "about": {"@id": "https://softwareaifactory.sh/#source"}
@@ -52,10 +52,10 @@
       "@id": "https://softwareaifactory.sh/#source",
       "name": "Software AI Factory",
       "url": "https://softwareaifactory.sh/",
-      "description": "Set up your repo for Codex, Claude Code and OpenCode. Preview cited task context locally, share role-specific skills and set limits on agent runs with one Go CLI.",
+      "description": "Set up your repo for Codex, Claude Code and OpenCode. Preview task context, limit agent runs and inspect failed checks and usage in a local Console.",
       "codeRepository": "https://github.com/anoop2811/software-factory-template",
       "codeSampleType": "template",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "programmingLanguage": ["Go", "Shell", "TypeScript"],
       "license": "https://github.com/anoop2811/software-factory-template/blob/main/LICENSE"
     }
@@ -166,10 +166,10 @@
         <h1>Your repo, ready <em>for coding agents.</em></h1>
         <p class="sub">Set up a new or existing repo with shared roles, Git hooks and CI for Codex, Claude Code and OpenCode. Preview the context you send, limit agent attempts and run your project’s checks before you merge.</p>
         <div class="cta-row">
-          <a class="btn primary" href="#install">Install v0.3.0</a>
+          <a class="btn primary" href="#install">Install v0.4.0</a>
           <a class="btn" href="#upgrade-preview">Upgrade a project</a>
         </div>
-        <p class="hero-links"><a href="https://github.com/anoop2811/software-factory-template/releases/tag/v0.3.0">Release notes</a><a class="preview" href="#console">Preview the v0.4.0 Console</a></p>
+        <p class="hero-links"><a href="https://github.com/anoop2811/software-factory-template/releases/tag/v0.4.0">Release notes</a><a class="preview" href="#console">Explore the Factory Console</a></p>
       </div>
       <figure class="hero-art" aria-labelledby="matrix-title">
         <div class="matrix">
@@ -212,9 +212,9 @@ selftest: 14 shipped gates proved, 0 failed</pre>
       <div>
         <h2 id="console-heading">What needs <em>your attention?</em></h2>
         <p class="lede">A test failed and a reviewer timed out. Did anyone retry? The Factory Console groups work by session or coding agent so you can see each attempt and decide what to do next.</p>
-        <p class="table-note"><strong>v0.4.0 preview.</strong> Run <code>./factory ui</code> from a trusted checkout of <code>main</code>. The v0.3.0 release has no Console. The read-only board shows only factory-managed work. By default, local SQLite history keeps 90 days of agent usage, even with the board closed.</p>
+        <p class="table-note">Run <code>./factory ui</code> in your project and open the private URL on this machine. The read-only board shows factory-managed work. Local SQLite history keeps 90 days of agent usage by default, even with the board closed.</p>
         <div class="cta-row">
-          <a class="btn" href="https://github.com/anoop2811/software-factory-template/blob/main/docs/CLI.md#factory-console-in-development-builds">Try the source build</a>
+          <a class="btn" href="https://github.com/anoop2811/software-factory-template/blob/v0.4.0/docs/CLI.md#factory-console">Try your first check</a>
           <a class="btn" href="https://github.com/anoop2811/software-factory-template/blob/main/docs/CLI.md#local-daily-history">Privacy and retention</a>
         </div>
       </div>
@@ -264,11 +264,11 @@ selftest: 14 shipped gates proved, 0 failed</pre>
         </article>
         <article class="cell">
           <h3>Find a rule or a skill</h3>
-          <p>Generate a catalog from Markdown headings or supply your own. Search its descriptions and tags by project scope, select a role-specific procedure, or request a shorter summary tied to its source. <a href="https://github.com/anoop2811/software-factory-template/tree/v0.3.0/examples/context/tracker-export">Local export examples for Jira, Aha! and Linear</a> show how a ticket can point to the same evidence.</p>
+          <p>Generate a catalog from Markdown headings or supply your own. Search its descriptions and tags by project scope, select a role-specific procedure, or request a shorter summary tied to its source. <a href="https://github.com/anoop2811/software-factory-template/tree/v0.4.0/examples/context/tracker-export">Local export examples for Jira, Aha! and Linear</a> show how a ticket can point to the same evidence.</p>
         </article>
         <article class="cell c-violet">
           <h3>Send what you reviewed</h3>
-          <p>Pass the request and its digest to an enabled budget run. A changed selection or incompatible role stops the launch before it uses an attempt. Managed delivery supports Codex, Claude Code and compatible local OpenCode 1.x. For OpenCode 2.x, hand off the preview manually. <a href="https://github.com/anoop2811/software-factory-template/blob/v0.3.0/docs/CLI.md#managed-context-delivery">See the commands and run receipt</a>.</p>
+          <p>Pass the request and its digest to an enabled budget run. A changed selection or incompatible role stops the launch before it uses an attempt. Managed delivery supports Codex, Claude Code and compatible local OpenCode 1.x. For OpenCode 2.x, hand off the preview manually. <a href="https://github.com/anoop2811/software-factory-template/blob/v0.4.0/docs/CLI.md#managed-context-delivery">See the commands and run receipt</a>.</p>
         </article>
       </div>
     </div>
@@ -369,7 +369,7 @@ selftest: 14 shipped gates proved, 0 failed</pre>
     <div class="wrap">
       <div class="setup-grid">
         <div>
-          <h2>Start with <em>v0.3.0.</em></h2>
+          <h2>Start with <em>v0.4.0.</em></h2>
           <p class="lede">Choose one setup path for your project. Already have <code>./factory</code>? Preview an upgrade first.</p>
           <p class="table-note">Setup uses Git and an authenticated GitHub CLI. Run <code>gh auth status</code> and sign in with <code>gh auth login</code> if needed. The packaged CLI needs no Go compiler or Python. Your project checks may require other tools.</p>
         </div>
@@ -382,8 +382,8 @@ selftest: 14 shipped gates proved, 0 failed</pre>
               <button type="button" data-copy="cmd-brew" aria-label="Copy the Homebrew install command" hidden>Copy</button>
             </div>
             <div class="command">
-              <p>Then set up your Go project from its root. Homebrew updates the global CLI. The project keeps its own <code>./factory</code>.</p>
-              <pre tabindex="0"><code id="cmd-brew-init">factory init --ref v0.3.0 --pack go &amp;&amp; ./factory doctor</code></pre>
+              <p>The tap updates separately. Pin the project version from its root, then use the local <code>./factory</code>.</p>
+              <pre tabindex="0"><code id="cmd-brew-init">factory init --ref v0.4.0 --pack go &amp;&amp; ./factory doctor</code></pre>
               <button type="button" data-copy="cmd-brew-init" aria-label="Copy the project setup command" hidden>Copy</button>
             </div>
           </details>
@@ -391,7 +391,7 @@ selftest: 14 shipped gates proved, 0 failed</pre>
             <summary>Install with the shell script</summary>
             <div class="command">
               <p>Run from the project root with Bash available. You can also <a href="https://github.com/anoop2811/software-factory-template#install-without-homebrew">check the installer checksum first</a>.</p>
-              <pre tabindex="0"><code id="cmd-init">curl -fsSL https://softwareaifactory.sh/install.sh | sh -s -- init --ref v0.3.0 --pack go</code></pre>
+              <pre tabindex="0"><code id="cmd-init">curl -fsSL https://softwareaifactory.sh/install.sh | sh -s -- init --ref v0.4.0 --pack go</code></pre>
               <button type="button" data-copy="cmd-init" aria-label="Copy the shell installer command" hidden>Copy</button>
             </div>
           </details>
@@ -399,19 +399,19 @@ selftest: 14 shipped gates proved, 0 failed</pre>
             <summary>Upgrade an existing project</summary>
             <div class="command">
               <p>From the project root, preview the file changes. Modified or unrecognized files can block migration. Keep the exact version on both commands, especially on v0.1.6.</p>
-              <pre tabindex="0"><code id="cmd-preview">curl -fsSL https://softwareaifactory.sh/install.sh | sh -s -- upgrade --ref v0.3.0 --dry-run --json</code></pre>
+              <pre tabindex="0"><code id="cmd-preview">curl -fsSL https://softwareaifactory.sh/install.sh | sh -s -- upgrade --ref v0.4.0 --dry-run --json</code></pre>
               <button type="button" data-copy="cmd-preview" aria-label="Copy the upgrade preview command" hidden>Copy</button>
             </div>
             <div class="command">
               <p>Review the plan, resolve blockers and pause other factory work. Replace <code>PROPOSAL_DIGEST</code> with the digest from your preview. The upgrade keeps a Git-ignored local recovery backup.</p>
-              <pre tabindex="0"><code id="cmd-confirm">curl -fsSL https://softwareaifactory.sh/install.sh | sh -s -- upgrade --ref v0.3.0 --confirm PROPOSAL_DIGEST --quiescent</code></pre>
+              <pre tabindex="0"><code id="cmd-confirm">curl -fsSL https://softwareaifactory.sh/install.sh | sh -s -- upgrade --ref v0.4.0 --confirm PROPOSAL_DIGEST --quiescent</code></pre>
               <button type="button" data-copy="cmd-confirm" aria-label="Copy the confirmation command" hidden>Copy</button>
             </div>
           </details>
           <span id="copy-status" class="visually-hidden" role="status"></span>
         </div>
       </div>
-      <p class="table-note">Choose <code>--pack go,typescript</code> for both packs or <code>--pack none</code> for the core alone. The v0.3.0 initializer attempts an optional npm install for OpenCode. <a href="https://github.com/anoop2811/software-factory-template/blob/main/docs/UPGRADING.md#opencode-dependencies">Review OpenCode dependencies</a>.</p>
+      <p class="table-note">Choose <code>--pack go,typescript</code> for both packs or <code>--pack none</code> for the core alone. Fresh v0.4.0 setup installs the hook without running npm. Upgrades preserve existing hooks and dependencies. OpenCode itself can still install packages. <a href="https://github.com/anoop2811/software-factory-template/blob/main/docs/UPGRADING.md#opencode-dependencies">Review OpenCode dependencies</a>.</p>
       <div class="docs-strip">
         <a href="https://github.com/anoop2811/software-factory-template/blob/main/docs/CLI.md"><span class="dt">CLI.md</span><span class="dd">Commands, options and side effects</span></a>
         <a href="https://github.com/anoop2811/software-factory-template/blob/main/docs/UPGRADING.md"><span class="dt">UPGRADING.md</span><span class="dd">v0.1.6 to Go, backups and recovery</span></a>
@@ -423,7 +423,7 @@ selftest: 14 shipped gates proved, 0 failed</pre>
   <section id="roadmap" class="band" aria-labelledby="roadmap-heading">
     <div id="graph" class="wrap">
       <h2 id="roadmap-heading">What’s <em>next?</em></h2>
-      <p class="lede">The <a href="#console">Factory Console preview</a> is in development for v0.4.0. The Go initializer in development also installs the OpenCode hook without running npm. <a href="https://github.com/anoop2811/software-factory-template/blob/main/docs/UPGRADING.md#opencode-dependencies">OpenCode can still install its own dependencies</a>. The following ideas are longer-term proposals.</p>
+      <p class="lede">These are proposals for future releases. Each would give teams control over which tools can run and what they cost.</p>
       <div class="grid3">
         <div class="cell"><h3>Project memory</h3><p>Records of decisions, lessons and handoffs that can be checked for freshness across sessions.</p></div>
         <div class="cell c-blue"><h3>Harness and graph engineering</h3><p>Capability probes, isolated execution and resumable workflows with explicit handoffs.</p></div>

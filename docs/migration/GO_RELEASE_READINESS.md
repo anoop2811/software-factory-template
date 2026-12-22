@@ -1,5 +1,12 @@
 # Go replacement release readiness
 
+## v0.4.0 Factory Console
+
+The [release guide](../releases/v0.4.0.md) covers local history, fresh setup
+and upgrades. The [Console pilot](../CONSOLE_PILOT.md) used a local build.
+Consult the [v0.4.0 release](https://github.com/anoop2811/software-factory-template/releases/tag/v0.4.0)
+for published asset checks. The results below apply to earlier versions.
+
 ## v0.3.0 task context and skills
 
 The [release guide](../releases/v0.3.0.md) covers the new commands and upgrade

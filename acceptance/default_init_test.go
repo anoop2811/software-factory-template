@@ -99,7 +99,11 @@ func (f *defaultInitFixtures) setupCommand(ctx context.Context, cooperative bool
 	if cooperative {
 		deadline, bounded := ctx.Deadline()
 		Expect(bounded).To(BeTrue(), "image production requires a shared setup deadline")
-		result, err = native.ExecuteCommandCooperative(ctx, f.source, argv, environment, time.Until(deadline))
+		if remaining := time.Until(deadline); remaining > 0 {
+			result, err = native.ExecuteCommandCooperative(ctx, f.source, argv, environment, remaining)
+		} else {
+			err = context.DeadlineExceeded
+		}
 	} else {
 		result, err = native.ExecuteCommandWithOptions(ctx, f.source, argv, environment, native.CommandOptions{StdoutLimit: 16 << 20, StderrLimit: 16 << 20})
 	}
@@ -130,7 +134,7 @@ func (f *defaultInitFixtures) packageImage(version, target, outputDirectory stri
 }
 
 // Keep the producer build and its child under one deadline, including cross-compilation.
-// per docs/DECISION_LOG.md:9967
+// per docs/DECISION_LOG.md:9969
 func (f *defaultInitFixtures) packageImageWithin(allowance time.Duration, version, target, outputDirectory string, selectedCompiler ...string) packaging.Result {
 	GinkgoHelper()
 	compiler, err := exec.LookPath("go")

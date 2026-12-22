@@ -394,7 +394,7 @@ selftest: 14 shipped gates proved, 0 failed</pre>
     <span><a href="https://github.com/anoop2811/software-factory-template">github.com/anoop2811/software-factory-template</a></span>
   </div>
   <div class="wrap footer-preferences">
-    <span>This website uses Google Analytics. You can change its analytics storage preference for this browser. <button type="button" id="consent-reopen"><span id="consent-link-text">Analytics settings</span></button></span>
+    <span>This website uses Google Analytics. You can change its analytics storage preference for this browser. <button type="button" id="consent-reopen">Analytics settings</button></span>
   </div>
 </footer>
 
@@ -412,7 +412,10 @@ selftest: 14 shipped gates proved, 0 failed</pre>
   var KEY = "saf-analytics-consent";
   var bar = document.getElementById("consent");
   var status = document.getElementById("consent-status");
-  var linkText = document.getElementById("consent-link-text");
+  var reopen = document.getElementById("consent-reopen");
+  var allow = document.getElementById("consent-allow");
+  var deny = document.getElementById("consent-deny");
+  if (!bar || !status || !reopen || !allow || !deny) return;
   function read() { try { return localStorage.getItem(KEY); } catch (e) { return null; } }
   function store(v) { try { localStorage.setItem(KEY, v); } catch (e) {} }
   // On unless this browser has explicitly opted out.
@@ -421,48 +424,53 @@ selftest: 14 shipped gates proved, 0 failed</pre>
     status.innerHTML = isFull()
       ? "Analytics storage is <strong>allowed</strong> for this browser. This site configures advertising storage and personalization as denied."
       : "Analytics storage is <strong>denied</strong> for this browser. The Google tag still loads and may send cookieless measurements. This site saves your preference locally when browser storage is available.";
-    linkText.textContent = "Analytics settings";
   }
   function set(v) {
     store(v);
     if (window.gtag) { gtag("consent", "update", { analytics_storage: v }); }
     paint();
     bar.classList.remove("show");
-    document.getElementById("consent-reopen").focus();
+    reopen.focus();
   }
   bar.addEventListener("keydown", function (event) {
     if (event.key === "Escape") {
       bar.classList.remove("show");
-      document.getElementById("consent-reopen").focus();
+      reopen.focus();
     }
   });
   paint();
   // The bar is a control, not a gate: it appears only when asked for.
-  document.getElementById("consent-reopen").addEventListener("click", function () {
+  reopen.addEventListener("click", function () {
     paint();
     bar.classList.add("show");
-    document.getElementById(isFull() ? "consent-deny" : "consent-allow").focus();
+    (isFull() ? deny : allow).focus();
   });
-  document.getElementById("consent-allow").addEventListener("click", function () { set("granted"); });
-  document.getElementById("consent-deny").addEventListener("click", function () { set("denied"); });
+  allow.addEventListener("click", function () { set("granted"); });
+  deny.addEventListener("click", function () { set("denied"); });
 })();
 </script>
 
 <script>
-var menu = document.getElementById('nav-toggle');
-menu.hidden = false;
-menu.addEventListener('click', function () {
-  menu.setAttribute('aria-expanded', menu.getAttribute('aria-expanded') === 'false' ? 'true' : 'false');
-});
-document.getElementById('main-nav').addEventListener('click', function (event) {
-  if (event.target.closest('a')) menu.setAttribute('aria-expanded', 'false');
-});
-menu.parentElement.addEventListener('keydown', function (event) {
-  if (event.key === 'Escape' && menu.offsetWidth && menu.getAttribute('aria-expanded') === 'true') {
-    menu.setAttribute('aria-expanded', 'false');
-    menu.focus();
+(function () {
+  var menu = document.getElementById('nav-toggle');
+  var nav = document.getElementById('main-nav');
+  if (!menu || !nav) return;
+  menu.hidden = false;
+  menu.addEventListener('click', function () {
+    menu.setAttribute('aria-expanded', menu.getAttribute('aria-expanded') === 'false' ? 'true' : 'false');
+  });
+  nav.addEventListener('click', function (event) {
+    if (event.target.closest('a')) menu.setAttribute('aria-expanded', 'false');
+  });
+  function closeOnEscape(event) {
+    if (event.key === 'Escape' && menu.offsetWidth && menu.getAttribute('aria-expanded') === 'true') {
+      menu.setAttribute('aria-expanded', 'false');
+      menu.focus();
+    }
   }
-});
+  menu.addEventListener('keydown', closeOnEscape);
+  nav.addEventListener('keydown', closeOnEscape);
+})();
 var upgrade = document.getElementById('upgrade-preview');
 if (upgrade) {
   var showUpgrade = function () {

@@ -9963,6 +9963,8 @@ on dark surfaces. Retain the editorial typography and release matrix.
 Give installation, upgrade and source preview distinct
 entrances. Group each setup path with its prerequisites and commands.
 Keep all examples usable without JavaScript, including the pilot evidence.
+Initialize optional controls independently so missing navigation or analytics
+markup cannot disable setup commands.
 
 ## Decision 215 (2026-12-22 UTC) — bound two slow macOS acceptance operations separately
 
@@ -9978,5 +9980,6 @@ and packaging under one deadline. This narrowly supersedes the shared fixture
 limit in [ADR 0151](adr/0151-reliable-ci-qualification.md). Apply the same
 180-second confirmation allowance as the other [two-source upgrades](adr/0152-phase-bounded-local-recovery-qualification.md)
 to the successful installed confirmation in Decision 200. Preserve the original
-competing-reader refusal, pending barrier, compiler and cleanup checks. Keep
-all other image, runtime, suite and job limits unchanged.
+competing-reader refusal, pending barrier, compiler and cleanup checks. Skip launching
+the packager if compilation used up the shared deadline. Keep all other
+image, runtime, suite and job limits unchanged.

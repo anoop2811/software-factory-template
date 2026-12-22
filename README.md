@@ -4,6 +4,8 @@ Software AI Factory bootstraps a new or existing repository for development with
 
 [v0.3.0](https://github.com/anoop2811/software-factory-template/releases/tag/v0.3.0) ships one project-local Go CLI. Preview the files and role-specific procedures an agent will receive with `./factory context preview --file README.md`. Preview runs locally with zero model calls. Turn on budgeted agent runs, bounded repair loops or model-assisted PR review when you need them. [Explore the commands](https://github.com/anoop2811/software-factory-template/blob/main/docs/CLI.md).
 
+**v0.4.0 preview** · [Explore a recorded Factory Console session](https://softwareaifactory.sh/#console) to see a timed-out review, its retry and a failed check. The [source build](#factory-console-in-development-builds) includes the Console. The v0.3.0 download and Homebrew formula do not.
+
 ## Quick start
 
 Both setup methods use Git and an authenticated GitHub CLI (`gh`). The published v0.3.0 initializer and the legacy compatibility path attempt an optional OpenCode dependency install, even if you use another agent. Only that step needs Node.js and npm.
@@ -185,18 +187,21 @@ The packaging/staging utilities are maintainer tools; regular users keep the one
 
 ### Factory Console in development builds
 
-Run `./factory ui` from the project root and open the private URL it prints.
+From a development checkout, run `./factory ui` and open its private URL on
+the same machine. The board is read-only and shows factory-managed work.
+Ordinary chats in other terminals stay outside this view.
 Start with **Needs you** to inspect recent check results, exit codes and
 recognized failure signals. Switch between session and harness swimlanes to
 see who last worked on a task. **Usage → Daily history** shows agent time,
 unsuccessful runs, reported tokens and estimated costs across ledger rotation.
 
-The [console](docs/CLI.md#factory-console-in-development-builds) is available
-from source after v0.3.0. Budget runs and bounded loops record local history
-even when the UI is closed. SQLite is built in. The default is 90 days.
+The [Console guide](https://github.com/anoop2811/software-factory-template/blob/main/docs/CLI.md#factory-console-in-development-builds)
+includes source prerequisites and a first manual check. Budget runs and bounded
+loops can record local history even when the UI is closed. SQLite is built in.
+The default is 90 days. A missing estimate leaves the total cost unknown.
 Use `./factory ui --no-history` to skip SQLite for one console session or
 `export FACTORY_HISTORY_DAYS=0` to disable it for all commands in that shell.
-[Retention and privacy](docs/CLI.md#local-daily-history)
+[Retention and privacy](https://github.com/anoop2811/software-factory-template/blob/main/docs/CLI.md#local-daily-history)
 
 ## The idea
 

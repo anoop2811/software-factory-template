@@ -9941,3 +9941,23 @@ Count the two repository admission cases in the base acceptance group.
 The [source scheduling check](https://github.com/anoop2811/software-factory-template/actions/runs/50867418022/job/157007609942)
 observed 3,602 cases against the old 3,600 total. Keep the exact group
 counts, disjointness checks and complete coverage assertion.
+
+## Decision 214 (2026-12-22 UTC) — preview the Console separately from the stable installer
+
+Keep the homepage release links, installer commands, structured version and
+qualification results on [v0.3.0](https://github.com/anoop2811/software-factory-template/releases/tag/v0.3.0)
+until a new release passes its own checks. On 2026-12-22 UTC, GitHub's latest
+release and the [tap revision](https://github.com/anoop2811/homebrew-tap/blob/7d24c0e88f3b6f13cec078d1f8e3144a2432c120/SOURCE_REVISION)
+both identified v0.3.0. Explain that Homebrew installs a machine-wide CLI
+and project updates still need an explicit upgrade.
+
+Show the planned v0.4.0 [Console](../specs/004-factory-console.md) through
+a self-contained example from the [installed pilot](CONSOLE_PILOT.md).
+Use recorded outcomes and coverage, with no connection to a visitor's
+checkout. Keep the source-only launch instructions separate from stable
+setup and name the local history default before users try the preview.
+
+Keep the homepage's paper and pine palette, editorial typography and
+release matrix. Give installation, upgrade and source preview distinct
+entrances. Group each setup path with its prerequisites and commands.
+Keep all examples usable without JavaScript, including the pilot evidence.

@@ -10,7 +10,7 @@ fetch() {
   local name=$1 url=$2 digest=$3
   if ! curl -q --proto '=https' --fail --silent --show-error --retry 2 --retry-max-time 30 \
       --max-time 15 --max-filesize 131072 --output "$scratch/$name" "$url"; then
-    echo "Webfont unavailable ($name). Using system fonts." >&2
+    echo "::warning::Webfont unavailable ($name). Using system fonts." >&2
     exit 0
   fi
   (cd "$scratch" && printf '%s  %s\n' "$digest" "$name" | sha256sum -c -)

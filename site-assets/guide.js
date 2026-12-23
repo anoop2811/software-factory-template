@@ -40,16 +40,27 @@ browse.hidden = false;
 browse.addEventListener('click', () => {
   browse.setAttribute('aria-expanded', String(browse.getAttribute('aria-expanded') !== 'true'));
 });
+// Hidden articles have no height when the browser starts restoring a history entry.
+window.addEventListener('popstate', event => {
+  if (location.hash === '#reading') return;
+  openGuide(false);
+  if (Number.isFinite(event.state?.guideY)) window.scrollTo(0, event.state.guideY);
+});
 window.addEventListener('hashchange', () => {
-  if (location.hash !== '#reading') openGuide(true);
+  if (location.hash !== '#reading') openGuide(false);
 });
 document.addEventListener('click', event => {
+  if (event.defaultPrevented || event.button !== 0 || event.ctrlKey ||
+      event.metaKey || event.shiftKey || event.altKey) return;
   const link = event.target.closest('a[href^="#"]');
-  if (link && link.hash && link.hash === location.hash && link.hash !== '#reading' &&
-      !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey) {
-    event.preventDefault();
-    openGuide(true);
+  if (!link || !pages.some(page => '#' + page.article.id === link.hash)) return;
+  if (link.hash !== location.hash) {
+    history.scrollRestoration = 'manual';
+    history.replaceState({guideY: window.scrollY}, '');
+    history.pushState({guideY: 0}, '', link.hash);
   }
+  event.preventDefault();
+  openGuide(true);
 });
 openGuide(false);
 
@@ -92,7 +103,8 @@ query.addEventListener('input', () => {
 });
 document.addEventListener('keydown', event => {
   if (event.ctrlKey || event.metaKey || event.altKey || event.isComposing) return;
-  if (event.key === '/' && event.target !== query) {
+  if (event.key === '/' && !event.target.isContentEditable &&
+      !event.target.closest('input, textarea, select, button')) {
     event.preventDefault();
     query.focus();
     query.select();

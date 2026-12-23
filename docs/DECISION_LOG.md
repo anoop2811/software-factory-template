@@ -10073,3 +10073,9 @@ Treat the fonts as a pair. Stage both after both checks pass, or keep
 the system stacks on a transfer failure. Newsreader's supplied italic
 weight is 500. Use it on both pages without changing homepage sizes.
 Let the shared focus indicator follow keyboard navigation into a guide.
+
+Keep focus on form controls when typing slash. Move focus to the guide
+heading on an explicit topic choice. Save the reading position before
+switching guides so Back can restore it. Link v0.1.6 readers directly to the
+migration steps. Surface a font transfer failure in the Actions summary
+as a warning. Keep a digest mismatch fatal.

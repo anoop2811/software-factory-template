@@ -10022,3 +10022,149 @@ Keep prior qualification reports attached to their original version.
 The Homebrew tap has its own review and publication step. Pin the installer
 by commit and checksum in the packaged README so setup can be inspected
 independently of the tap.
+
+## Decision 219 (2026-12-22 UTC) — organize the public guide around developer tasks
+
+For the v0.4.1 documentation work, give the website a single entry at
+`/docs/`. Start with a reader's immediate choice of setup, upgrade or
+diagnosis. Keep examples on the published v0.4.0 interface until a new
+release qualifies. Show the command, what it changes, what to expect and
+the next safe step. Keep full command contracts, security details and
+operational procedures in the existing Markdown references.
+
+Use stable section links, local search and the site's day and night themes.
+Serve ordinary HTML from the existing Pages root. Allow all guides to be
+read with JavaScript disabled. Keep searches in the browser. Avoid a second
+publishing toolchain, analytics on searches or executable project actions.
+
+Use the same type on the homepage and guide. Self-host the Latin DM Sans
+and italic Newsreader webfonts with their SIL Open Font Licenses. Keep
+system fallbacks and the local monospace stack. Use deep blue ink, cobalt
+links and warm accents with distinct pale and night surfaces.
+
+Stage the two webfonts only in the Pages output. Use fixed HTTPS URLs and
+check the bytes against reviewed SHA-256 pins before including them. Keep
+binary additions out of the text review lane. A temporary download outage
+can fall back to system fonts. Reject a mismatched digest. Trigger the
+website check for guide-only and sitemap changes too.
+
+Keep the compact reading scale specific to the guide. Use a 1rem text base,
+a 2.5rem page title (2rem on narrow screens), a single row for mobile
+search and navigation when space permits, and shorter gaps between related
+instructions. Keep code legible, preserve full commands and leave the
+homepage type scale unchanged.
+
+## Decision 220 (2026-12-23 UTC) — show the v0.4.0 release evidence
+
+Link the homepage matrix and reports to the [published qualification run](https://github.com/anoop2811/software-factory-template/actions/runs/51222731292).
+Each of the four native jobs passed five scenarios. Keep that matrix
+separate from the [macOS arm64 rehearsal](https://github.com/anoop2811/software-factory-template/releases/tag/v0.4.0)
+of a signed v0.3.0 upgrade, opening the Console and rolling back. Report
+the inactive pre-push hook warning alongside the local results. Preserve
+the previous release's reports at their original URLs.
+
+### Review follow-up
+
+Keep the checksum-checked shell examples in the README. Link to those
+instructions from the site and guide, including for v0.1.6 migration.
+Show project-local upgrade commands only for supported Go installations.
+
+Treat the fonts as a pair. Stage both after both checks pass, or keep
+the system stacks on a transfer failure. Newsreader's supplied italic
+weight is 500. Use it on both pages without changing homepage sizes.
+Let the shared focus indicator follow keyboard navigation into a guide.
+
+Keep focus on form controls when typing slash. Move focus to the guide
+heading on an explicit topic choice. Save the reading position before
+switching guides so Back can restore it. Link v0.1.6 readers directly to the
+migration steps. Surface a font transfer failure in Actions
+as a warning annotation. Keep a digest mismatch fatal.
+
+Scope position recovery to guide entries. Keep native scroll restoration
+enabled for external links. When Back hides the focused article, return
+keyboard focus to the reading area without moving the viewport.
+
+## Decision 221 (2026-12-23 UTC) — teach adoption through one change
+
+Give new projects, established teams keeping their CI, and developers who
+want private Factory files distinct starting points. Explain where v0.4.0
+writes before asking readers to run init. Use a separate clone without a
+remote for local work, with a reviewed, path-limited patch for handoff.
+A branch alone does not hide tracked changes. Never promise an in-place
+no-write mode or a network boundary.
+
+Carry one refund policy example from evidence through optional agent
+limits, manual checking, inspection and review. Show a no-model route and
+the effect of opting into an agent. Explain each command at the decision
+it supports, with the CLI reference retaining the full flag contracts.
+Keep the guide usable without client scripting.
+
+During the rehearsal, a v0.4.0 Go initialization preserved the application's
+workflow and changed CODEOWNERS, Makefile and .gitignore. A separate clone
+let us move the generated workflow aside, run a failing then passing manual
+check and return just the application change. Keep this evidence scoped to
+that example. Guard the font build against writes in a source checkout.
+
+## Decision 222 (2026-12-23 UTC) — let developers choose how much to adopt
+
+Lead with a useful task before asking for a repository installation. Keep
+the global command distinct from the installed project launcher. Organize
+the guide around the work a developer needs to do, from clarifying an idea
+through changing, checking and maintaining an existing application.
+
+Distinguish a read-only context preview, personal checks with clone-local
+exclusions, full setup in a separate clone and shared project setup.
+Explain the Git and data boundaries of each. Never hide tracked changes,
+recommend a blanket ignore rule or promise a private execution mode.
+
+Observed in a disposable Git checkout on macOS arm64 with the published
+v0.4.0 bootstrap: context preview read an application and a requirement
+before initialization. A manual loop using a local factory.yaml recorded
+a check in .factory/ and the Console displayed it. With both paths in
+the clone's info/exclude, ordinary status stayed clean and status with
+--ignored listed them. Ignored source files were ineligible for preview.
+
+Remove the temporary preview example when its subshell exits. Explain
+how to inspect an ignored input without defeating the ignore rule.
+Retain a direct CLI reference link on the homepage for repeat visitors.
+Guard delayed scroll restoration with the destination URL and saved
+position so it does not depend on object identity.
+
+Make the five role definitions and the read-only Factory Console visible
+from the guide overview. Distinguish the client a developer uses from
+the role they delegate. Follow one refund check into the Console and
+describe the decision each view supports. Do not imply that every chat
+appears on the board or that assigning a role launches a sequence.
+
+Keep the published command list and the developer guide aligned. Explain
+which protection runs during an edit, on push and in CI, then show how to
+judge a change using the Verification Contract and local reports. Keep
+advanced topics beside the relevant decision, including catalog reuse,
+bounded repair, custom gates, evaluation and retention of lessons.
+
+A tracked launcher alone does not prepare a new machine. In a disposable
+clone of the public v0.4.0 launcher without its ignored runtime, invoking
+it failed at .factory/bin/factory-runtime. The global context preview
+still read the README and left the file inventory unchanged. Keep
+ephemeral CI preparation separate from developer onboarding.
+
+Keep the temporary refund exercise optional. Use ordinary task identifiers
+across the guide and explain how to choose them. Show a range of jobs,
+including onboarding, changing an API, diagnosing a failed test, managing
+costs and reviewing a teammate’s patch. Keep the command map usable as
+an independent entry point.
+
+Use native fragment navigation for guide changes, preserving the entry's
+scroll position with replaceState. In local WebKit, combining fragment
+changes, pushState, Back and reload crashed even a minimal test page.
+Keep the current article and navigation accessible without scripting.
+
+Separate the v0.1.6 installer route from installed Go upgrade commands.
+Show preview and confirmation as distinct steps. For interruption, keep
+the recovery state intact and follow the installation-specific diagnostic.
+A migration ID alone cannot determine which recovery direction is safe.
+
+Keep the current topic URL when moving focus past navigation. The skip
+link still targets the reading area without JavaScript. A stale fragment
+with no target opens the overview. An incomplete article should not
+disable search, keyboard navigation or copying for other guides.

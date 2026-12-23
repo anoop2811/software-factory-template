@@ -8,6 +8,8 @@ on:
       - .github/pages/**
       - CNAME
       - index.html
+      - docs/index.html
+      - sitemap.xml
       - site-assets/**
   push:
     branches: [main]
@@ -46,6 +48,7 @@ jobs:
             cp --remove-destination -- "$target" "$link"
           done < <(find "$stage" -type l -print0)
           cd "$stage"
+          bash .github/pages/stage-fonts.sh
           rsvg-convert site-assets/share-card.svg --output site-assets/share-card.png
           bash .github/pages/check-card.sh
       - name: Package the same site on pull requests and main

@@ -63,33 +63,7 @@
 }
 </script>
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://www.googletagmanager.com; connect-src 'self' https://www.googletagmanager.com https://www.google-analytics.com https://*.google-analytics.com https://*.analytics.google.com; img-src 'self' data: https://www.google-analytics.com https://*.google-analytics.com; style-src 'self' 'unsafe-inline'; font-src 'self'; base-uri 'self'; form-action 'none'; object-src 'none'">
-<script>
-// Restore only an explicit choice before first paint. Decision 217, docs/DECISION_LOG.md:9995.
-(function () {
-  if (!window.CSS || !CSS.supports('color', 'light-dark(black, white)')) return;
-  var root = document.documentElement;
-  var key = 'saf-theme';
-  try {
-    var saved = localStorage.getItem(key);
-    if (saved === 'light' || saved === 'dark') root.dataset.theme = saved;
-  } catch (error) { /* Storage can be blocked. */ }
-
-  document.addEventListener('DOMContentLoaded', function () {
-    var picker = document.getElementById('theme');
-    if (!picker) return;
-    picker.value = root.dataset.theme || 'system';
-    picker.parentElement.hidden = false;
-    picker.addEventListener('change', function () {
-      if (picker.value === 'system') delete root.dataset.theme;
-      else root.dataset.theme = picker.value;
-      try {
-        if (picker.value === 'system') localStorage.removeItem(key);
-        else localStorage.setItem(key, picker.value);
-      } catch (error) { /* Keep the choice for this page. */ }
-    });
-  });
-})();
-</script>
+<script src="site-assets/theme.js"></script>
 <!-- frame-ancestors is deliberately absent: it is ignored in a <meta> CSP (it is
      header-only), and static Pages hosting cannot set response headers. -->
 
@@ -132,7 +106,7 @@
       <a href="#why">Evidence</a>
       <a href="#install">Install</a>
       <a href="#roadmap">Roadmap</a>
-      <a href="https://github.com/anoop2811/software-factory-template/blob/main/docs/CLI.md">CLI docs</a>
+      <a href="docs/">Docs</a>
       <a class="nav-gh" href="https://github.com/anoop2811/software-factory-template">
         <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.5 7.5 0 0 1 2-.27c.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg>
         GitHub
@@ -164,16 +138,16 @@
     <div class="wrap hero-grid">
       <div class="hero-copy">
         <h1>Your repo, ready <em>for coding agents.</em></h1>
-        <p class="sub">Set up a new or existing repo with shared roles, Git hooks and CI for Codex, Claude Code and OpenCode. Preview the context you send, limit agent attempts and run your project’s checks before you merge.</p>
+        <p class="sub">Give Codex, Claude Code and OpenCode a clear task. Limit retries and check the result with your own tests. Start privately or share roles, hooks and CI with your team.</p>
         <div class="cta-row">
-          <a class="btn primary" href="#install">Install v0.4.0</a>
-          <a class="btn" href="#upgrade-preview">Upgrade a project</a>
+          <a class="btn primary" href="docs/#try">Try it on your code</a>
+          <a class="btn" href="#install">Install v0.4.0</a>
         </div>
-        <p class="hero-links"><a href="https://github.com/anoop2811/software-factory-template/releases/tag/v0.4.0">Release notes</a><a class="preview" href="#console">Explore the Factory Console</a></p>
+        <p class="hero-links"><a href="#upgrade-preview">Upgrade a project</a><a href="https://github.com/anoop2811/software-factory-template/releases/tag/v0.4.0">Release notes</a><a class="preview" href="#console">Explore the Factory Console</a></p>
       </div>
       <figure class="hero-art" aria-labelledby="matrix-title">
         <div class="matrix">
-          <div class="matrix-title"><strong id="matrix-title">v0.3.0 release checks</strong><a href="https://github.com/anoop2811/software-factory-template/actions/runs/50665633943">View CI run</a></div>
+          <div class="matrix-title"><strong id="matrix-title">v0.4.0 release checks</strong><a href="https://github.com/anoop2811/software-factory-template/actions/runs/51222731292">View CI run</a></div>
           <div class="matrix-stage" aria-hidden="true">
             <div class="tile-grid">
               <div class="tile-row linux-amd"><i></i><i></i><i></i><i></i><i></i></div>
@@ -198,7 +172,7 @@
           </div>
         </div>
         <figcaption class="term">
-          <span class="term-title">Captured v0.3.0 output · macOS arm64</span>
+          <span class="term-title">Captured v0.4.0 output · macOS arm64</span>
           <pre class="term-body"><span>$ ./factory selftest</span>
 selftest: 14 shipped gates proved, 0 failed</pre>
         </figcaption>
@@ -214,7 +188,7 @@ selftest: 14 shipped gates proved, 0 failed</pre>
         <p class="lede">A test failed and a reviewer timed out. Did anyone retry? The Factory Console groups work by session or coding agent so you can see each attempt and decide what to do next.</p>
         <p class="table-note">Run <code>./factory ui</code> in your project and open the private URL on this machine. The read-only board shows factory-managed work. Local SQLite history keeps 90 days of agent usage by default, even with the board closed.</p>
         <div class="cta-row">
-          <a class="btn" href="https://github.com/anoop2811/software-factory-template/blob/v0.4.0/docs/CLI.md#factory-console">Try your first check</a>
+          <a class="btn" href="docs/#console">Read the Console guide</a>
           <a class="btn" href="https://github.com/anoop2811/software-factory-template/blob/main/docs/CLI.md#local-daily-history">Privacy and retention</a>
         </div>
       </div>
@@ -256,7 +230,7 @@ selftest: 14 shipped gates proved, 0 failed</pre>
   <section id="task-context" aria-labelledby="context-heading">
     <div class="wrap">
       <h2 id="context-heading">Give an agent the <em>right project context.</em></h2>
-      <p class="lede">A refund rule lives in a handbook. The API contract lives in another folder. Your reviewer has a checklist. Bring those passages together and inspect the sources before you send anything.</p>
+      <p class="lede">The feature brief lives in a handbook. The API contract lives in another folder. Your reviewer has a checklist. Bring those passages together and inspect the sources before you send anything.</p>
       <div class="grid3">
         <article class="cell c-blue">
           <h3>Start with a file</h3>
@@ -284,16 +258,16 @@ selftest: 14 shipped gates proved, 0 failed</pre>
           <p>Run the initializer and choose Go, TypeScript, Java, a combination, or the core factory alone. It writes <code>factory.yaml</code>, installs the selected pack files and generates a GitHub Actions workflow for authenticated release installs. You supply the application and its tests. <a href="https://github.com/anoop2811/software-factory-template/blob/main/docs/ADAPTING.md">Set up a project</a>.</p>
         </article>
         <article class="cell c-violet">
-          <h3>Switch coding agents</h3>
-          <p>Move from writing a spec in Claude Code to implementing it in Codex or reviewing it in OpenCode. The factory ships five role definitions and generates each harness’s configuration from the same source. After changing roles or model settings, run <code>./factory sync all</code>. <a href="https://github.com/anoop2811/software-factory-template/blob/main/docs/MODELS.md">Configure roles and models</a>.</p>
+          <h3>Choose an agent role</h3>
+          <p>Use the same five roles in Codex, Claude Code and OpenCode. A spec writer turns a rule into a test. An implementer makes it pass. A refactorer cleans up, a reviewer checks the diff and a wiki maintainer documents the rule. <a href="docs/#harnesses">See when to use each role</a>.</p>
         </article>
         <article class="cell" id="differs">
           <h3>Catch a mistake before merge</h3>
-          <p>Configure <code>./factory check</code> to run your project’s checks. For example, the edit hook can block an implementer from changing a matching test file. The generated CI also checks harness wiring and runs a mock evaluation on pull requests. <a href="https://github.com/anoop2811/software-factory-template/blob/main/docs/HOOKS.md">See which checks run where</a>.</p>
+          <p>A configured editor hook can block an implementer from changing a matching test file. Run <code>./factory check</code> before pushing. The generated CI checks client wiring and runs a mock evaluation on pull requests. <a href="docs/#safeguards">See which checks run where</a>.</p>
         </article>
         <article class="cell">
           <h3>Find out what actually ran</h3>
-          <p>Use <code>./factory doctor</code> to find an inactive gate or a missing adapter. Run <code>./factory metrics --json</code> to inspect local blocks and rework. <a href="https://github.com/anoop2811/software-factory-template/blob/main/docs/METRICS.md">Read your project metrics</a>.</p>
+          <p>Use <code>./factory doctor</code> to find an inactive gate or a missing adapter. Run <code>./factory metrics --json</code> to inspect local blocks and rework. <a href="docs/#measure">Read your project metrics</a>.</p>
         </article>
         <article class="cell c-blue">
           <h3>Review a change in context</h3>
@@ -351,16 +325,16 @@ selftest: 14 shipped gates proved, 0 failed</pre>
 
   <section id="why" class="band" aria-labelledby="qualification-heading">
     <div class="wrap">
-      <h2 id="qualification-heading">What passed for <em>v0.3.0</em></h2>
+      <h2 id="qualification-heading">What passed for <em>v0.4.0</em></h2>
       <div class="stats">
         <div class="stat"><div class="n">4</div><p>Native release targets. Ubuntu 24.04 and macOS 15, each on amd64 and arm64.</p></div>
         <div class="stat"><div class="n">20/20</div><p>Published release checks passed. Each target exercised fresh setup, upgrades from v0.1.6 and an earlier Bash baseline, rollback, and recovery after interruption.</p></div>
-        <div class="stat"><div class="n">14</div><p>Gates passed the installed self-test on macOS arm64, both in a fresh Go project and after upgrading from v0.2.1. Each gate rejected a broken example and accepted its healthy counterpart.</p></div>
+        <div class="stat"><div class="n">14</div><p>Gates passed the installed self-test on macOS arm64, both in a fresh Go project and after upgrading from v0.3.0. Each gate rejected a broken example and accepted its healthy counterpart.</p></div>
       </div>
-      <p class="table-note">All 12 platform assets passed GitHub attestation checks, covering the bootstrap executable, installation image and runtime archive for each target. <a href="https://github.com/anoop2811/software-factory-template/actions/runs/50665633943">View the release run</a> · <a href="https://github.com/anoop2811/software-factory-template/releases/download/v0.3.0/factory-qualification-v0.3.0-50665633943.tar.gz">Download the platform reports</a>.</p>
+      <p class="table-note">All 12 platform assets passed GitHub attestation checks, covering the bootstrap executable, installation image and runtime archive for each target. <a href="https://github.com/anoop2811/software-factory-template/actions/runs/51222731292">View the release run</a> · <a href="https://github.com/anoop2811/software-factory-template/releases/download/v0.4.0/factory-qualification-v0.4.0-51222731292.tar.gz">Download the platform reports</a>.</p>
       <div class="callout">
-        <h3>From v0.2.1 to a first context preview</h3>
-        <p>On macOS arm64, the installed CLI and the website installer produced the same upgrade plan. The upgrade preserved the project’s README, configuration, application file, Git HEAD and index. We then used the upgraded CLI to preview the application’s refund policy. In a separate two-team example, it selected the requirement, shared schema and reviewer-only skill with no omissions. <a href="https://github.com/anoop2811/software-factory-template/releases/tag/v0.3.0">See the upgrade results and doctor warnings</a>.</p>
+        <h3>Upgrading from v0.3.0 and rolling back</h3>
+        <p>On macOS arm64, the installed CLI and website installer produced the same upgrade plan. The Console opened after the upgrade. Six project files, Git HEAD and the index matched their original values after both upgrade and rollback. Doctor flagged the same inactive pre-push hook throughout. <a href="https://github.com/anoop2811/software-factory-template/releases/tag/v0.4.0">Read the rehearsal results</a>.</p>
       </div>
     </div>
   </section>
@@ -370,7 +344,7 @@ selftest: 14 shipped gates proved, 0 failed</pre>
       <div class="setup-grid">
         <div>
           <h2>Start with <em>v0.4.0.</em></h2>
-          <p class="lede">Choose one setup path for your project. Already have <code>./factory</code>? Preview an upgrade first.</p>
+          <p class="lede">Start a <a href="docs/#setup">new project</a>, <a href="docs/#adopt">keep existing CI</a> or <a href="docs/#private">keep Factory local</a>. Already have <code>./factory</code>? <a href="docs/#upgrade">Preview an upgrade</a> first.</p>
           <p class="table-note">Setup uses Git and an authenticated GitHub CLI. Run <code>gh auth status</code> and sign in with <code>gh auth login</code> if needed. The packaged CLI needs no Go compiler or Python. Your project checks may require other tools.</p>
         </div>
         <div class="install-commands">
@@ -390,21 +364,19 @@ selftest: 14 shipped gates proved, 0 failed</pre>
           <details name="setup">
             <summary>Install with the shell script</summary>
             <div class="command">
-              <p>Run from the project root with Bash available. You can also <a href="https://github.com/anoop2811/software-factory-template#install-without-homebrew">check the installer checksum first</a>.</p>
-              <pre tabindex="0"><code id="cmd-init">curl -fsSL https://softwareaifactory.sh/install.sh | sh -s -- init --ref v0.4.0 --pack go</code></pre>
-              <button type="button" data-copy="cmd-init" aria-label="Copy the shell installer command" hidden>Copy</button>
+              <p>From the project root, follow the <a href="https://github.com/anoop2811/software-factory-template#install-without-homebrew">checksum-checked shell instructions</a>. Review the pinned script and choose <code>init</code> to set up the project.</p>
             </div>
           </details>
           <details name="setup" id="upgrade-preview">
             <summary>Upgrade an existing project</summary>
             <div class="command">
-              <p>From the project root, preview the file changes. Modified or unrecognized files can block migration. Keep the exact version on both commands, especially on v0.1.6.</p>
-              <pre tabindex="0"><code id="cmd-preview">curl -fsSL https://softwareaifactory.sh/install.sh | sh -s -- upgrade --ref v0.4.0 --dry-run --json</code></pre>
+              <p>On v0.1.6, follow the <a href="https://github.com/anoop2811/software-factory-template#upgrade-from-v016-to-the-go-factory">Bash migration guide</a> for both steps. On v0.2.x or v0.3.0, use the commands below from the project root.</p>
+              <pre tabindex="0"><code id="cmd-preview">./factory upgrade --ref v0.4.0 --dry-run --json</code></pre>
               <button type="button" data-copy="cmd-preview" aria-label="Copy the upgrade preview command" hidden>Copy</button>
             </div>
             <div class="command">
               <p>Review the plan, resolve blockers and pause other factory work. Replace <code>PROPOSAL_DIGEST</code> with the digest from your preview. The upgrade keeps a Git-ignored local recovery backup.</p>
-              <pre tabindex="0"><code id="cmd-confirm">curl -fsSL https://softwareaifactory.sh/install.sh | sh -s -- upgrade --ref v0.4.0 --confirm PROPOSAL_DIGEST --quiescent</code></pre>
+              <pre tabindex="0"><code id="cmd-confirm">./factory upgrade --ref v0.4.0 --confirm PROPOSAL_DIGEST --quiescent</code></pre>
               <button type="button" data-copy="cmd-confirm" aria-label="Copy the confirmation command" hidden>Copy</button>
             </div>
           </details>
@@ -413,9 +385,9 @@ selftest: 14 shipped gates proved, 0 failed</pre>
       </div>
       <p class="table-note">Choose <code>--pack go,typescript</code> for both packs or <code>--pack none</code> for the core alone. Fresh v0.4.0 setup installs the hook without running npm. Upgrades preserve existing hooks and dependencies. OpenCode itself can still install packages. <a href="https://github.com/anoop2811/software-factory-template/blob/main/docs/UPGRADING.md#opencode-dependencies">Review OpenCode dependencies</a>.</p>
       <div class="docs-strip">
-        <a href="https://github.com/anoop2811/software-factory-template/blob/main/docs/CLI.md"><span class="dt">CLI.md</span><span class="dd">Commands, options and side effects</span></a>
-        <a href="https://github.com/anoop2811/software-factory-template/blob/main/docs/UPGRADING.md"><span class="dt">UPGRADING.md</span><span class="dd">v0.1.6 to Go, backups and recovery</span></a>
-        <a href="https://github.com/anoop2811/software-factory-template/blob/main/docs/HOOKS.md"><span class="dt">HOOKS.md</span><span class="dd">How to configure hooks</span></a>
+        <a href="https://github.com/anoop2811/software-factory-template/blob/main/docs/CLI.md#command-map"><span class="dt">CLI reference</span><span class="dd">Commands, options and side effects</span></a>
+        <a href="docs/#upgrade"><span class="dt">Upgrade guide</span><span class="dd">Version selection, migration and recovery</span></a>
+        <a href="https://github.com/anoop2811/software-factory-template/blob/main/docs/HOOKS.md"><span class="dt">Git hooks</span><span class="dd">How to configure hooks</span></a>
       </div>
     </div>
   </section>

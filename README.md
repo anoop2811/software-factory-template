@@ -1,10 +1,27 @@
 # Software Factory Template
 
-Software AI Factory bootstraps a new or existing repository for development with Codex, Claude Code and OpenCode. Give the next developer a working set of language-pack files, shared agent roles, project checks and GitHub Actions without assembling a separate setup for each tool.
+Give Codex, Claude Code and OpenCode shared project rules, separate implementation from review, and check changes with the tests your team already uses. You can start with one local command.
 
-[v0.4.0](https://github.com/anoop2811/software-factory-template/releases/tag/v0.4.0) ships one project-local Go CLI. Preview the files and role-specific procedures an agent will receive with `./factory context preview --file README.md`. Preview runs locally with zero model calls. Turn on budgeted agent runs, bounded repair loops or model-assisted PR review when you need them. [Explore the commands](https://github.com/anoop2811/software-factory-template/blob/main/docs/CLI.md).
+**Try it without changing your project.** With the [global CLI](#install-with-homebrew) installed, run this in a Git repository that has a README. Substitute any small, non-ignored text file.
 
-**New in v0.4.0** · Run [`./factory ui`](#factory-console) to see which checks failed, who retried a task and what your agents reported using. [Explore a recorded session](https://softwareaifactory.sh/#console).
+```sh
+factory context preview --file README.md
+```
+
+Read the selected text and its line references before sharing it with an agent. This preview writes no Factory files and makes no model call. [Try a complete example](https://softwareaifactory.sh/docs/#try) even if you have no repository yet.
+
+| What do you want to do? | Start here |
+|---|---|
+| Build a new project | [Set up language checks, roles and CI](https://softwareaifactory.sh/docs/#setup) |
+| Use the tests and pipeline you already have | [Try one check before adopting shared files](https://softwareaifactory.sh/docs/#adopt) |
+| Keep Factory out of commits | [Record checks with local exclusions](https://softwareaifactory.sh/docs/#personal) or [keep the entire installation in a separate clone](https://softwareaifactory.sh/docs/#private) |
+| Change a feature or fix a bug | [Follow one change](https://softwareaifactory.sh/docs/#context) from the requirement through optional agent limits, checks and review |
+| Delegate part of a change | [Choose an agent role](https://softwareaifactory.sh/docs/#harnesses) — spec-writer, implementer, refactorer, reviewer or wiki-maintainer |
+| Investigate a failed check or retry | [Open the Factory Console](https://softwareaifactory.sh/docs/#console) with `./factory ui` and compare recorded attempts |
+| Check what protects the team | [See which hooks and CI checks run](https://softwareaifactory.sh/docs/#safeguards) or [inspect repeated failures and evals](https://softwareaifactory.sh/docs/#measure) |
+| Maintain an installed project | [Troubleshoot](https://softwareaifactory.sh/docs/#trouble), [preview an upgrade](#updating-the-cli-and-your-project) or [find a command](https://softwareaifactory.sh/docs/#commands) |
+
+**New in v0.4.0** · Run [`./factory ui`](#factory-console) to see which checks failed, which roles ran again and what your agents reported using. [Explore a recorded session](https://softwareaifactory.sh/#console).
 
 ## Quick start
 
@@ -23,11 +40,16 @@ brew install anoop2811/tap/factory && factory help
 
 ### Set up a project
 
-Already have a project-local `./factory`? [Preview an upgrade](#updating-the-cli-and-your-project) instead of running `init` again.
+Just cloned a project? The tracked launcher needs a [machine-specific runtime](https://softwareaifactory.sh/docs/#trouble) that Git excludes. Check whether your checkout is set up before running these steps.
+
+Already have an installed `./factory`? [Preview an upgrade](#updating-the-cli-and-your-project) instead of running `init` again.
 For a new setup, check `gh auth status` and run `gh auth login` if needed.
 The tap updates separately from GitHub releases. Check the installed default with `factory init --help`. Pin the project version explicitly even if the global CLI is older.
 The first available selection wins, in this order — `--ref`, `FACTORY_REF`, then the CLI default.
-Run this from the root of the Git repository you want to initialize.
+Run this from the root of a [new project](https://softwareaifactory.sh/docs/#setup).
+For an established project, choose [keep existing CI](https://softwareaifactory.sh/docs/#adopt)
+or [keep Factory local](https://softwareaifactory.sh/docs/#private) first. Initialization
+adds a workflow and can change shared files, including CODEOWNERS and Makefile.
 
 ```sh
 factory init --ref v0.4.0 --pack go && ./factory doctor
@@ -100,14 +122,42 @@ Review the proposal and follow the [Go upgrade guide](https://github.com/anoop28
 
 [v0.4.0](https://github.com/anoop2811/software-factory-template/releases/tag/v0.4.0) ships the Go factory for Ubuntu 24.04+ and macOS 15+ on amd64 and arm64. The installer uses the default built into its own revision. Use the exact tag for both steps so the preview and confirmation select the same release. On the original v0.1.6 installation, a bare local `./factory upgrade` defaults to `main` unless overridden. Use the authenticated installer below for this migration. Keep `--ref v0.4.0` on the preview so an older shell installer cannot select the legacy updater, which omits the preview flags.
 
+Run all three blocks in the same shell. If you open a new shell, define
+the helper again before continuing. It checks the installer's
+SHA-256 against the pinned value before each invocation and removes the
+temporary file on exit. The pinned installer then downloads the selected
+release from GitHub and checks the bootstrap against its GitHub attestation.
+
 ```sh
-# Preview changes without modifying the project.
-curl -fsSL https://softwareaifactory.sh/install.sh | sh -s -- upgrade --ref v0.4.0 --dry-run --json
+factory_installer_040() (
+  installer=$(mktemp) || exit 1
+  trap 'rm -f -- "$installer"' EXIT
+  curl --proto '=https' -fsSL https://raw.githubusercontent.com/anoop2811/software-factory-template/2081ca779227f5f8466e0d7f85c85bb7c67a346f/install.sh -o "$installer" || exit 1
+  expected=6f5e064b4a89f1b0af86189f1dddd59d924c021b539a0bc084b504e5871a7db0
+  if command -v sha256sum >/dev/null 2>&1; then
+    actual=$(sha256sum < "$installer") || exit 1
+  else
+    actual=$(shasum -a 256 < "$installer") || exit 1
+  fi
+  [ "${actual%% *}" = "$expected" ] || { echo 'Installer checksum mismatch' >&2; exit 1; }
+  sh "$installer" "$@"
+)
+```
 
-# Review the proposal. Stop other factory work for the maintenance window.
-# Replace PROPOSAL_DIGEST with the complete proposal_digest from that preview.
-curl -fsSL https://softwareaifactory.sh/install.sh | sh -s -- upgrade --ref v0.4.0 --confirm PROPOSAL_DIGEST --quiescent
+Preview from the project root.
 
+```sh
+factory_installer_040 upgrade --ref v0.4.0 --dry-run --json
+```
+
+Review the proposal, resolve blockers and stop other factory work.
+Replace `PROPOSAL_DIGEST` with the complete `proposal_digest` from the preview.
+
+```sh
+factory_installer_040 upgrade --ref v0.4.0 --confirm PROPOSAL_DIGEST --quiescent
+```
+
+```sh
 # After successful activation, use the same public command.
 ./factory doctor
 ```
@@ -140,7 +190,7 @@ Fresh v0.4.0 projects receive the updated scaffold README when the target has no
 ## Getting started
 
 1. Read [docs/CONCEPTS.md](https://github.com/anoop2811/software-factory-template/blob/main/docs/CONCEPTS.md) (~5 min) — why the gates exist.
-2. Use the Quick start initializer in your project to install the hooks and prove they fire.
+2. Use the Quick start initializer in your project to install the hook files and exercise isolated gate examples. Activate local Git hooks separately.
 3. Run `./factory doctor` any time to see which gates are armed, inert, or stale and exercise the 14 core gate proofs against isolated fixtures.
    - `./factory report` shows what the gates caught, enforced at 0 model tokens, plus one clearly-labeled cost estimate — no vanity "tokens saved" number.
    - `./factory metrics` shows what the factory is doing to your repo: gates armed vs inert, what they blocked, rework, reverts, whether claims carry evidence. Mostly from git history, so it works the day you install. `--json` to export, `--html` for a page. Local only — nothing is transmitted.
@@ -149,7 +199,7 @@ Fresh v0.4.0 projects receive the updated scaffold README when the target has no
 
 ## Factory commands
 
-The table covers the released v0.4.0 CLI. Start with `./factory help`. Commands marked **Go only** were absent from the v0.1.6 dispatcher. Use an exact published release for `TAG`; the CI helpers accept `--go-candidate v0.4.0` for the stable release, too. The [CLI reference](https://github.com/anoop2811/software-factory-template/blob/main/docs/CLI.md) explains flags, prerequisites and side effects.
+The table covers the 20 top-level commands in the released v0.4.0 CLI. The three `ci` subcommands are listed individually. Start with `./factory help`. Commands marked **Go only** were absent from the v0.1.6 dispatcher. Use an exact published release for `TAG`; the CI helpers accept `--go-candidate v0.4.0` for the stable release, too. The [CLI reference](https://github.com/anoop2811/software-factory-template/blob/main/docs/CLI.md) explains flags, prerequisites and side effects.
 
 | Command | Purpose | Example |
 |---|---|---|
@@ -232,7 +282,7 @@ for scope examples and the merge workflow.
 | Piece | Where | What it does |
 |---|---|---|
 | Agent roles | `.opencode/agent/` | spec-writer, implementer, refactorer, reviewer, wiki-maintainer. With an explicit implementer role and configured test patterns, the test-edit hook blocks edits to matching tests. |
-| Hooks | `scripts/hooks/` | Deterministic gates on commits, pushes, and CI. Each one in [docs/HOOKS.md](https://github.com/anoop2811/software-factory-template/blob/main/docs/HOOKS.md). |
+| Hooks | `scripts/hooks/` | Checks during supported agent edits, local pushes and CI. Local Git hooks require activation. Each one in [docs/HOOKS.md](https://github.com/anoop2811/software-factory-template/blob/main/docs/HOOKS.md). |
 | Harness adapters | `factory sync` in Go; `scripts/sync-*.sh` in the script installation | opencode is canonical; the Claude Code and Codex configs are generated from it, and CI fails on drift. |
 | Language packs | `packs/` | Select stack-specific checks and tool configuration, one pack or several. |
 | Agent evals | `eval/` | Score agents on real tasks — a red spec plus an oracle, pass rate over N runs. Baselines record what they were measured against, so a changed oracle reports *stale* instead of a false "no regression". |

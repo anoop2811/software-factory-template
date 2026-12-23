@@ -1,6 +1,13 @@
 # Factory CLI reference
 
-The [v0.4.0 stable release](https://github.com/anoop2811/software-factory-template/releases/tag/v0.4.0) provides one project command, `./factory`. Use it to bootstrap language packs and CI, configure Codex, Claude Code and OpenCode, run checks, plan agent work and upgrade the installation. Start with `./factory help`. Options such as `--json` and `--dry-run` belong to particular commands.
+## Which command should I use?
+
+The [v0.4.0 release](https://github.com/anoop2811/software-factory-template/releases/tag/v0.4.0) has two ways to invoke the same CLI.
+
+- **Before project setup**, use the machine-wide `factory` command. Run `factory context preview --file README.md` from a Git project to inspect a file without adding Factory files or calling a model. Choose a non-ignored text file that exists.
+- **After project setup**, use `./factory` from the repository root. It selects the installed project runtime. Run `./factory doctor` to see what is active before relying on a check.
+
+If you want a record of test runs without adding workflows, see [personal checks](https://softwareaifactory.sh/docs/#personal). If you need the full setup outside your working repository, use a [separate clone](https://softwareaifactory.sh/docs/#private). The `--local` flag selects a source build. It has no effect on Git visibility.
 
 The v0.4.0 scaffold includes the updated README. An existing project keeps its own README during an upgrade. If yours still describes v0.2.0 as pending, use this reference and the [upgrade guide](UPGRADING.md).
 
@@ -8,7 +15,17 @@ The v0.4.0 scaffold includes the updated README. An existing project keeps its o
 
 A v0.4.0 installation runs a packaged Go binary. Read the `version` field in `.factory/installation.current` at the project root. A v0.1.6 installation still runs Bash until you preview and confirm a migration. Follow the [upgrade guide](UPGRADING.md) from that project. Contributors running the source checkout use the same `./factory` entrypoint with a local Go toolchain and module cache.
 
-With a new project, start with the [initializer and pack choices](ADAPTING.md).
+A fresh Git clone can contain the launcher without the ignored runtime it calls.
+The global CLI does not populate that runtime simply by being installed.
+Use [global preview](https://softwareaifactory.sh/docs/#try) for a first look.
+Reserve [ephemeral preparation](migration/CI_PREPARATION.md) for disposable CI checkouts.
+
+Choose a [setup path](ADAPTING.md), [plan a feature](https://softwareaifactory.sh/docs/#context),
+[reproduce a failure](https://softwareaifactory.sh/docs/#check) or
+[review a PR](https://softwareaifactory.sh/docs/#review). Session and task IDs
+are labels you choose. For example, `--session work --task issue-42` groups
+runs without importing an issue from a tracker.
+
 The [command map](#command-map) describes the released v0.4.0 CLI. **Go only**
 identifies commands absent from the v0.1.6 dispatcher. See the [Factory Console](#factory-console) for a read-only view of local work.
 

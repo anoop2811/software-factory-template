@@ -1,31 +1,31 @@
 :root {
   color-scheme: light dark;
-  --paper: light-dark(#faf8f1, #0d1424);
+  --paper: light-dark(#faf9f5, #101623);
   --sheet: light-dark(#fffefb, #121d32);
-  --ink: light-dark(#141d35, #f5f3ec);
+  --ink: light-dark(#17203b, #f5f3ec);
   --muted: light-dark(#49536a, #bac7df);
   --rule: light-dark(#c6cad5, #35445e);
-  --link: light-dark(#234bb6, #97bbff);
+  --link: light-dark(#254aad, #a2bfff);
   --action: light-dark(#c23b19, #ff9065);
   --action-hover: light-dark(#922a10, #ffb28c);
-  --action-text: light-dark(white, #141d35);
+  --action-text: light-dark(white, #17203b);
   --card-warm: light-dark(#fae7d5, #30232a);
   --card-blue: light-dark(#e0eaf9, #172c49);
   --card-violet: light-dark(#ebe7f6, #27263f);
   --card-label: light-dark(#384668, #bfcae1);
   --roadmap: light-dark(#f5ead9, #231d22);
   --roadmap-rule: light-dark(#ae9681, #785950);
-  --header-rule: light-dark(#141d35, #35445e);
+  --header-rule: light-dark(#17203b, #35445e);
   --panel-outline: light-dark(transparent, #374f77);
-  --deep-ink: #141d35;
+  --deep-ink: #17203b;
   --panel: #17294d;
   --terminal: #0c1429;
   --highlight: #ffcf65;
   --on-panel: #eaf0ff;
   --on-panel-muted: #c1cde5;
   --panel-edge: #8396bc;
-  --sans: "Avenir Next", Avenir, "Segoe UI", system-ui, sans-serif;
-  --serif: "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Georgia, serif;
+  --sans: "DM Sans", "Avenir Next", Avenir, "Segoe UI", system-ui, sans-serif;
+  --serif: Newsreader, "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Georgia, serif;
   --mono: ui-monospace, SFMono-Regular, Consolas, monospace;
   --gutter: clamp(20px, 5vw, 76px);
 }
@@ -35,12 +35,12 @@
 @supports not (color: light-dark(black, white)) {
   :root {
     color-scheme: light;
-    --paper: #faf8f1;
+    --paper: #faf9f5;
     --sheet: #fffefb;
-    --ink: #141d35;
+    --ink: #17203b;
     --muted: #49536a;
     --rule: #c6cad5;
-    --link: #234bb6;
+    --link: #254aad;
     --action: #c23b19;
     --action-hover: #922a10;
     --action-text: white;
@@ -50,7 +50,7 @@
     --card-label: #384668;
     --roadmap: #f5ead9;
     --roadmap-rule: #ae9681;
-    --header-rule: #141d35;
+    --header-rule: #17203b;
     --panel-outline: transparent;
   }
 }
@@ -103,7 +103,7 @@ main > section { padding-block: clamp(56px, 7vw, 104px); }
 .hero-copy { min-width: 0; }
 
 h1 { font-size: clamp(2.9rem, 5.15vw, 4.5rem); letter-spacing: -.04em; line-height: 1.03; font-weight: 650; margin: 0 0 .35em; }
-h1 em, h2 em { font-family: var(--serif); font-weight: 400; color: var(--link); letter-spacing: -.04em; }
+h1 em, h2 em { font-family: var(--serif); font-weight: 500; color: var(--link); letter-spacing: -.04em; }
 h1 em { display: block; font-size: 1.06em; }
 .hero-links { display: flex; flex-wrap: wrap; gap: .35rem 1.25rem; margin-top: 1.1rem; font-size: .92rem; }
 .hero-links a { padding-block: .3rem; }

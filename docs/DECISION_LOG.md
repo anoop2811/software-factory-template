@@ -10163,3 +10163,8 @@ Separate the v0.1.6 installer route from installed Go upgrade commands.
 Show preview and confirmation as distinct steps. For interruption, keep
 the recovery state intact and follow the installation-specific diagnostic.
 A migration ID alone cannot determine which recovery direction is safe.
+
+Keep the current topic URL when moving focus past navigation. The skip
+link still targets the reading area without JavaScript. A stale fragment
+with no target opens the overview. An incomplete article should not
+disable search, keyboard navigation or copying for other guides.

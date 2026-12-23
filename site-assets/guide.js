@@ -1,4 +1,5 @@
 // Enhance the static guide in place. Decision 219, docs/DECISION_LOG.md:10026.
+const reading = document.getElementById('reading');
 const journey = document.getElementById('journey');
 const topics = document.getElementById('topics');
 const browse = document.getElementById('browse');
@@ -8,8 +9,8 @@ const results = document.getElementById('results');
 const tokens = text => text.toLowerCase().match(/[a-z0-9]+/g) || [];
 const pages = Array.from(document.querySelectorAll('article'), article => ({
   article,
-  title: article.querySelector('h1').textContent,
-  summary: article.querySelector('p').textContent,
+  title: article.querySelector('h1')?.textContent.trim() || article.id,
+  summary: article.querySelector('p')?.textContent.trim() || '',
   terms: tokens(article.dataset.terms || ''),
   words: tokens(article.textContent),
 }));
@@ -20,6 +21,9 @@ function closeTopics() {
 
 function openGuide(moveFocus) {
   const selected = pages.find(page => '#' + page.article.id === location.hash) || pages[0];
+  if (location.hash && !document.getElementById(location.hash.slice(1))) {
+    history.replaceState(history.state, '', '#' + selected.article.id);
+  }
   query.value = '';
   results.hidden = true;
   for (const {article} of pages) article.hidden = article !== selected.article;
@@ -31,7 +35,7 @@ function openGuide(moveFocus) {
   closeTopics();
   document.title = selected.title + ' · Software AI Factory Docs';
   if (moveFocus) {
-    const heading = selected.article.querySelector('h1');
+    const heading = selected.article.querySelector('h1') || selected.article;
     heading.tabIndex = -1;
     heading.focus({preventScroll: true});
     window.scrollTo(0, 0);
@@ -43,7 +47,6 @@ browse.addEventListener('click', () => {
   browse.setAttribute('aria-expanded', String(browse.getAttribute('aria-expanded') !== 'true'));
 });
 window.addEventListener('popstate', event => {
-  if (location.hash === '#reading') return;
   openGuide(false);
   // Let the browser finish its own focus and scroll pass first.
   const destination = location.href;
@@ -53,7 +56,7 @@ window.addEventListener('popstate', event => {
     if (location.href !== destination || history.state?.guideY !== entry.guideY) return;
     const focused = document.activeElement;
     if (!focused || focused === document.body || focused.closest('[hidden]')) {
-      document.getElementById('reading').focus({preventScroll: true});
+      reading.focus({preventScroll: true});
     }
     window.scrollTo(0, entry.guideY);
   });
@@ -62,6 +65,14 @@ document.addEventListener('click', event => {
   if (!(event.target instanceof Element) || event.defaultPrevented || event.button !== 0 || event.ctrlKey ||
       event.metaKey || event.shiftKey || event.altKey) return;
   const link = event.target.closest('a[href^="#"]');
+  // Skipping navigation moves focus within the topic. Keep its history entry.
+  if (link?.hash === '#reading') {
+    event.preventDefault();
+    closeTopics();
+    reading.focus({preventScroll: true});
+    reading.scrollIntoView({block: 'start'});
+    return;
+  }
   if (!link || !pages.some(page => '#' + page.article.id === link.hash)) return;
   if (link.hash !== location.hash) {
     history.replaceState({guideY: window.scrollY}, '');

@@ -122,7 +122,8 @@ Review the proposal and follow the [Go upgrade guide](https://github.com/anoop28
 
 [v0.4.0](https://github.com/anoop2811/software-factory-template/releases/tag/v0.4.0) ships the Go factory for Ubuntu 24.04+ and macOS 15+ on amd64 and arm64. The installer uses the default built into its own revision. Use the exact tag for both steps so the preview and confirmation select the same release. On the original v0.1.6 installation, a bare local `./factory upgrade` defaults to `main` unless overridden. Use the authenticated installer below for this migration. Keep `--ref v0.4.0` on the preview so an older shell installer cannot select the legacy updater, which omits the preview flags.
 
-In the same terminal, define this temporary helper. It checks the installer's
+Run all three blocks in the same shell. If you open a new shell, define
+the helper again before continuing. It checks the installer's
 SHA-256 against the pinned value before each invocation and removes the
 temporary file on exit. The pinned installer then downloads the selected
 release from GitHub and checks the bootstrap against its GitHub attestation.

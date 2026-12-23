@@ -10047,3 +10047,9 @@ check the bytes against reviewed SHA-256 pins before including them. Keep
 binary additions out of the text review lane. A temporary download outage
 can fall back to system fonts. Reject a mismatched digest. Trigger the
 website check for guide-only and sitemap changes too.
+
+Keep the compact reading scale specific to the guide. Use a 1rem text base,
+a 2.5rem page title (2rem on narrow screens), a single row for mobile
+search and navigation when space permits, and shorter gaps between related
+instructions. Keep code legible, preserve full commands and leave the
+homepage type scale unchanged.

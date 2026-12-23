@@ -22,7 +22,7 @@
     <a class="home" href="#start">Docs</a>
     <label class="search" hidden>
       <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
-      <input type="search" id="query" aria-label="Search guides and commands" placeholder="Search guides and commands" maxlength="120" autocomplete="off">
+      <input type="search" id="query" aria-label="Search guides and commands" placeholder="Search docs" maxlength="120" autocomplete="off">
       <kbd>/</kbd>
     </label>
     <a class="repo" href="https://github.com/anoop2811/software-factory-template">GitHub</a>
@@ -44,11 +44,11 @@
         <option value="dark">Dark</option>
       </select>
     </label>
+    <button id="browse" hidden aria-expanded="false" aria-controls="topics">Guides</button>
   </div>
 </header>
 <div class="layout">
   <aside>
-    <button id="browse" hidden aria-expanded="false" aria-controls="topics">Browse guides</button>
     <nav id="topics" aria-label="Guides">
       <a href="#start">Overview</a>
       <h2>Get started</h2>
@@ -99,14 +99,14 @@
       <h1>Set up a <em>project</em></h1>
       <p>Start in a Git repository on macOS 15+ or Ubuntu 24.04+ (arm64 or amd64). If you already have <code>./factory</code>, <a href="#upgrade">upgrade it instead</a>.</p>
       <h2>Install the CLI</h2>
-      <p>Review the <a href="https://github.com/anoop2811/homebrew-tap/blob/main/Formula/factory.rb">Homebrew formula</a>. This installs the global CLI and GitHub CLI. Use <code>gh auth login</code> if the status check asks you to sign in.</p>
+      <p>Review the <a href="https://github.com/anoop2811/homebrew-tap/blob/main/Formula/factory.rb">formula</a> for Factory and its GitHub CLI dependency. Sign in with <code>gh auth login</code> if prompted.</p>
       <pre><code>brew install anoop2811/tap/factory
 gh auth status</code></pre>
       <p>Without Homebrew, use the <a href="https://github.com/anoop2811/software-factory-template#install-without-homebrew">checksum-checked installer</a> and skip to Doctor.</p>
       <h2>Choose a language pack</h2>
-      <p>Check the settings before confirming. This adds project files, coding agent configuration and a GitHub workflow. The project version is pinned separately from Homebrew.</p>
+      <p>Review the settings before adding agent files and CI. Pin the project version independently of Homebrew.</p>
       <pre><code>factory init --ref v0.4.0 --pack go</code></pre>
-      <p>Replace <code>go</code> with <code>typescript</code>, <code>go,typescript</code> or <code>none</code> for the core alone. In a monorepo, review paths and the root check command for nested projects.</p>
+      <p>Replace <code>go</code> with <code>typescript</code> or <code>go,typescript</code>. Use <code>none</code> for the core alone. In a monorepo, check paths and the root command for nested projects.</p>
       <h2>Check the installation</h2>
       <pre><code>./factory doctor</code></pre>
       <p>Look for a healthy result and read any warnings. Local Git hooks require <a href="https://github.com/anoop2811/software-factory-template/blob/main/docs/HOOKS.md#full-pre-push-checks">separate activation</a>. Review the generated files before committing.</p>

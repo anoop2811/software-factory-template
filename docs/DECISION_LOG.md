@@ -10158,3 +10158,8 @@ Use native fragment navigation for guide changes, preserving the entry's
 scroll position with replaceState. In local WebKit, combining fragment
 changes, pushState, Back and reload crashed even a minimal test page.
 Keep the current article and navigation accessible without scripting.
+
+Separate the v0.1.6 installer route from installed Go upgrade commands.
+Show preview and confirmation as distinct steps. For interruption, keep
+the recovery state intact and follow the installation-specific diagnostic.
+A migration ID alone cannot determine which recovery direction is safe.

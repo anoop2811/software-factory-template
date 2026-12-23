@@ -268,16 +268,21 @@ git diff HEAD -- src/search.ts</code></pre>
     <article id="upgrade" data-terms="upgrade migrate migration rollback recovery">
       <h1>Upgrade a <em>project</em></h1>
       <p>Updating Homebrew changes the global command. To update the project, work from its root with Git and an authenticated GitHub CLI.</p>
-      <h2>Preview the changes</h2>
-      <p>For a Go installation on v0.2.x or v0.3.0, use the local CLI.</p>
+      <p><strong>Still on v0.1.6 Bash?</strong> Use the <a href="https://github.com/anoop2811/software-factory-template#upgrade-from-v016-to-the-go-factory">checksum-checked installer for both steps</a>. The commands below are for installed Go releases v0.2.x and v0.3.0.</p>
+      <h2>1. Preview the changes</h2>
       <pre><code>./factory upgrade --ref v0.4.0 --dry-run --json</code></pre>
-      <p><strong>Still on v0.1.6 Bash?</strong> Follow the <a href="https://github.com/anoop2811/software-factory-template#upgrade-from-v016-to-the-go-factory">checksum-checked migration steps</a> for both preview and confirmation. Keep the explicit version in both commands.</p>
-      <h2>Read the plan</h2>
-      <p>Review file actions, CI changes and backups. The upgrade replaces or retires eligible Factory files and saves recovery data in <code>.factory/backups/</code>. Some shell gates and compatibility scripts remain by design. <a href="https://github.com/anoop2811/software-factory-template/blob/main/docs/UPGRADING.md#what-happens-to-the-old-scripts-and-backups">Check what is retained</a>. Resolve all blockers before proceeding. Never remove custom files or change version markers to get past a refusal.</p>
-      <h2>Confirm during a quiet window</h2>
-      <p>Stop factory jobs, agents and open Consoles. Use the same command as your preview, replacing <code>--dry-run --json</code> with <code>--confirm PROPOSAL_DIGEST --quiescent</code>. Substitute the digest from a fresh plan. This step writes changes.</p>
-      <p>Run <code>./factory doctor</code> afterwards. Upgrades preserve existing OpenCode hooks and dependencies. <a href="https://github.com/anoop2811/software-factory-template/blob/main/docs/UPGRADING.md#opencode-dependencies">Review the adapter separately</a>.</p>
-      <p class="next">Interrupted? <a href="https://github.com/anoop2811/software-factory-template/blob/main/docs/UPGRADING.md#interrupted-upgrades-and-rollback">Recovery and rollback</a></p>
+      <p>Review the file actions, CI changes, blockers and backups. The upgrade can retire obsolete Factory files and saves recovery data in <code>.factory/backups/</code>. Some shell gates and compatibility scripts remain by design. <a href="https://github.com/anoop2811/software-factory-template/blob/main/docs/UPGRADING.md#what-happens-to-the-old-scripts-and-backups">Check what is retained</a>.</p>
+      <p>Resolve blockers and preview again. Never delete custom files or change version markers to get past a refusal.</p>
+      <h2>2. Confirm during a quiet window</h2>
+      <p>Stop Factory jobs, agents, open Consoles and other tools that can write to this checkout. Keep them stopped during the upgrade. Replace <code>PROPOSAL_DIGEST</code> with the complete <code>proposal_digest</code> from the plan you reviewed. Repeat any <code>--project-input</code> options from the preview.</p>
+      <pre><code>./factory upgrade --ref v0.4.0 --confirm PROPOSAL_DIGEST --quiescent</code></pre>
+      <p>This writes changes. If the plan is stale, preview again and review the new proposal before confirming.</p>
+      <h2>3. Check the result</h2>
+      <p>After a successful upgrade, run <code>./factory doctor</code>, inspect <code>git status</code> and <code>git diff</code>, then run your project tests. Upgrades preserve existing OpenCode hooks and dependencies. <a href="https://github.com/anoop2811/software-factory-template/blob/main/docs/UPGRADING.md#opencode-dependencies">Review the adapter separately</a>.</p>
+      <h2>What if the upgrade stops halfway?</h2>
+      <p>Keep other work paused. Preserve the diagnostic, pending marker, journal, cached inputs and backup. Never run the backup scripts or remove the marker to unblock a command.</p>
+      <p>If Factory printed a read-only recovery preview, run that exact command and review the proposed direction before confirming anything. If the command is missing or Factory requests manual reconciliation, stop. A migration ID alone cannot tell you whether to finish or roll back.</p>
+      <p class="next">See <a href="https://github.com/anoop2811/software-factory-template/blob/main/docs/UPGRADING.md#interrupted-upgrades-and-rollback">interrupted upgrades and rollback</a> for recovery requirements.</p>
     </article>
 
     <article id="safeguards" data-terms="safeguards hooks pre-push commit CI gates checks doctor selftest protected paths enforcement policy verification contract codeowners customization">

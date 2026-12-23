@@ -119,9 +119,11 @@
       <p>Read the text, line numbers and digest. To add the implementation or a test, repeat <code>--file</code> with its path. Check for omissions and sensitive text before sharing anything.</p>
       <details>
         <summary>Try the refund example in a temporary folder</summary>
-        <p>This creates two sample files and a Git repository in a new temporary directory. It leaves your current directory alone.</p>
+        <p>This creates two sample files and a Git repository in a new temporary directory. The example removes its temporary directory on exit.</p>
         <pre><code>(
-  demo=$(mktemp -d) &amp;&amp; cd "$demo" &amp;&amp; git init -q || exit 1
+  demo=$(mktemp -d) || exit 1
+  trap 'rm -rf -- "$demo"' EXIT
+  cd "$demo" &amp;&amp; git init -q || exit 1
   printf '%s\n' 'Refunds are available within 30 days.' &gt; README.md
   printf '%s\n' 'package billing' 'const RefundDays = 14' &gt; refund.go
   factory context preview --file README.md --file refund.go
@@ -378,6 +380,8 @@ git diff HEAD</code></pre>
       <p>Start with the symptom. Keep the original terminal output until you understand the failure.</p>
       <h2>I see Factory files in Git</h2>
       <p>Run <code>git status --short --ignored</code>. Entries marked <code>!!</code> are ignored. A <code>??</code> file can be staged, and a modified tracked file needs review. Inspect <code>git diff --cached</code> before committing. If setup changed shared files, preserve your work before undoing any changes. For future work, <a href="#private">choose a different level of isolation</a>.</p>
+      <h2>Context preview rejects a file</h2>
+      <p>Use a path relative to the repository root. Run <code>git check-ignore -v -- refund.go</code> with the rejected path to see which rule applies. Use another eligible text file if the path is ignored. Keep secrets and private runtime data out of the selection.</p>
       <h2>The CLI can’t find a command</h2>
       <p>Compare <code>factory help</code> with <code>./factory help</code>. Homebrew installs the global command. If the local copy lacks <code>ui</code>, check its version in <code>.factory/installation.current</code> and <a href="#upgrade">preview an upgrade</a>.</p>
       <h2>Factory cannot plan a loop</h2>

@@ -119,7 +119,8 @@ Review the proposal and follow the [Go upgrade guide](https://github.com/anoop28
 
 In the same terminal, define this temporary helper. It checks the installer's
 SHA-256 against the pinned value before each invocation and removes the
-temporary file on exit.
+temporary file on exit. The pinned installer then downloads the selected
+release from GitHub and checks the bootstrap against its GitHub attestation.
 
 ```sh
 factory_installer_040() (

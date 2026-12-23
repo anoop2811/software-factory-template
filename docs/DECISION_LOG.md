@@ -10123,3 +10123,9 @@ before initialization. A manual loop using a local factory.yaml recorded
 a check in .factory/ and the Console displayed it. With both paths in
 the clone's info/exclude, ordinary status stayed clean and status with
 --ignored listed them. Ignored source files were ineligible for preview.
+
+Remove the temporary preview example when its subshell exits. Explain
+how to inspect an ignored input without defeating the ignore rule.
+Retain a direct CLI reference link on the homepage for repeat visitors.
+Guard delayed scroll restoration with the destination URL and saved
+position so it does not depend on object identity.

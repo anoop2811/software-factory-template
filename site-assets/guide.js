@@ -46,10 +46,11 @@ window.addEventListener('popstate', event => {
   if (location.hash === '#reading') return;
   openGuide(false);
   // Let the browser finish its own focus and scroll pass first.
+  const destination = location.href;
   const entry = event.state;
   if (!Number.isFinite(entry?.guideY)) return;
   requestAnimationFrame(() => {
-    if (history.state !== entry) return;
+    if (location.href !== destination || history.state?.guideY !== entry.guideY) return;
     const focused = document.activeElement;
     if (!focused || focused === document.body || focused.closest('[hidden]')) {
       document.getElementById('reading').focus({preventScroll: true});

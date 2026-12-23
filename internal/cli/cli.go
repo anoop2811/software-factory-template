@@ -45,6 +45,7 @@ Usage: factory <command> [args]
 
   init        Set up the factory in the current repo (writes factory.yaml, installs hooks)
               Explicit local Go install: init [TARGET] --local [--source DIR]
+  setup       Restore the pinned runtime in a cloned project with the global CLI
   doctor      Report the health of an installed factory: armed/inert/stale gates,
               hook + adapter integrity, and a break/fix proof that every gate fires
   upgrade     Preview authenticated Go framework updates; apply with fresh consent
@@ -76,6 +77,7 @@ All commands use the Go runtime.
 
 var commands = map[string]struct{}{
 	"init":           {},
+	"setup":          {},
 	"doctor":         {},
 	"upgrade":        {},
 	"check":          {},
@@ -128,7 +130,7 @@ func Run(ctx context.Context, args []string) int {
 	// New orchestration owns cancellation until every child has been reconciled.
 	// docs/adr/0099-native-factory-orchestration.md:81.
 	switch command {
-	case "sync", "prereq", "check", "eval", "review", "selftest", "context", "ui":
+	case "setup", "sync", "prereq", "check", "eval", "review", "selftest", "context", "ui":
 		var stop context.CancelFunc
 		ctx, stop = signal.NotifyContext(ctx, os.Interrupt, syscall.SIGTERM)
 		defer stop()
@@ -162,6 +164,15 @@ func Run(ctx context.Context, args []string) int {
 			DisableFlagParsing: true,
 			Args:               cobra.ArbitraryArgs,
 			RunE: func(cmd *cobra.Command, forwarded []string) error {
+				if name == "setup" {
+					if _, installed := cmd.Context().Value(installationKey{}).(installationContext); installed && len(forwarded) == 0 {
+						fmt.Fprintln(os.Stderr, "factory setup: use the trusted global factory setup command, without ./")
+						status = 2
+						return nil
+					}
+					status = releasecmd.RunSetup(cmd.Context(), forwarded, configuredcmd.CaptureEnvironment(), os.Stdout, os.Stderr)
+					return nil
+				}
 				if name == "ui" {
 					status = uicmd.Run(cmd.Context(), forwarded, os.Stdout, os.Stderr)
 					return nil

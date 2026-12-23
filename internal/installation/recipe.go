@@ -5,6 +5,7 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
+	"maps"
 
 	"github.com/anoop2811/software-factory-template/internal/installationfs"
 	"github.com/anoop2811/software-factory-template/internal/staging"
@@ -54,6 +55,17 @@ var recipeV3 = map[string]string{
 	"internal/installation/roles_v1.go":      "9fcb4a7cbaf4c0eb34160f47d2e496ac9148a1e0e719299b9101b52a8ec8c853",
 }
 
+// Frozen public launcher generation through v0.4.0 (fe701e24).
+// specs/005-developer-setup.md:31.
+var recipeV5 = func() map[string]string {
+	recipe := maps.Clone(recipeV4)
+	recipe["internal/installation/model.go"] = "382dff9d0b43ef5f4b06f0e8596bc6d2ff814022e63eaf582ccd3f2723db4c27"
+	recipe["internal/installation/reference.go"] = "098beaeefd762765d60c7bf5ed9638d2a96b3d4808eae87635f9c677f15cd4b7"
+	recipe["internal/installation/recipe.go"] = "577c6ce77dfa51e4fdce538eb2c440c7b07cf6171bdbc69d7fdf7ebe12e5a0b1"
+	recipe["internal/installation/recipe_v4.go"] = "82e5b5a83695de73adedcdaae07f25c524a8efadd609a4b498691d22f71ddde2"
+	return recipe
+}()
+
 // Original source-image generation controls selection and transaction shape.
 // docs/adr/0119-minimal-qualified-initializer-inventory.md:61.
 func rolesForImage(image staging.Inspection) []role {
@@ -69,7 +81,7 @@ func historicalRoles(image staging.Inspection) ([]role, bool) {
 		return rolesV1, true
 	case isRecipeV3(image):
 		return rolesV3, true
-	case matchesRecipe(image, recipeV4):
+	case matchesRecipe(image, recipeV4), matchesRecipe(image, recipeV5):
 		return rolesV4, true
 	default:
 		return nil, false

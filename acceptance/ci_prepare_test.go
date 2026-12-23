@@ -271,6 +271,77 @@ var _ = Describe("Whole installation upgrade release candidate handoff CI checko
 	var project ciPrepareProject
 	BeforeAll(func() { project = ciPrepareProjectFixture() })
 
+	// per specs/005-developer-setup.md:21
+	It("restores a developer clone without touching the index, application edits or private notes", func() {
+		f, driver, root := project.checkout()
+		launcher := filepath.Join(root, "factory")
+		help := handoffNativeProcess(root, f.environment, "", driver, "setup", "--help")
+		Expect(help.status).To(BeZero(), "%+v", help)
+		Expect(help.stdout).To(ContainSubstring("factory setup"))
+		for _, alias := range []string{"-h", "help"} {
+			Expect(handoffNativeProcess(root, f.environment, "", driver, "setup", alias)).To(Equal(help))
+		}
+		Expect(handoffNativeProcess(root, f.environment, "", launcher, "help").stderr).To(ContainSubstring("factory setup"))
+		writeFixture(filepath.Join(root, "application.txt"), []byte("staged\n"), 0644)
+		imageGit(root, "add", "application.txt")
+		writeFixture(filepath.Join(root, "application.txt"), []byte("in progress\n"), 0644)
+		index := imageGit(root, "ls-files", "--stage", "-z")
+		privatePublished := ciPreparePrivateWitness(root, project.private)
+		f.environment["FACTORY_REF"] = "main"
+		run := func() {
+			out := handoffNativeProcess(root, f.environment, "", driver, "setup")
+			Expect(out.status).To(BeZero(), "%+v", out)
+			Expect(out.stdout).To(ContainSubstring(handoffVersion))
+			Expect(out.stdout).To(ContainSubstring("./factory doctor"))
+		}
+		run()
+		privatePublished()
+		Expect(imageGit(root, "ls-files", "--stage", "-z")).To(Equal(index))
+		Expect(imageGit(root, "diff", "--name-only")).To(Equal("application.txt\n"))
+		Expect(os.ReadFile(filepath.Join(root, "application.txt"))).To(Equal([]byte("in progress\n")))
+		Expect(os.ReadFile(filepath.Join(root, ".factory/operator-note"))).To(Equal([]byte("keep unknown private data\n")))
+		Expect(f.environment["CI_PREPARE_CHECK_LOG"]).NotTo(BeAnExistingFile())
+		unchanged := installationPreservationWitness(root)
+		run()
+		unchanged()
+		out := handoffNativeProcess(root, f.environment, "", launcher, "help")
+		Expect(out.status).To(BeZero(), "%+v", out)
+		writeFixture(filepath.Join(root, ".factory/bin/source.json"), []byte("corrupt"), 0600)
+		ciPrepareRefusal(root, driver, f, []string{"setup"})
+	})
+
+	// per specs/005-developer-setup.md:24
+	It("refuses unsafe developer setup inputs without changing the checkout", func() {
+		for _, kind := range []string{"selector", "authentication", "revision", "launcher", "linked", "partial", "staged removal", "exposed"} {
+			f, driver, root := project.checkout()
+			args := []string{"setup"}
+			switch kind {
+			case "selector":
+				args = append(args, "--ref", "main")
+			case "authentication":
+				f.environment["HANDOFF_SCENARIO"] = "authentication-fail"
+			case "revision":
+				writeFixture(filepath.Join(root, ".factory-version"), []byte("ref="+handoffVersion+"\ncommit="+strings.Repeat("a", 40)+"\n"), 0644)
+			case "launcher":
+				writeFixture(filepath.Join(root, "factory"), []byte("#!/bin/bash\nexit 0\n"), 0755)
+			case "linked":
+				Expect(os.Symlink(f.records, filepath.Join(root, ".factory/bin"))).To(Succeed())
+			case "partial":
+				writeFixture(filepath.Join(root, ".factory/assets/note"), []byte("keep"), 0600)
+			case "staged removal":
+				const marker = ".factory/runtime-publication.pending"
+				writeFixture(filepath.Join(root, marker), []byte("preserve staged deletion"), 0600)
+				imageGit(root, "add", "--force", marker)
+				imageGit(root, "commit", "--quiet", "-m", "test: track private marker")
+				imageGit(root, "rm", "--quiet", marker)
+			case "exposed":
+				writeFixture(filepath.Join(root, ".gitignore"), []byte(".factory/events\n"), 0644)
+			}
+			out := ciPrepareRefusal(root, driver, f, args)
+			Expect(out.stderr).To(ContainSubstring("factory setup"), kind)
+		}
+	})
+
 	// per docs/adr/0143-ci-checkout-preparation.md:126
 	// per docs/adr/0143-ci-checkout-preparation.md:115
 	It("authenticates a cloned initialized project and runs installed checks without compiler or Python", func() {
@@ -544,7 +615,7 @@ var _ = Describe("Whole installation upgrade release candidate handoff CI checko
 		writeFixture(filepath.Join(f.environment["HANDOFF_ASSETS"], "factory-installation-"+handoffVersion+"-"+foreignName+".tar.gz"), originArchive, 0600)
 		ciPrepareMultiTargetTransport(f)
 		f.environment["CI_PREPARE_FOREIGN_MARKER"] = filepath.Join(f.records, "foreign-executed")
-		hostPublic := ciPrepareProjectDigest(root, project.selected, project.image.binary, foreign)
+		hostPublic := ciPrepareProjectDigest(root, project.selected, project.image.binary, foreign, foreignTarget)
 		decision := []byte("# Decision Log\n\n## Decision 158: Project an inert foreign runtime\n\nAccepted only for this disposable qualification project.\n")
 		writeFixture(filepath.Join(root, "docs/DECISION_LOG.md"), decision, 0644)
 		imageGit(root, "add", "--all")
@@ -582,13 +653,39 @@ var _ = Describe("Whole installation upgrade release candidate handoff CI checko
 		for _, archive := range [][]byte{project.image.archive, originArchive} {
 			Expect(string(verification)).To(ContainSubstring(fmt.Sprintf("%x", sha256.Sum256(archive))))
 		}
+		// per specs/005-developer-setup.md:26
+		developer := filepath.Join(f.cwd, "cross-platform developer")
+		imageGit(f.cwd, "clone", "--quiet", "--no-local", root, developer)
+		result := handoffNativeProcess(developer, f.environment, "", driver, "setup")
+		Expect(result.status).To(BeZero(), "%+v", result)
+		Expect(imageGit(developer, "status", "--porcelain")).To(BeEmpty())
+		result = handoffNativeProcess(developer, f.environment, "", filepath.Join(developer, "factory"), "selftest")
+		Expect(result.status).To(BeZero(), "%+v", result)
+		Expect(f.environment["CI_PREPARE_FOREIGN_MARKER"]).NotTo(BeAnExistingFile())
+		// The real native digest is valid for this release but is not the original launcher's pin.
+		nativeDigest := fmt.Sprintf("%x", sha256.Sum256(project.image.binary))
+		bad := handoffNativeProcess(developer, f.environment, "", filepath.Join(developer, ".factory/bin/factory-runtime"), "--installed-project", foreignTarget, handoffVersion, project.image.revision, nativeDigest, "--", "help")
+		Expect(bad.status).To(Equal(1))
+		Expect(bad.stderr).To(ContainSubstring("installed project origin mismatch"))
+
+		// Change both native digest fields in agreement. Only hashing the actual
+		// binary can reveal the discrepancy. Leave the real executable untouched.
+		descriptor := filepath.Join(developer, ".factory/installation.current")
+		body, err := os.ReadFile(descriptor)
+		Expect(err).NotTo(HaveOccurred())
+		Expect(bytes.Count(body, []byte(nativeDigest))).To(Equal(2))
+		wrong := fmt.Sprintf("%x", sha256.Sum256(foreign))
+		writeFixture(descriptor, bytes.ReplaceAll(body, []byte(nativeDigest), []byte(wrong)), 0600)
+		damaged := handoffNativeProcess(developer, f.environment, "", filepath.Join(developer, "factory"), "help")
+		Expect(damaged.status).NotTo(BeZero())
+		Expect(damaged.stderr).To(ContainSubstring("installed custody or admission unavailable"))
 	})
 })
 
 // The foreign origin is deliberately inert. Only independently enumerated
 // generated runtime-digest bindings are projected; Selection is not the oracle.
 // per docs/adr/0143-ci-checkout-preparation.md:135
-func ciPrepareProjectDigest(root string, selected []string, before, after []byte) map[string][]byte {
+func ciPrepareProjectDigest(root string, selected []string, before, after []byte, foreignTarget string) map[string][]byte {
 	GinkgoHelper()
 	oldDigest, newDigest := fmt.Sprintf("%x", sha256.Sum256(before)), fmt.Sprintf("%x", sha256.Sum256(after))
 	originals := map[string][]byte{}
@@ -604,6 +701,9 @@ func ciPrepareProjectDigest(root string, selected []string, before, after []byte
 		expected := 1
 		if path == "factory" {
 			expected = 2
+			host := []byte("--installed-project " + runtime.GOOS + "/" + runtime.GOARCH + " ")
+			Expect(data).To(ContainSubstring(string(host)))
+			data = bytes.Replace(data, host, []byte("--installed-project "+foreignTarget+" "), 1)
 		}
 		Expect(count).To(Equal(expected), "only exact generated digest bindings may be replaced in %s", path)
 		info, err := os.Stat(filepath.Join(root, path))

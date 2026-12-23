@@ -29,6 +29,37 @@ runs without importing an issue from a tracker.
 The [command map](#command-map) describes the released v0.4.0 CLI. **Go only**
 identifies commands absent from the v0.1.6 dispatcher. See the [Factory Console](#factory-console) for a read-only view of local work.
 
+## Restore a cloned project
+
+**Development builds only.** Check that `factory help` lists `setup`. The global CLI
+shipped in v0.4.0 predates this command. Use a trusted installation outside the clone.
+Run these commands from the root of an initialized project.
+
+```sh
+gh auth status
+factory setup
+```
+
+Setup uses Git and the GitHub CLI to authenticate the exact release in
+`.factory-version`, even if your global CLI defaults to a different release.
+It checks the tracked launcher and shared assets, then restores only ignored
+runtime files. Repeating the command rechecks the release online and leaves
+a healthy installation alone. Your code, staged edits, CI and hook settings stay put.
+
+When you trust the checkout, run `./factory doctor` to exercise the gates.
+Setup checks runtime integrity without executing the project's commands.
+Keep using `./factory` for project work.
+
+- **Different platforms.** New portable launchers support a different developer
+  OS or CPU. Setup authenticates both release images and runs only native code.
+  A v0.4.0 project needs the original OS and CPU until the team upgrades its launcher.
+- **Team upgrades.** Upgrade from the platform that owns the tracked files.
+  If a pull changes the pinned version, keep your existing work and use setup
+  in a fresh clone. Setup never replaces a different or partial installation.
+- **Setup stopped.** Preserve existing files and any recovery evidence. Review
+  edits to shared Factory files with the team. For interrupted publication,
+  use a separate fresh clone. Keep `ci prepare --ephemeral` for disposable CI.
+
 <a id="preview-project-context-in-a-development-build"></a>
 
 ## Preview project context

@@ -38,6 +38,7 @@ Usage: factory <command> [args]
 
   init        Set up the factory in the current repo (writes factory.yaml, installs hooks)
               Explicit local Go install: init [TARGET] --local [--source DIR]
+  setup       Restore the pinned runtime in a cloned project with the global CLI
   doctor      Report the health of an installed factory: armed/inert/stale gates,
               hook + adapter integrity, and a break/fix proof that every gate fires
   upgrade     Preview authenticated Go framework updates; apply with fresh consent

@@ -247,7 +247,7 @@ func sourceGateHandoffPriorityProof() {
 	Expect(err).NotTo(HaveOccurred(), "real CI-checkout priority metadata: %s", output)
 	Expect(readReport().SuiteSucceeded).To(BeTrue())
 	combinedMetadata := readMetadata()
-	Expect(combinedMetadata).To(HaveLen(72))
+	Expect(combinedMetadata).To(HaveLen(74))
 	for _, spec := range combinedMetadata[len(handoffMetadata)+len(retentionMetadata):] {
 		Expect(spec.Text).To(HavePrefix(checkoutPrefix))
 	}
@@ -270,6 +270,8 @@ func sourceGateHandoffPriorityProof() {
 			"owns help, exact selectors and explicit disposable-checkout consent before acquisition",
 		}},
 		"handoff-ci-project": {true, 2, []string{
+			"restores a developer clone without touching the index, application edits or private notes",
+			"refuses unsafe developer setup inputs without changing the checkout",
 			"authenticates a cloned initialized project and runs installed checks without compiler or Python",
 			"refuses unauthenticated or mismatched release and tracked runtime bindings without project mutation",
 			"preserves customized, dirty, unsafe and already-owned checkout inputs on refusal",
@@ -346,7 +348,7 @@ func sourceGateHandoffPriorityProof() {
 		}
 		Expect(matched).To(Equal(1), "each selected criterion must belong to exactly one known whole group")
 	}
-	Expect(identities).To(HaveLen(72))
+	Expect(identities).To(HaveLen(74))
 	for label, group := range ciGroups {
 		expected := make([]string, 0, len(group.identities))
 		prefix := "Whole installation upgrade release candidate handoff CI checkout preparation "
@@ -359,7 +361,7 @@ func sourceGateHandoffPriorityProof() {
 		Expect(counts[b.name]).To(Equal(b.count))
 		Expect(priorities[b.name]).To(Equal(b.priority), "preserve every existing coarse group priority")
 	}
-	_, _ = fmt.Fprintf(GinkgoWriter, "actual handoff group metadata: counts=%v priorities=%v exact63=%v\n", counts, priorities, identities)
+	_, _ = fmt.Fprintf(GinkgoWriter, "actual handoff group metadata: counts=%v priorities=%v identities=%v\n", counts, priorities, identities)
 	// Outer declaration locations distinguish the two same-named safeguard owners.
 	// A boolean Ordered flag or one synthetic ten-case bucket cannot prove the split.
 	// per docs/adr/0148-transactional-installed-ci-migration.md:779

@@ -74,3 +74,11 @@ var ciInlineInventoryCopiedRecipe = map[string]string{
 	"internal/initcmd/plan.go":            "7ddd35c732aa07d7abd9b9b765613e7053959089630a4bd38f2aaf74d8b4424d",
 	"internal/initcmd/selection.go":       "8d6882e40ddf084e58a1dc963f90f820455ccd10c23ad1cda47520bbbd35d62e",
 }
+
+// Developer setup shares checkout publication. Keep the earlier initializer
+// recipes independent of the new preparation code. specs/005-developer-setup.md:31.
+var ciSetupRecipe = func() map[string]string {
+	recipe := maps.Clone(ciNoNPMRecipe)
+	recipe["internal/initcmd/ci.go"] = "682e706a75e4a7b8a5b7e0a207da675da4c86dba79b7f364474d18ea27b9d0b2"
+	return recipe
+}()

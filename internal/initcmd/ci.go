@@ -12,6 +12,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/anoop2811/software-factory-template/internal/filepublish"
 	"github.com/anoop2811/software-factory-template/internal/installation"
 	"github.com/anoop2811/software-factory-template/internal/installationfs"
 	"github.com/anoop2811/software-factory-template/internal/installedlayout"
@@ -24,6 +25,24 @@ import (
 // PrepareCI reuses confined initializer publication for exact disposable originals.
 // Authentication belongs to the release owner. docs/adr/0143-ci-checkout-preparation.md:43.
 func PrepareCI(ctx context.Context, root string, origin, host staging.Inspection, runtime string, environment map[string]string) (returned error) {
+	return prepareCheckout(ctx, root, origin, host, runtime, environment, disposableCI)
+}
+
+type checkoutMode int
+
+const (
+	disposableCI checkoutMode = iota
+	developerCheckout
+)
+
+// PrepareDeveloper only publishes absent, ignored private files. Unlike CI,
+// an active checkout may contain unrelated staged and unstaged edits.
+// specs/005-developer-setup.md:22.
+func PrepareDeveloper(ctx context.Context, root string, origin, host staging.Inspection, runtime string, environment map[string]string) error {
+	return prepareCheckout(ctx, root, origin, host, runtime, environment, developerCheckout)
+}
+
+func prepareCheckout(ctx context.Context, root string, origin, host staging.Inspection, runtime string, environment map[string]string, mode checkoutMode) (returned error) {
 	path, err := physicalPath(root)
 	if err != nil {
 		return err
@@ -33,8 +52,10 @@ func PrepareCI(ctx context.Context, root string, origin, host staging.Inspection
 		return err
 	}
 	defer func() { returned = errors.Join(returned, target.root.Close()) }()
-	if _, err := ciPlan(ctx, target, origin, host, runtime, environment); err != nil {
-		return err
+	if mode == disposableCI {
+		if _, err := checkoutPlan(ctx, target, origin, host, runtime, environment, mode); err != nil {
+			return err
+		}
 	}
 	lease, err := transition.RootExclusive(ctx, path)
 	if err != nil {
@@ -49,31 +70,49 @@ func PrepareCI(ctx context.Context, root string, origin, host staging.Inspection
 	if err != nil || !os.SameFile(opened, current) {
 		return errors.Join(err, errors.New("CI checkout root changed"))
 	}
-	plan, err := ciPlan(ctx, target, origin, host, runtime, environment)
+	plan, err := checkoutPlan(ctx, target, origin, host, runtime, environment, mode)
 	if err != nil {
 		return err
+	}
+	if len(plan) == 0 {
+		return lease.Check(ctx)
 	}
 	if err := lease.Check(ctx); err != nil {
 		return err
 	}
+	publish := func(entry asset) error {
+		return target.publishWithBackup(ctx, entry, false)
+	}
+	if mode == developerCheckout {
+		destination, err := installationfs.Open(ctx, path)
+		if err != nil {
+			return err
+		}
+		defer func() { returned = errors.Join(returned, destination.Close()) }()
+		publish = func(entry asset) error {
+			return publishPrivate(ctx, target, destination, entry)
+		}
+	}
 	// Barrier publication can fail after its rename; retain recovery guidance.
 	// docs/adr/0143-ci-checkout-preparation.md:115.
 	defer func() {
-		if returned != nil {
+		if returned != nil && mode == developerCheckout {
+			returned = errors.Join(returned, errors.New("setup may be incomplete; preserve this checkout and its pending evidence, and retry in a separate fresh clone"))
+		} else if returned != nil {
 			returned = errors.Join(returned, errors.New("CI publication may be incomplete; preserve any pending evidence and use a fresh disposable checkout"))
 		}
 	}()
-	if err := target.publish(ctx, asset{path: ".factory/runtime-publication.pending", mode: 0600}); err != nil {
+	if err := publish(asset{path: ".factory/runtime-publication.pending", mode: 0600}); err != nil {
 		return err
 	}
 	for _, entry := range plan {
-		if entry.path == ".factory-version" {
+		if entry.path == ".factory-version" || (mode == developerCheckout && !strings.HasPrefix(entry.path, ".factory/")) {
 			continue
 		}
 		if err := lease.Check(ctx); err != nil {
 			return err
 		}
-		if err := target.publishWithBackup(ctx, entry, false); err != nil {
+		if err := publish(entry); err != nil {
 			return err
 		}
 	}
@@ -83,22 +122,64 @@ func PrepareCI(ctx context.Context, root string, origin, host staging.Inspection
 	return activateCI(ctx, target, host, plan, environment, lease.Check)
 }
 
-func ciPlan(ctx context.Context, target *tree, origin, host staging.Inspection, runtime string, environment map[string]string) ([]asset, error) {
-	// Existing custody, including empty roots, is never a preparation target.
-	// docs/adr/0143-ci-checkout-preparation.md:75.
-	for _, path := range []string{".factory/bin", ".factory/assets", ".factory/backups", ".factory/installation-transactions", ".factory/installation.current", ".factory/runtime-publication.pending"} {
-		parent, name, err := target.parent(ctx, path, false)
-		if errors.Is(err, unix.ENOENT) {
-			continue
-		}
+// The lease serializes Factory writers. A developer's other tools may create
+// files concurrently, so even the barrier must be published without replacement.
+// specs/005-developer-setup.md:24.
+func publishPrivate(ctx context.Context, target *tree, destination *installationfs.Tree, entry asset) (returned error) {
+	if entry.existed || !strings.HasPrefix(entry.path, ".factory/") {
+		return errors.New("setup requires a new private destination")
+	}
+	if entry.runtime != "" {
+		return target.publishRuntime(ctx, entry)
+	}
+	parent, name, _, err := destination.Parent(ctx, entry.path, true)
+	if err != nil {
+		return err
+	}
+	stage, err := filepublish.Prepare(ctx, parent.Root, ".factory-setup-", entry.data, entry.mode)
+	if err != nil {
+		return err
+	}
+	defer func() { returned = errors.Join(returned, stage.Cleanup()) }()
+	if err := destination.Check(ctx); err != nil {
+		return err
+	}
+	if err := stage.PublishNoReplace(ctx, name); err != nil {
+		return err
+	}
+	return parent.Sync(ctx)
+}
+
+func checkoutPlan(ctx context.Context, target *tree, origin, host staging.Inspection, runtime string, environment map[string]string, mode checkoutMode) ([]asset, error) {
+	var descriptor []byte
+	var installed bool
+	if mode == developerCheckout {
+		var err error
+		descriptor, _, installed, err = target.read(ctx, ".factory/installation.current")
 		if err != nil {
 			return nil, err
 		}
-		var stat unix.Stat_t
-		err = unix.Fstatat(int(parent.Fd()), name, &stat, unix.AT_SYMLINK_NOFOLLOW)
-		closeErr := parent.Close()
-		if err == nil || !errors.Is(err, unix.ENOENT) || closeErr != nil {
-			return nil, errors.Join(closeErr, errors.New("CI runtime custody already exists or is unsafe; use a fresh disposable checkout"))
+	}
+	if !installed {
+		// Existing custody, including empty roots, is never a preparation target.
+		// docs/adr/0143-ci-checkout-preparation.md:75.
+		for _, path := range []string{".factory/bin", ".factory/assets", ".factory/backups", ".factory/installation-transactions", ".factory/installation.current", ".factory/runtime-publication.pending"} {
+			parent, name, err := target.parent(ctx, path, false)
+			if errors.Is(err, unix.ENOENT) {
+				continue
+			}
+			if err != nil {
+				return nil, err
+			}
+			var stat unix.Stat_t
+			err = unix.Fstatat(int(parent.Fd()), name, &stat, unix.AT_SYMLINK_NOFOLLOW)
+			closeErr := parent.Close()
+			if err == nil || !errors.Is(err, unix.ENOENT) || closeErr != nil {
+				if mode == developerCheckout {
+					return nil, errors.Join(closeErr, errors.New("partial or unsafe private installation; preserve existing files and use a separate fresh clone"))
+				}
+				return nil, errors.Join(closeErr, errors.New("CI runtime custody already exists or is unsafe; use a fresh disposable checkout"))
+			}
 		}
 	}
 	if origin.Runtime.Version != host.Runtime.Version || origin.Manifest.SourceRevision != host.Manifest.SourceRevision {
@@ -112,7 +193,12 @@ func ciPlan(ctx context.Context, target *tree, origin, host staging.Inspection, 
 	if err != nil {
 		return nil, err
 	}
-	after, err := installation.Selection(ctx, host, inputs)
+	var after []installation.SelectedAsset
+	if mode == developerCheckout {
+		after, err = installation.DeveloperSelection(ctx, origin, host, inputs)
+	} else {
+		after, err = installation.Selection(ctx, host, inputs)
+	}
 	if err != nil {
 		return nil, err
 	}
@@ -130,7 +216,14 @@ func ciPlan(ctx context.Context, target *tree, origin, host staging.Inspection, 
 		if !found || original.Runtime != entry.Runtime {
 			return nil, errors.New("CI origin and host selections differ")
 		}
-		data, mode, exists, identity, err := target.observe(ctx, entry.Path)
+		if installed && strings.HasPrefix(entry.Path, ".factory/") {
+			private = append(private, entry.Path)
+			if entry.Path == ".factory/installation.current" && !bytes.Equal(descriptor, entry.Data) {
+				return nil, errors.New("existing installation differs from this project release; preserve it and review the project version")
+			}
+			continue
+		}
+		data, perms, exists, identity, err := target.observe(ctx, entry.Path)
 		if err != nil {
 			return nil, err
 		}
@@ -141,26 +234,42 @@ func ciPlan(ctx context.Context, target *tree, origin, host staging.Inspection, 
 			}
 		} else {
 			public = append(public, entry.Path)
-			if !exists || mode != original.Mode || !bytes.Equal(data, original.Data) {
-				return nil, fmt.Errorf("CI public asset does not match authenticated origin: %s", entry.Path)
+			if !exists || perms != original.Mode || !bytes.Equal(data, original.Data) {
+				return nil, fmt.Errorf("public asset does not match authenticated origin: %s", entry.Path)
 			}
 		}
-		a := asset{path: entry.Path, data: entry.Data, mode: entry.Mode, previous: data, previousMode: mode, previousIdentity: identity, existed: exists}
+		a := asset{path: entry.Path, data: entry.Data, mode: entry.Mode, previous: data, previousMode: perms, previousIdentity: identity, existed: exists}
 		if entry.Runtime {
 			a.runtime, a.runtimeSHA256, a.runtimeBytes = runtime, host.Runtime.SHA256, host.BinaryBytes
 		}
 		plan = append(plan, a)
 	}
 	if _, _, found, err := target.read(ctx, ".factory/runtime-publication.pending"); err != nil || found {
+		if mode == developerCheckout {
+			return nil, errors.Join(err, errors.New("pending installation; preserve the checkout and follow recovery guidance"))
+		}
 		return nil, errors.Join(err, errors.New("CI publication is pending; use a fresh disposable checkout"))
 	}
 	git, err := ciGit(ctx, target.path, environment)
 	if err != nil {
 		return nil, err
 	}
-	remaining := 128
-	if err := ciCleanGit(ctx, target, git, 0, &remaining); err != nil {
-		return nil, err
+	if mode == developerCheckout {
+		top, err := git.run(ctx, "rev-parse", "--show-toplevel")
+		if err != nil || strings.TrimSuffix(string(top), "\n") != target.path {
+			return nil, errors.Join(err, errors.New("run factory setup at the Git checkout root"))
+		}
+		private = append(private, ".factory/runtime-publication.pending")
+		diff := []string{"diff", "--cached", "--quiet", "--no-ext-diff", "--no-textconv", "--ignore-submodules=none", "HEAD", "--"}
+		diff = append(diff, public...)
+		if _, err := git.run(ctx, append(diff, private...)...); err != nil {
+			return nil, errors.Join(err, errors.New("review staged changes to Factory assets before setup"))
+		}
+	} else {
+		remaining := 128
+		if err := ciCleanGit(ctx, target, git, 0, &remaining); err != nil {
+			return nil, err
+		}
 	}
 	tracked, err := git.run(ctx, append([]string{"ls-files", "--cached", "-z", "--"}, public...)...)
 	if err != nil || !ciPathsEqual(tracked, public) {
@@ -175,6 +284,9 @@ func ciPlan(ctx context.Context, target *tree, origin, host staging.Inspection, 
 	}
 	if err := proveIgnoreRules(ctx, ignore, environment); err != nil {
 		return nil, err
+	}
+	if installed {
+		return nil, checkExisting(ctx, target, host, descriptor)
 	}
 	priority := func(path string) int {
 		switch path {
@@ -195,6 +307,24 @@ func ciPlan(ctx context.Context, target *tree, origin, host staging.Inspection, 
 		return plan[i].path < plan[j].path
 	})
 	return plan, ctx.Err()
+}
+
+// The caller holds the exclusive root lease. Validate the complete installed
+// tree against the authenticated projection, including its public asset list.
+func checkExisting(ctx context.Context, target *tree, host staging.Inspection, descriptor []byte) (returned error) {
+	tree, err := installationfs.Open(ctx, target.path)
+	if err != nil {
+		return err
+	}
+	defer func() { returned = errors.Join(returned, tree.Close()) }()
+	if _, err = installedlayout.Validate(ctx, tree, []string{host.Runtime.Version, host.Manifest.SourceRevision, host.Runtime.SHA256}); err != nil {
+		return errors.Join(err, errors.New("existing installation failed integrity checks; preserve the checkout"))
+	}
+	current, _, exists, err := target.read(ctx, ".factory/installation.current")
+	if err != nil || !exists || !bytes.Equal(current, descriptor) {
+		return errors.Join(err, errors.New("installation changed during setup"))
+	}
+	return tree.Check(ctx)
 }
 
 // Worktree diffs must not delegate inspection to unhardened submodule readers.

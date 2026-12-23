@@ -3,6 +3,7 @@ package installation
 import (
 	"context"
 	"os"
+	"strings"
 
 	"github.com/anoop2811/software-factory-template/internal/staging"
 )
@@ -29,13 +30,33 @@ func Selection(ctx context.Context, image staging.Inspection, inputs map[string]
 // Historical selections keep their own role and descriptor closure.
 // docs/adr/0115-frozen-rc3-recipe-compatibility.md:30.
 func selectionForRoles(ctx context.Context, image staging.Inspection, inputs map[string]string, recipe []role) ([]SelectedAsset, error) {
+	return projectSelection(ctx, image, image, inputs, recipe)
+}
+
+// DeveloperSelection retains the authenticated origin's public bytes while
+// binding private files and binary identity to the native host.
+// specs/005-developer-setup.md:26.
+func DeveloperSelection(ctx context.Context, origin, host staging.Inspection, inputs map[string]string) ([]SelectedAsset, error) {
+	if origin.Runtime.Target != host.Runtime.Target {
+		if _, historical := historicalRoles(origin); historical {
+			return nil, conflict("this launcher requires the original platform; ask the team to upgrade the project first")
+		}
+	}
+	return projectSelection(ctx, origin, host, inputs, rolesForImage(host))
+}
+
+func projectSelection(ctx context.Context, origin, image staging.Inspection, inputs map[string]string, recipe []role) ([]SelectedAsset, error) {
 	var result []SelectedAsset
 	var actions []Action
 	for _, row := range recipe {
 		if row.Operation == "retire" {
 			continue
 		}
-		data, err := generate(ctx, row, image, inputs)
+		source := image
+		if !strings.HasPrefix(row.Path, ".factory/") {
+			source = origin
+		}
+		data, err := generate(ctx, row, source, inputs)
 		if err != nil {
 			return nil, err
 		}

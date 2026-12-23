@@ -1,8 +1,22 @@
 # Software Factory Template
 
-Software AI Factory bootstraps a new or existing repository for development with Codex, Claude Code and OpenCode. Give the next developer a working set of language-pack files, shared agent roles, project checks and GitHub Actions without assembling a separate setup for each tool.
+Give Codex, Claude Code and OpenCode the same project rules, separate implementation from review, and check changes with the tests your team already uses. You can start with one local command.
 
-[v0.4.0](https://github.com/anoop2811/software-factory-template/releases/tag/v0.4.0) ships one project-local Go CLI. Preview the files and role-specific procedures an agent will receive with `./factory context preview --file README.md`. Preview runs locally with zero model calls. Turn on budgeted agent runs, bounded repair loops or model-assisted PR review when you need them. [Browse the developer guide](https://softwareaifactory.sh/docs/) or [look up a command](https://softwareaifactory.sh/docs/#commands).
+**Try it without changing your project.** With the [global CLI](#install-with-homebrew) installed, run this in a Git repository that has a README. Substitute any small, non-ignored text file.
+
+```sh
+factory context preview --file README.md
+```
+
+Read the selected text and its line references before sharing it with an agent. This preview writes no Factory files and makes no model call. [Try a complete example](https://softwareaifactory.sh/docs/#try) even if you have no repository yet.
+
+| What do you want to do? | Start here |
+|---|---|
+| Build a new project | [Set up language checks, roles and CI](https://softwareaifactory.sh/docs/#setup) |
+| Use the tests and pipeline you already have | [Try one check before adopting shared files](https://softwareaifactory.sh/docs/#adopt) |
+| Keep Factory out of commits | [Record checks with local exclusions](https://softwareaifactory.sh/docs/#personal) or [keep the entire installation in a separate clone](https://softwareaifactory.sh/docs/#private) |
+| Change a feature or fix a bug | [Follow one change](https://softwareaifactory.sh/docs/#context) from the requirement through optional agent limits, checks and review |
+| Maintain an installed project | [Troubleshoot](https://softwareaifactory.sh/docs/#trouble), [preview an upgrade](#updating-the-cli-and-your-project) or [find a command](https://softwareaifactory.sh/docs/#commands) |
 
 **New in v0.4.0** · Run [`./factory ui`](#factory-console) to see which checks failed, who retried a task and what your agents reported using. [Explore a recorded session](https://softwareaifactory.sh/#console).
 

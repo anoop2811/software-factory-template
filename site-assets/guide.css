@@ -50,6 +50,18 @@ h2 { font-size: 1.3125rem; letter-spacing: -.025em; margin: 1.4rem 0 .45rem; lin
 p { max-width: 73ch; margin-bottom: .75rem; }
 main a { font-weight: 570; }
 main a:hover { text-decoration-thickness: 2px; }
+.first-look {
+  display: flex; flex-wrap: wrap; align-items: baseline; gap: .2rem 1rem; max-width: none;
+  padding: .85rem 1rem; background: var(--card-blue); border-radius: 6px;
+}
+.first-look a { font-weight: 700; }
+.first-look span { font-size: .95rem; }
+.choices, .excerpt { margin: 1rem 0 1.5rem; }
+.choices dt { font: 650 1rem/1.5 var(--sans); color: var(--ink); padding: 0; }
+.excerpt { border-left: 3px solid var(--link); padding: .3rem 1rem; }
+article details { border-block: 1px solid var(--rule); margin: 1.15rem 0; }
+article summary { color: var(--link); font-weight: 650; cursor: pointer; padding: .8rem 0; }
+article summary:hover { text-decoration: underline; }
 .routes, .rows { border-top: 1px solid var(--rule); margin: 1.25rem 0 1.75rem; }
 .routes a, .rows a {
   display: flex; align-items: center; gap: 1rem; padding: 1rem .4rem;

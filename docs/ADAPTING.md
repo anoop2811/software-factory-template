@@ -2,14 +2,20 @@
 
 ## Set up a project
 
-Before running v0.4.0 setup, decide what should reach the team repository.
+Choose the smallest change that helps with the work in front of you. The first two options use the global CLI. They do not require `init`.
 
-- [New project](https://softwareaifactory.sh/docs/#setup) — install the CLI, agent roles and CI together.
-- [Existing CI](https://softwareaifactory.sh/docs/#adopt) — start on a clean branch. Inspect new files and changes to CODEOWNERS, Makefile, agent settings and ignore rules before staging. Keep the generated workflow out of the commit if the team is keeping its pipeline.
-- [Personal use](https://softwareaifactory.sh/docs/#private) — work in a separate clone without a remote and bring back only selected application changes. Git ignore patterns cannot hide edits to tracked files.
+| Goal | What to use | What Git sees |
+|---|---|---|
+| Understand an unfamiliar change | [Preview the requirement and code](https://softwareaifactory.sh/docs/#try) | No Factory files written by preview |
+| Record local checks in your usual checkout | [Personal check history](https://softwareaifactory.sh/docs/#personal) | Two excluded paths, still visible with `git status --ignored` |
+| Use the full setup privately | [Separate clone without a remote](https://softwareaifactory.sh/docs/#private) | The original sees only the patch you choose to apply. Git in the clone sees its own files |
+| Start a project or share roles and checks | [New project](https://softwareaifactory.sh/docs/#setup) or [existing team](https://softwareaifactory.sh/docs/#adopt) | Review generated files and changes to workflows, ownership, build targets and agent settings |
 
-Once you have chosen the checkout, use the [installation instructions](https://github.com/anoop2811/software-factory-template#install-without-homebrew)
-or run the installed Homebrew CLI from its root.
+Ignore rules do not hide tracked edits. Files committed and later deleted remain in history. Keep private wiki pages, lessons and context files in the separate clone if they should never enter the team's repository. Context preview rejects ignored inputs. Git exclusions do not restrict what tools can send to providers.
+
+### Install the shared project files
+
+Only run this in a checkout where you want full initialization. Check `gh auth status` and use the [checksum-checked installer](https://github.com/anoop2811/software-factory-template#install-without-homebrew) or the global CLI.
 
 ```sh
 factory init --ref v0.4.0 --pack go
@@ -161,11 +167,7 @@ Run `./factory doctor` between each step to inspect configuration and isolated g
 
 ## Upgrading
 
-From an existing v0.1.6 project, preview the migration with the v0.4.0 installer:
-
-```sh
-curl -fsSL https://softwareaifactory.sh/install.sh | sh -s -- upgrade --ref v0.4.0 --dry-run --json
-```
+For a v0.1.6 project, use the [checksum-checked migration steps](https://github.com/anoop2811/software-factory-template#upgrade-from-v016-to-the-go-factory) for preview and confirmation. Keep the same explicit target on both commands.
 
 Inspect the proposed replacements, retirements, recovery files and blockers.
 The upgrader preserves application code and project settings in `factory.yaml`. Unrecognized or customized required factory files can block automatic migration.

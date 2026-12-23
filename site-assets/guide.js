@@ -50,7 +50,8 @@ window.addEventListener('popstate', event => {
   if (!Number.isFinite(entry?.guideY)) return;
   requestAnimationFrame(() => {
     if (history.state !== entry) return;
-    if (document.activeElement === document.body || document.activeElement.closest('[hidden]')) {
+    const focused = document.activeElement;
+    if (!focused || focused === document.body || focused.closest('[hidden]')) {
       document.getElementById('reading').focus({preventScroll: true});
     }
     window.scrollTo(0, entry.guideY);

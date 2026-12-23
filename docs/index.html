@@ -51,20 +51,22 @@
   <aside>
     <nav id="topics" aria-label="Guides">
       <a href="#start">Overview</a>
-      <h2>Get started</h2>
+      <a href="#try">Try without setup</a>
+      <h2>Choose a setup</h2>
       <a href="#setup">Start a new project</a>
       <a href="#adopt">Keep existing CI</a>
-      <a href="#private">Keep Factory local</a>
-      <a href="#upgrade">Upgrade a project</a>
-      <a href="#harnesses">Choose a coding agent</a>
+      <a href="#personal">Run a local check</a>
+      <a href="#private">Keep Factory private</a>
+      <a href="#harnesses">Assign agent roles</a>
       <h2>Walk through a change</h2>
       <a href="#context">Choose evidence</a>
       <a href="#limits">Budget an attempt</a>
       <a href="#check">Test the change</a>
       <a href="#console">Inspect the results</a>
       <a href="#review">Prepare a PR</a>
-      <h2>Reference</h2>
+      <h2>Maintain a project</h2>
       <a href="#trouble">Troubleshoot</a>
+      <a href="#upgrade">Upgrade a project</a>
       <a href="#commands">Commands by task</a>
     </nav>
   </aside>
@@ -82,84 +84,163 @@
       <p role="status"></p>
       <div class="rows"></div>
     </div>
-    <article id="start">
-      <h1>Where are you <em>starting?</em></h1>
-      <p>Use the same project rules and checks with Codex, Claude Code and OpenCode. Choose where Factory v0.4.0 should live.</p>
+    <article id="start" data-terms="overview start here">
+      <h1>What are you <em>working on?</em></h1>
+      <p>Factory helps you give a coding agent the right requirement, limit its attempts and check the result with your own tests. Use just the parts you need.</p>
+      <p class="first-look"><a href="#try">Try it without changing your repo</a> <span>One command. No agent or CI setup.</span></p>
       <div class="routes">
         <a href="#setup">
           <svg viewBox="0 0 56 56" aria-hidden="true"><path fill="var(--card-blue)" d="M5 13h17l5 6h22v26H5z"/><path d="M5 25h46l-4 20H5l4-20"/><path d="M25 29v12m-6-6h12"/></svg>
-          <span><strong>I’m starting a new project</strong>Set up shared agent roles, checks and a GitHub Actions workflow.</span>
+          <span><strong>I’m building something new</strong>Turn the first requirement into a test. Set up shared roles, checks and CI.</span>
         </a>
         <a href="#adopt">
           <svg viewBox="0 0 56 56" aria-hidden="true"><path fill="var(--card-warm)" d="m5 33 23 12 23-12-23-12z"/><path fill="var(--sheet)" d="m5 24 23 12 23-12-23-12z"/><path d="M28 26V5m-7 7 7-7 7 7"/></svg>
-          <span><strong>We already have a project and CI</strong>Try Factory on a branch. Keep your current pipeline and review what changes.</span>
+          <span><strong>We already have tests and CI</strong>Run an existing check locally. Decide later which tools the team should share.</span>
         </a>
         <a href="#private">
           <svg viewBox="0 0 56 56" aria-hidden="true"><rect x="10" y="23" width="36" height="26" rx="5" fill="var(--card-violet)"/><path d="M17 23v-7a11 11 0 0 1 22 0v7M28 34v6"/><circle cx="28" cy="33" r="2"/></svg>
-          <span><strong>I want to keep Factory local</strong>Keep your wiki, memory and context in a separate clone. Bring back only the code.</span>
+          <span><strong>I want Factory out of my commits</strong>Choose what stays on your machine and what goes into the pull request.</span>
         </a>
       </div>
-      <h2>Already set up? Walk through a change</h2>
-      <p>The refund policy says 30 days. The code says 14. Follow the change from the original requirement to a reviewable diff. You can finish without calling a model.</p>
-      <p><a href="#context">Start the refund example</a> · <a href="#commands">Explore commands by task</a></p>
-      <p class="next">Maintaining an installation? <a href="#upgrade">Upgrade it</a> or <a href="#trouble">diagnose a failure</a>.</p>
+      <h2>Follow a change from request to review</h2>
+      <p>A customer asks for a refund on day 21. The policy says 30 days. The code says 14. <a href="#context">Work through the example</a> by hand or with Codex, Claude Code or OpenCode.</p>
+      <p class="next">Already using Factory? <a href="#trouble">Diagnose a failure</a> · <a href="#upgrade">Upgrade</a> · <a href="#commands">Find a command</a></p>
     </article>
 
-    <article id="setup" data-terms="init install brew homebrew typescript new project">
+    <article id="try" data-terms="try preview first look read only no setup no init no files zero changes global">
+      <h1>Compare a rule <em>with the code</em></h1>
+      <p>What would you show a developer who needs to fix a bug? Start with the same material for an agent. Preview it locally without installing Factory in your project or contacting a model.</p>
+      <h2>Get the command</h2>
+      <p>Already have <code>factory</code> on your path? Skip this step. Otherwise review the <a href="https://github.com/anoop2811/homebrew-tap/blob/main/Formula/factory.rb">Homebrew formula</a> and install it once on your machine.</p>
+      <pre><code>brew install anoop2811/tap/factory</code></pre>
+      <h2>Try it in a Git project</h2>
+      <p>Run this from the repository root. If there’s no README, substitute a small, non-ignored text file.</p>
+      <pre><code>factory context preview --file README.md</code></pre>
+      <p>Read the text, line numbers and digest. To add the implementation or a test, repeat <code>--file</code> with its path. Check for omissions and sensitive text before sharing anything.</p>
+      <details>
+        <summary>Try the refund example in a temporary folder</summary>
+        <p>This creates two sample files and a Git repository in a new temporary directory. It leaves your current directory alone.</p>
+        <pre><code>(
+  demo=$(mktemp -d) &amp;&amp; cd "$demo" &amp;&amp; git init -q || exit 1
+  printf '%s\n' 'Refunds are available within 30 days.' &gt; README.md
+  printf '%s\n' 'package billing' 'const RefundDays = 14' &gt; refund.go
+  factory context preview --file README.md --file refund.go
+)</code></pre>
+      </details>
+      <h2>What to look for</h2>
+      <p>In the example, the customer asks for a refund on day 21. Here are two lines from the preview.</p>
+      <dl class="excerpt">
+        <dt>README.md</dt><dd>Refunds are available within 30 days.</dd>
+        <dt>refund.go</dt><dd><code>const RefundDays = 14</code></dd>
+      </dl>
+      <p>The code would reject that customer. The written policy would accept them. Ask the policy owner which rule is current before turning either number into a test.</p>
+      <p>Preview stops here. No input has been sent to an agent. <code>factory</code> runs the machine-wide CLI. Later, if you choose project setup, <code>./factory</code> runs the version installed in that checkout.</p>
+      <p class="next">Next <a href="#personal">Record a check locally</a> or <a href="#context">follow the refund change</a>.</p>
+    </article>
+
+    <article id="setup" data-terms="init install brew homebrew java typescript new project idea prototype">
       <h1>Start a <em>new project</em></h1>
-      <p>In a new directory, run <code>git init</code>. Factory adds development tools and CI. You supply the application code and its tests.</p>
-      <h2>Install the CLI</h2>
-      <p>Use macOS 15+ or Ubuntu 24.04+ on arm64 or amd64. Sign in with <code>gh auth login</code> if needed.</p>
+      <p>Start with one behavior you can test. Under a 30-day policy, a customer on day 21 should get a refund. You supply the code and tests.</p>
+      <h2>Prepare an empty Git repository</h2>
+      <p>Run <code>git init</code> in a new directory on macOS 15+ or Ubuntu 24.04+ (arm64 or amd64). Sign in with <code>gh auth login</code> if needed.</p>
       <pre><code>brew install anoop2811/tap/factory
 gh auth status</code></pre>
       <p>Without Homebrew, choose <code>init</code> in the <a href="https://github.com/anoop2811/software-factory-template#install-without-homebrew">checksum-checked installer</a> and skip to Doctor.</p>
       <h2>Choose a language pack</h2>
-      <p>Review the prompts for your project and team. You can leave paid PR review off.</p>
+      <p>A pack supplies language-specific checks. Leave optional paid PR review off to start.</p>
       <pre><code>factory init --ref v0.4.0 --pack go</code></pre>
-      <p>Use <code>typescript</code> or <code>go,typescript</code> for other stacks. The <code>none</code> pack still installs core files and CI.</p>
+      <p>Other choices include <code>typescript</code>, <code>java</code> and <code>go,typescript</code>. The <code>none</code> pack still writes core files and CI.</p>
       <h2>Check the installation</h2>
       <pre><code>./factory doctor</code></pre>
-      <p>Read the warnings. An inactive <a href="https://github.com/anoop2811/software-factory-template/blob/main/docs/HOOKS.md#full-pre-push-checks">local Git hook</a> can be intentional. Review the generated files, including <code>factory.yaml</code>, agent settings and <code>.github/workflows/factory.yml</code>. Check that the configured command suits your app, then make your first commit before running a loop.</p>
-      <p class="next">Next <a href="#harnesses">Choose an agent</a> or <a href="#context">try a change by hand</a>.</p>
+      <p>Doctor exercises Factory’s safeguards. A healthy result tells you nothing yet about the refund rule. Read warnings, including any inactive <a href="https://github.com/anoop2811/software-factory-template/blob/main/docs/HOOKS.md#full-pre-push-checks">local Git hook</a>.</p>
+      <h2>Make the first test meaningful</h2>
+      <p>Write down the agreed rule. Add a test that fails for the old behavior and check that it fails for the reason you expect. Make sure <code>check_command</code> in <code>factory.yaml</code> runs your actual tests. Review the agent settings, ownership rules and generated workflow before the first commit. A loop needs at least one commit.</p>
+      <p class="next">Next <a href="#harnesses">Give an agent a role</a> or <a href="#check">run the check yourself</a>.</p>
     </article>
 
-    <article id="adopt" data-terms="adopt existing repo repository team ci pipeline no ci integration">
+    <article id="adopt" data-terms="adopt existing repo repository team ci pipeline no ci integration monorepo">
       <h1>Keep your <em>existing CI</em></h1>
-      <p>Use Factory to run the same checks developers already trust. Start in a clean checkout. If your original checkout must stay untouched, use a <a href="#private">separate clone</a>.</p>
-      <h2>Know what setup will write</h2>
-      <p>v0.4.0 adds <code>.github/workflows/factory.yml</code> even with review off. It preserves other workflows and stops if that path is occupied. There is no skip-CI switch. Setup can also change <code>CODEOWNERS</code>, <code>Makefile</code>, <code>.gitignore</code> and agent configuration.</p>
-      <p>Already using Factory? <a href="#upgrade">Upgrade instead</a>. Otherwise install the CLI with <code>brew install anoop2811/tap/factory</code> if needed. Check <code>gh auth status</code> and look for uncommitted work at the project root.</p>
+      <p>Your team already knows how to test a change. Start by running that same command locally. Share Factory only when you know which problem it solves for the team.</p>
+      <h2>Choose the smallest useful step</h2>
+      <dl class="choices">
+        <dt>Investigate a bug</dt><dd><a href="#try">Compare the issue and the code</a> without writing Factory files.</dd>
+        <dt>Repeat a test</dt><dd><a href="#personal">Keep a local check history</a> without changing tracked files.</dd>
+        <dt>Try all the tools</dt><dd><a href="#private">Use a separate clone</a> if build scripts, configuration and CI must stay untouched in the original.</dd>
+      </dl>
+      <h2>Ready to share agent rules?</h2>
+      <p>Use a branch for a reviewable team change. <strong>v0.4.0 has no skip-CI switch.</strong> Even with PR review off, <code>init</code> adds <code>.github/workflows/factory.yml</code>. It preserves other workflows and stops if that path is occupied. It can also change CODEOWNERS, Makefile, ignore rules and agent settings.</p>
+      <p>Already using Factory? <a href="#upgrade">Upgrade instead</a>. Otherwise, <a href="#try">install the global CLI</a>, check <code>gh auth status</code> and start with a clean checkout. Remove any <a href="#personal">personal setup</a> first.</p>
       <pre><code>git status --short --untracked-files=all</code></pre>
-      <h2>Try it on a branch</h2>
-      <p>Start only when the checkout is clean. Choose your pack and decline optional PR review. A branch isolates the commit history, but setup still changes this checkout.</p>
+      <p>If the checkout is clean, choose your pack and decline optional PR review. Setup changes the working files on this branch.</p>
       <pre><code>git switch -c try-factory &amp;&amp; factory init --ref v0.4.0 --pack go</code></pre>
-      <p>Set <code>check_command</code> in <code>factory.yaml</code> to your existing test command. For a monorepo, check which packages it exercises from the repository root.</p>
-      <h2>Keep CI out of your change</h2>
-      <p>Inspect tracked changes, new files and any <code>.factory-backup.*</code> copies. Move only the newly generated <code>factory.yml</code> outside the repository before staging. Keep your team’s ownership rules and build targets. Review every change to shared files.</p>
+      <h2>Review the change before pushing</h2>
+      <p>Inspect tracked changes, new files and any <code>.factory-backup.*</code> copies. If CI should stay unchanged, move only the newly generated workflow outside the repository before staging. Keep your ownership rules and build targets.</p>
       <pre><code>git status --short --untracked-files=all
 git diff
 ./factory doctor</code></pre>
-      <p>Stage only reviewed paths. Before committing, check <code>git diff --cached</code> and <code>git status --short -- .github/workflows</code>. Expect no workflow changes. Run your usual tests too. Changes to scripts or build targets can affect CI even when its YAML stays the same.</p>
-      <p class="next">Next <a href="#context">Try one change</a> before deciding what to share.</p>
+      <p>Set <code>check_command</code> to the existing test command. For a monorepo, confirm which packages it runs from the root. Run your usual tests again. A Makefile or script change can affect CI even when its YAML stays the same.</p>
+      <p>Stage only reviewed paths. Inspect <code>git diff --cached</code>. Expect no changes from <code>git status --short -- .github/workflows</code>. If any shared change is unacceptable, keep the experiment in a separate clone.</p>
+      <p class="next">Next <a href="#harnesses">Try the roles with your agent</a> or <a href="#review">prepare a review</a>.</p>
+    </article>
+
+    <article id="personal" data-terms="personal local checks no init git status info exclude .gitignore no ci untracked existing tests">
+      <h1>Keep a <em>local check history</em></h1>
+      <p>Record a test result in your usual checkout and find it again later without changing CI.</p>
+      <p>Use the <a href="#try">global CLI</a> with two ignored paths. Skip <code>init</code>. It adds no roles, hooks or workflows. <strong>Git can still show ignored files.</strong> If the original checkout must have no Factory files, <a href="#private">use a separate clone</a>.</p>
+      <h2>1. Check for an existing setup</h2>
+      <p>Start at the root of a Git project with at least one commit. If <code>factory.yaml</code>, <code>.factory</code> or the project launcher <code>./factory</code> already exists, stop. Never cover up a team configuration with ignore rules.</p>
+      <pre><code>git status --short --ignored -- factory.yaml .factory factory
+git ls-files -- factory.yaml .factory factory</code></pre>
+      <p>Check the filesystem too, including hidden directories. If you have a shared installation, use <code>./factory doctor</code> there.</p>
+      <h2>2. Exclude only your local settings and run history</h2>
+      <p>Run <code>git rev-parse --git-path info/exclude</code>. Add these two lines to the file it names. Preserve any existing entries. The file belongs to this clone, including its linked worktrees.</p>
+      <pre><code>/factory.yaml
+/.factory/</code></pre>
+      <p>Confirm both paths match your local rules before creating files. Stop if either is missing.</p>
+      <pre><code>git check-ignore -v -- factory.yaml .factory/</code></pre>
+      <h2>3. Pick one trusted command</h2>
+      <p>Create <code>factory.yaml</code> in the project root with this single line. This example checks unstaged changes for whitespace errors and conflict markers. For a real test, replace the quoted command with one you already run, such as <code>go test ./...</code>.</p>
+      <pre><code>loop_check_command: "git diff --check"</code></pre>
+      <p>Preview the command. If it is the one you intended, run it once. In manual mode the harness name identifies the task. Factory starts no coding agent. Your own command may still write files or contact services.</p>
+      <pre><code>factory loop plan --harness codex --session local --task baseline</code></pre>
+      <pre><code>factory loop run --mode manual --harness codex --session local --task baseline</code></pre>
+      <h2>4. Read the result and check what Git sees</h2>
+      <pre><code>factory loop status --session local --task baseline
+git status --short
+git status --short --ignored -- factory.yaml .factory</code></pre>
+      <p>Look for <code>manual_passed</code> or <code>manual_failed</code>. The ordinary status should show only your own work. The last command should show both Factory paths with <code>!!</code>. A forced add can still stage them.</p>
+      <p>With the v0.4.0 global CLI, run <code>factory ui --no-history</code> to see <code>local / baseline</code>. Keep the URL private. Use a new task ID for the next run.</p>
+      <details>
+        <summary>How do I undo this?</summary>
+        <p>Stop the Console and any runs. Save any results you need. Move only the <code>factory.yaml</code> and <code>.factory/</code> you created outside the checkout, then remove just your two entries from the local exclude file. Check Git status again before committing or installing the shared setup.</p>
+      </details>
+      <p class="next">Next <a href="#adopt">Consider team adoption</a> or <a href="#private">keep a full setup separate</a>.</p>
     </article>
 
     <article id="private" data-terms="private local only git exclude wiki memory ignore remote clone personal sandbox">
-      <h1>Keep Factory <em>local</em></h1>
-      <p>Use a separate clone when you want the tools for yourself and only the application patch belongs in the team repo.</p>
-      <h2>Isolate your work</h2>
+      <h1>Keep Factory <em>private</em></h1>
+      <p>Want the full setup without a single Factory file in the team checkout? Work in a separate clone, then bring back just the application patch.</p>
+      <dl class="choices">
+        <dt>Read files only</dt><dd><a href="#try">Preview selected files</a> in your regular checkout. No Factory files or Git settings are needed.</dd>
+        <dt>Keep local results</dt><dd><a href="#personal">Record a check</a> in the same checkout. Local exclusions keep ordinary status clean. Git can still list the files.</dd>
+        <dt>Use all the tools</dt><dd>Follow the steps below. The original checkout stays untouched until you apply your patch. Git in the trial clone can see the generated files.</dd>
+      </dl>
+      <p>Git pushes commits. If you commit private files and delete them in a later commit, the earlier versions remain in history. Keep them out of every commit you share.</p>
+      <h2>1. Create a separate copy</h2>
       <p>Run this from the original repository root in a new terminal. The clone starts from committed work. Keep the terminal open for the return trip.</p>
       <pre><code>original=$(git rev-parse --show-toplevel) &amp;&amp;
 trial=$(mktemp -d) &amp;&amp;
 git clone --no-local "$original" "$trial/app" &amp;&amp;
 git -C "$trial/app" remote remove origin &amp;&amp;
 cd "$trial/app"</code></pre>
-      <p>Check <code>pwd</code> points to the new clone and <code>git remote -v</code> is empty. If either check fails, stop. For long-term notes, use a private directory outside the project instead of temporary storage.</p>
-      <h2>Work inside the clone</h2>
+      <p>Check <code>pwd</code> points to the new clone and <code>git remote -v</code> is empty. If either check fails, stop. Temporary folders may be cleared. For a lasting workspace, set <code>trial</code> to a new private directory outside the original repository instead of using <code>mktemp</code>.</p>
+      <h2>2. Set up only the copy</h2>
       <p>Install the CLI with <code>brew install anoop2811/tap/factory</code> if needed. Check <code>gh auth status</code>, then run setup here. Pick the appropriate pack, leave review off and keep Factory files, context requests, <code>wiki/</code> and <code>memory/</code> in this copy.</p>
       <pre><code>factory init --ref v0.4.0 --pack go &amp;&amp; ./factory doctor</code></pre>
-      <p><code>.factory/</code> is ignored by default. Wiki and memory files can be committed. Git exclusions cannot hide edits to tracked files. The <code>--local</code> option selects a source build. It does not make a checkout private.</p>
+      <p>Keep personal material in this copy. <code>wiki/</code>, <code>memory/</code> and context files can be tracked. Context preview rejects ignored files and paths under <code>.factory/</code>. If you want to select notes as evidence, keep them in ordinary files in this separate clone.</p>
+      <p><strong>Avoid hiding tracked edits.</strong> Ignore rules cannot conceal existing tracked changes. The <code>--local</code> option selects a source build and has no effect on privacy.</p>
       <p>Removing the remote only prevents the usual push to origin. Setup downloads assets. Agents, checks and review services can still send data elsewhere. Use <a href="#context">the manual path</a> for the example.</p>
-      <h2>Bring back only the application change</h2>
+      <h2>3. Bring back only the application change</h2>
       <p>After checking your change, replace <code>refund.go</code> with the tracked application and test paths you intend to share. Inspect every line. This example omits untracked files.</p>
       <pre><code>git diff --binary HEAD -- refund.go &gt; "$trial/refund.patch"
 git apply --stat "$trial/refund.patch"
@@ -168,6 +249,7 @@ git diff HEAD -- refund.go</code></pre>
       <pre><code>cd "$original" &amp;&amp; git apply --check "$trial/refund.patch"</code></pre>
       <p>When ready, apply the reviewed change, inspect the result and run your team’s checks. Keep the clone until you have saved any notes you need.</p>
       <pre><code>git apply "$trial/refund.patch" &amp;&amp; git status --short</code></pre>
+      <p class="next">Next <a href="#review">Inspect the change before opening a PR</a></p>
     </article>
 
     <article id="upgrade" data-terms="upgrade migrate migration rollback recovery">
@@ -185,21 +267,28 @@ git diff HEAD -- refund.go</code></pre>
       <p class="next">Interrupted? <a href="https://github.com/anoop2811/software-factory-template/blob/main/docs/UPGRADING.md#interrupted-upgrades-and-rollback">Recovery and rollback</a></p>
     </article>
 
-    <article id="harnesses" data-terms="codex claude opencode agents sync">
-      <h1>Choose a <em>coding agent</em></h1>
-      <p>One initialization prepares the repository for Codex, Claude Code and OpenCode. Install and sign in to the client you want to use separately.</p>
-      <h2>Check the integration</h2>
-      <p>Start with a local wiring check. Replace <code>codex</code> with <code>claude</code> or <code>opencode</code> for your client.</p>
+    <article id="harnesses" data-terms="codex claude opencode agents roles sync implementer reviewer spec-writer">
+      <h1>Give your agent <em>one job</em></h1>
+      <p>When the same agent writes a fix and decides what counts as passing, it can make the test easier. Separate the test, the implementation and the review.</p>
+      <h2>Check the client you use</h2>
+      <p>One full initialization prepares project files for Codex, Claude Code and OpenCode. Install and sign in to your preferred client separately. Substitute <code>claude</code> or <code>opencode</code> below as needed.</p>
       <pre><code>./factory eval structural --harness=codex</code></pre>
-      <p>This checks configuration. It does not run a model or prove that a client will honor every instruction.</p>
-      <h2>Work from your repository</h2>
-      <p>Launch your client as usual. Give concurrent edits separate working trees to avoid overwriting changes. Interactive chats do not appear in the Factory Console.</p>
-      <p class="next">Next <a href="#context">Choose evidence for the refund example</a></p>
+      <p>A pass means the expected configuration is present. This local check launches no model. Each client has its own hook support and permissions.</p>
+      <h2>Hand off the refund change</h2>
+      <dl class="choices">
+        <dt>Spec writer</dt><dd>“Write a failing test for a refund on day 21. Cover the last eligible day and the next day too.”</dd>
+        <dt>Implementer</dt><dd>“Fix the cutoff. Leave the tests unchanged.” A configured hook can deny edits to matching test paths when the client supplies the implementer role.</dd>
+        <dt>Reviewer</dt><dd>“Compare the patch with the approved policy. Did the tests stay intact? What happens on day 31?”</dd>
+      </dl>
+      <p>Assign these roles through the client. Pasting the words into an ordinary chat does not activate a hook or start an automated sequence. See <a href="https://github.com/anoop2811/software-factory-template/blob/main/docs/HOOKS.md">what the hooks enforce</a>.</p>
+      <p>Run the client in your chosen checkout. Use separate working copies for concurrent edits. Ordinary chats can cost money and stay outside Factory’s budgets and Console.</p>
+      <p class="next">Next <a href="#context">Choose what to share</a> or <a href="#limits">limit an agent run</a>.</p>
     </article>
 
     <article id="context" data-terms="context skills catalog preview evidence">
       <h1>Which rule should the <em>code follow?</em></h1>
       <p>A customer asks for a refund on day 21. The README allows 30 days, but the code stops at 14. Before anyone edits the code, confirm which policy applies.</p>
+      <p>The commands below use an <a href="#start">installed project</a>. With only the global CLI, <a href="#try">preview the same example</a>.</p>
       <h2>Start with the source</h2>
       <p>In this example the product owner confirms 30 days. Substitute a real requirement and source file from your project. Preview exactly what you would share with an agent.</p>
       <pre><code>./factory context preview --file README.md --json</code></pre>
@@ -287,6 +376,8 @@ git diff HEAD</code></pre>
     <article id="trouble" data-terms="troubleshoot failed failure error blocked doctor prereq">
       <h1>Find the <em>problem</em></h1>
       <p>Start with the symptom. Keep the original terminal output until you understand the failure.</p>
+      <h2>I see Factory files in Git</h2>
+      <p>Run <code>git status --short --ignored</code>. Entries marked <code>!!</code> are ignored. A <code>??</code> file can be staged, and a modified tracked file needs review. Inspect <code>git diff --cached</code> before committing. If setup changed shared files, preserve your work before undoing any changes. For future work, <a href="#private">choose a different level of isolation</a>.</p>
       <h2>The CLI can’t find a command</h2>
       <p>Compare <code>factory help</code> with <code>./factory help</code>. Homebrew installs the global command. If the local copy lacks <code>ui</code>, check its version in <code>.factory/installation.current</code> and <a href="#upgrade">preview an upgrade</a>.</p>
       <h2>Factory cannot plan a loop</h2>
@@ -304,7 +395,7 @@ git diff HEAD</code></pre>
 
     <article id="commands" data-terms="cli commands flags help reference index">
       <h1>Which command <em>do I need?</em></h1>
-      <p>Start with the decision you need to make. Use <code>factory init</code> to set up a project, then run <code>./factory</code> from that project for the examples below.</p>
+      <p>Use <code>factory</code> for a <a href="#try">read-only preview</a> or a <a href="#personal">personal check</a>. After project setup, use <code>./factory</code> to run the version selected by the project.</p>
       <h2>Get the project ready</h2>
       <dl>
         <dt>help</dt><dd>Unsure which commands your installed version has? Run <code>./factory help</code> in this checkout before following a teammate’s example.</dd>

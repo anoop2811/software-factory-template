@@ -1,6 +1,13 @@
 # Factory CLI reference
 
-The [v0.4.0 stable release](https://github.com/anoop2811/software-factory-template/releases/tag/v0.4.0) provides one project command, `./factory`. Use it to bootstrap language packs and CI, configure Codex, Claude Code and OpenCode, run checks, plan agent work and upgrade the installation. Start with `./factory help`. Options such as `--json` and `--dry-run` belong to particular commands.
+## Which command should I use?
+
+The [v0.4.0 release](https://github.com/anoop2811/software-factory-template/releases/tag/v0.4.0) has two ways to invoke the same CLI.
+
+- **Before project setup**, use the machine-wide `factory` command. Run `factory context preview --file README.md` from a Git project to inspect a file without adding Factory files or calling a model. Choose a non-ignored text file that exists.
+- **After project setup**, use `./factory` from the repository root. It selects the installed project runtime. Run `./factory doctor` to see what is active before relying on a check.
+
+If you want a record of test runs without adding workflows, see [personal checks](https://softwareaifactory.sh/docs/#personal). If you need the full setup outside your working repository, use a [separate clone](https://softwareaifactory.sh/docs/#private). The `--local` flag selects a source build. It has no effect on Git visibility.
 
 The v0.4.0 scaffold includes the updated README. An existing project keeps its own README during an upgrade. If yours still describes v0.2.0 as pending, use this reference and the [upgrade guide](UPGRADING.md).
 

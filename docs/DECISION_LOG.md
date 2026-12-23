@@ -10104,3 +10104,22 @@ workflow and changed CODEOWNERS, Makefile and .gitignore. A separate clone
 let us move the generated workflow aside, run a failing then passing manual
 check and return just the application change. Keep this evidence scoped to
 that example. Guard the font build against writes in a source checkout.
+
+## Decision 222 (2026-12-23 UTC) — let developers choose how much to adopt
+
+Lead with a useful task before asking for a repository installation. Keep
+the global command distinct from the installed project launcher. Organize
+the guide around the work a developer needs to do, from clarifying an idea
+through changing, checking and maintaining an existing application.
+
+Distinguish a read-only context preview, personal checks with clone-local
+exclusions, full setup in a separate clone and shared project setup.
+Explain the Git and data boundaries of each. Never hide tracked changes,
+recommend a blanket ignore rule or promise a private execution mode.
+
+Observed in a disposable Git checkout on macOS arm64 with the published
+v0.4.0 bootstrap: context preview read an application and a requirement
+before initialization. A manual loop using a local factory.yaml recorded
+a check in .factory/ and the Console displayed it. With both paths in
+the clone's info/exclude, ordinary status stayed clean and status with
+--ignored listed them. Ignored source files were ineligible for preview.

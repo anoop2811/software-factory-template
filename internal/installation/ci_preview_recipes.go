@@ -79,6 +79,6 @@ var ciInlineInventoryCopiedRecipe = map[string]string{
 // recipes independent of the new preparation code. specs/005-developer-setup.md:31.
 var ciSetupRecipe = func() map[string]string {
 	recipe := maps.Clone(ciNoNPMRecipe)
-	recipe["internal/initcmd/ci.go"] = "16d7a1c33c7799ed7f3e2b3a14ace15dfcc12a103364bc0456bc4785e4d2d66a"
+	recipe["internal/initcmd/ci.go"] = "682e706a75e4a7b8a5b7e0a207da675da4c86dba79b7f364474d18ea27b9d0b2"
 	return recipe
 }()

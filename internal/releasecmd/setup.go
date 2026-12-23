@@ -25,7 +25,7 @@ and authenticated gh access. Existing files and CI configuration stay intact.
 // RunSetup uses a trusted global CLI even when the pinned release predates setup.
 // specs/005-developer-setup.md:29.
 func RunSetup(ctx context.Context, args []string, environment map[string]string, stdout, stderr io.Writer) (status int) {
-	if len(args) == 1 && (args[0] == "--help" || args[0] == "-h") {
+	if len(args) == 1 && (args[0] == "--help" || args[0] == "-h" || args[0] == "help") {
 		if output.WriteEvent(ctx, stdout, []byte(setupUsage)) != nil {
 			return 1
 		}
@@ -65,6 +65,9 @@ func RunSetup(ctx context.Context, args []string, environment map[string]string,
 			return fail(fmt.Errorf("cannot authenticate project origin: %w", err))
 		}
 		defer func() { status = origin.finish(stderr, status) }()
+		if origin.options.Revision != pin.revision {
+			return fail(errors.New("origin revision differs from the pinned project release"))
+		}
 	}
 	if err := initcmd.PrepareDeveloper(ctx, root, origin.image, host.image, filepath.Join(host.staged, "bin/factory-runtime"), environment); err != nil {
 		var ownership *native.OwnershipError

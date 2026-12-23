@@ -80,6 +80,19 @@ func prepareCheckout(ctx context.Context, root string, origin, host staging.Insp
 	if err := lease.Check(ctx); err != nil {
 		return err
 	}
+	publish := func(entry asset) error {
+		return target.publishWithBackup(ctx, entry, false)
+	}
+	if mode == developerCheckout {
+		destination, err := installationfs.Open(ctx, path)
+		if err != nil {
+			return err
+		}
+		defer func() { returned = errors.Join(returned, destination.Close()) }()
+		publish = func(entry asset) error {
+			return publishPrivate(ctx, target, destination, entry)
+		}
+	}
 	// Barrier publication can fail after its rename; retain recovery guidance.
 	// docs/adr/0143-ci-checkout-preparation.md:115.
 	defer func() {
@@ -89,7 +102,7 @@ func prepareCheckout(ctx context.Context, root string, origin, host staging.Insp
 			returned = errors.Join(returned, errors.New("CI publication may be incomplete; preserve any pending evidence and use a fresh disposable checkout"))
 		}
 	}()
-	if err := publishCheckout(ctx, target, asset{path: ".factory/runtime-publication.pending", mode: 0600}, mode); err != nil {
+	if err := publish(asset{path: ".factory/runtime-publication.pending", mode: 0600}); err != nil {
 		return err
 	}
 	for _, entry := range plan {
@@ -99,7 +112,7 @@ func prepareCheckout(ctx context.Context, root string, origin, host staging.Insp
 		if err := lease.Check(ctx); err != nil {
 			return err
 		}
-		if err := publishCheckout(ctx, target, entry, mode); err != nil {
+		if err := publish(entry); err != nil {
 			return err
 		}
 	}
@@ -112,22 +125,14 @@ func prepareCheckout(ctx context.Context, root string, origin, host staging.Insp
 // The lease serializes Factory writers. A developer's other tools may create
 // files concurrently, so even the barrier must be published without replacement.
 // specs/005-developer-setup.md:24.
-func publishCheckout(ctx context.Context, target *tree, entry asset, mode checkoutMode) (returned error) {
-	if mode == disposableCI {
-		return target.publishWithBackup(ctx, entry, false)
-	}
+func publishPrivate(ctx context.Context, target *tree, destination *installationfs.Tree, entry asset) (returned error) {
 	if entry.existed || !strings.HasPrefix(entry.path, ".factory/") {
 		return errors.New("setup requires a new private destination")
 	}
 	if entry.runtime != "" {
 		return target.publishRuntime(ctx, entry)
 	}
-	tree, err := installationfs.Open(ctx, target.path)
-	if err != nil {
-		return err
-	}
-	defer func() { returned = errors.Join(returned, tree.Close()) }()
-	parent, name, _, err := tree.Parent(ctx, entry.path, true)
+	parent, name, _, err := destination.Parent(ctx, entry.path, true)
 	if err != nil {
 		return err
 	}
@@ -136,7 +141,7 @@ func publishCheckout(ctx context.Context, target *tree, entry asset, mode checko
 		return err
 	}
 	defer func() { returned = errors.Join(returned, stage.Cleanup()) }()
-	if err := tree.Check(ctx); err != nil {
+	if err := destination.Check(ctx); err != nil {
 		return err
 	}
 	if err := stage.PublishNoReplace(ctx, name); err != nil {

@@ -278,6 +278,9 @@ var _ = Describe("Whole installation upgrade release candidate handoff CI checko
 		help := handoffNativeProcess(root, f.environment, "", driver, "setup", "--help")
 		Expect(help.status).To(BeZero(), "%+v", help)
 		Expect(help.stdout).To(ContainSubstring("factory setup"))
+		for _, alias := range []string{"-h", "help"} {
+			Expect(handoffNativeProcess(root, f.environment, "", driver, "setup", alias)).To(Equal(help))
+		}
 		Expect(handoffNativeProcess(root, f.environment, "", launcher, "help").stderr).To(ContainSubstring("factory setup"))
 		writeFixture(filepath.Join(root, "application.txt"), []byte("staged\n"), 0644)
 		imageGit(root, "add", "application.txt")
@@ -659,9 +662,23 @@ var _ = Describe("Whole installation upgrade release candidate handoff CI checko
 		result = handoffNativeProcess(developer, f.environment, "", filepath.Join(developer, "factory"), "selftest")
 		Expect(result.status).To(BeZero(), "%+v", result)
 		Expect(f.environment["CI_PREPARE_FOREIGN_MARKER"]).NotTo(BeAnExistingFile())
-		bad := handoffNativeProcess(developer, f.environment, "", filepath.Join(developer, ".factory/bin/factory-runtime"), "--installed-project", foreignTarget, handoffVersion, project.image.revision, strings.Repeat("0", 64), "--", "help")
-		Expect(bad.status).NotTo(BeZero())
+		// The real native digest is valid for this release but is not the original launcher's pin.
+		nativeDigest := fmt.Sprintf("%x", sha256.Sum256(project.image.binary))
+		bad := handoffNativeProcess(developer, f.environment, "", filepath.Join(developer, ".factory/bin/factory-runtime"), "--installed-project", foreignTarget, handoffVersion, project.image.revision, nativeDigest, "--", "help")
+		Expect(bad.status).To(Equal(1))
+		Expect(bad.stderr).To(ContainSubstring("installed project origin mismatch"))
 
+		// Change both native digest fields in agreement. Only hashing the actual
+		// binary can reveal the discrepancy. Leave the real executable untouched.
+		descriptor := filepath.Join(developer, ".factory/installation.current")
+		body, err := os.ReadFile(descriptor)
+		Expect(err).NotTo(HaveOccurred())
+		Expect(bytes.Count(body, []byte(nativeDigest))).To(Equal(2))
+		wrong := fmt.Sprintf("%x", sha256.Sum256(foreign))
+		writeFixture(descriptor, bytes.ReplaceAll(body, []byte(nativeDigest), []byte(wrong)), 0600)
+		damaged := handoffNativeProcess(developer, f.environment, "", filepath.Join(developer, "factory"), "help")
+		Expect(damaged.status).NotTo(BeZero())
+		Expect(damaged.stderr).To(ContainSubstring("installed custody or admission unavailable"))
 	})
 })
 

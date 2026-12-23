@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="light dark">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <title>Developer guide · Software AI Factory</title>
-<meta name="description" content="Start a project, adopt Factory with existing CI or work privately. Follow a refund change from context and agent budgets through checks and review.">
+<meta name="description" content="Start a project, adopt Factory with existing CI or work privately. Choose agent roles, control retries, test changes and review the evidence in the Factory Console.">
 <link rel="canonical" href="https://softwareaifactory.sh/docs/">
 <link rel="icon" href="../favicon.svg" type="image/svg+xml">
 <script src="../site-assets/theme.js"></script>
@@ -52,27 +52,29 @@
     <nav id="topics" aria-label="Guides">
       <a href="#start">Overview</a>
       <a href="#try">Try without setup</a>
+      <a href="#commands">Commands by task</a>
       <h2>Choose a setup</h2>
       <a href="#setup">Start a new project</a>
       <a href="#adopt">Keep existing CI</a>
       <a href="#personal">Run a local check</a>
       <a href="#private">Keep Factory private</a>
+      <a href="#safeguards">Hooks and CI</a>
       <h2>Walk through a change</h2>
-      <a href="#context">Choose evidence</a>
+      <a href="#context">Context and skills</a>
       <a href="#harnesses">Five agent roles</a>
       <a href="#limits">Budget an attempt</a>
-      <a href="#check">Test the change</a>
+      <a href="#check">Checks and loops</a>
       <a href="#console">Factory UI · Console</a>
-      <a href="#review">Prepare a PR</a>
+      <a href="#review">Review a PR</a>
       <h2>Maintain a project</h2>
+      <a href="#measure">Metrics and evals</a>
       <a href="#trouble">Troubleshoot</a>
       <a href="#upgrade">Upgrade a project</a>
-      <a href="#commands">Commands by task</a>
     </nav>
   </aside>
   <main id="reading" tabindex="-1">
-    <nav id="journey" aria-label="Refund example" hidden>
-      <span>Refund example</span>
+    <nav id="journey" aria-label="Make a change" hidden>
+      <span>Make a change</span>
       <a href="#context">Evidence</a>
       <a href="#harnesses">Roles</a>
       <a href="#limits">Budget</a>
@@ -103,9 +105,13 @@
           <span><strong>I want Factory out of my commits</strong>Choose what stays on your machine and what goes into the pull request.</span>
         </a>
       </div>
-      <h2>Follow a change from request to review</h2>
-      <p>A customer asks for a refund on day 21. The policy says 30 days. The code says 14. <a href="#context">Follow the refund example</a> to check the rule, limit agent attempts and test the fix.</p>
-      <p class="next">Already using Factory? <a href="#trouble">Diagnose a failure</a> · <a href="#upgrade">Upgrade</a> · <a href="#commands">Find a command</a></p>
+      <h2>What do you need today?</h2>
+      <dl class="choices">
+        <dt>Build a feature</dt><dd><a href="#context">Pick the requirements</a>, <a href="#harnesses">assign a role</a> and <a href="#limits">limit paid attempts</a>.</dd>
+        <dt>Diagnose a failure</dt><dd><a href="#check">Reproduce the failure</a> and <a href="#console">compare runs in the Console</a>.</dd>
+        <dt>Review a PR</dt><dd><a href="#review">Check the evidence</a> and decide whether to request a second opinion.</dd>
+      </dl>
+      <p class="next">Already using Factory? <a href="#safeguards">Check your safeguards</a> · <a href="#upgrade">Upgrade</a> · <a href="#measure">Read your metrics</a> · <a href="#commands">Find a command</a></p>
     </article>
 
     <article id="try" data-terms="try preview first look read only no setup no init no files zero changes global">
@@ -129,35 +135,39 @@
   printf '%s\n' 'package billing' 'const RefundDays = 14' &gt; refund.go
   factory context preview --file README.md --file refund.go
 )</code></pre>
+        <p>A customer requests a refund on day 21. Compare these lines from the preview.</p>
+        <dl class="excerpt">
+          <dt>README.md</dt><dd>Refunds are available within 30 days.</dd>
+          <dt>refund.go</dt><dd><code>const RefundDays = 14</code></dd>
+        </dl>
+        <p>Day 21 falls inside the written policy and outside the limit in the code. The constant alone cannot tell you how the running application handles a refund. Ask the policy owner which rule is current before turning either number into a test.</p>
       </details>
-      <h2>What to look for</h2>
-      <p>In the example, the customer asks for a refund on day 21. Here are two lines from the preview.</p>
-      <dl class="excerpt">
-        <dt>README.md</dt><dd>Refunds are available within 30 days.</dd>
-        <dt>refund.go</dt><dd><code>const RefundDays = 14</code></dd>
-      </dl>
-      <p>The code would reject that customer. The written policy would accept them. Ask the policy owner which rule is current before turning either number into a test.</p>
       <p>Preview stops here. No input has been sent to an agent. <code>factory</code> runs the machine-wide CLI. Later, if you choose project setup, <code>./factory</code> runs the version installed in that checkout.</p>
-      <p class="next">Next <a href="#personal">Record a check locally</a> or <a href="#context">follow the refund change</a>.</p>
+      <p class="next">Next <a href="#personal">Record a check locally</a> or <a href="#context">choose evidence for a change</a>.</p>
     </article>
 
     <article id="setup" data-terms="init install brew homebrew java typescript new project idea prototype">
       <h1>Start a <em>new project</em></h1>
-      <p>Start with one behavior you can test. Under a 30-day policy, a customer on day 21 should get a refund. You supply the code and tests.</p>
+      <p>Factory sets up project rules, checks and CI. You write the application and tests. For a search service, start with what happens when nothing matches.</p>
       <h2>Prepare an empty Git repository</h2>
       <p>Run <code>git init</code> in a new directory on macOS 15+ or Ubuntu 24.04+ (arm64 or amd64). Sign in with <code>gh auth login</code> if needed.</p>
       <pre><code>brew install anoop2811/tap/factory
 gh auth status</code></pre>
       <p>Without Homebrew, choose <code>init</code> in the <a href="https://github.com/anoop2811/software-factory-template#install-without-homebrew">checksum-checked installer</a> and skip to Doctor.</p>
       <h2>Choose a language pack</h2>
-      <p>A pack supplies language-specific checks. Leave optional paid PR review off to start.</p>
+      <p>A pack supplies language-specific checks. Install the tools those checks need. Leave paid PR review off to start.</p>
       <pre><code>factory init --ref v0.4.0 --pack go</code></pre>
       <p>Other choices include <code>typescript</code>, <code>java</code> and <code>go,typescript</code>. The <code>none</code> pack still writes core files and CI.</p>
       <h2>Check the installation</h2>
       <pre><code>./factory doctor</code></pre>
-      <p>Doctor exercises Factory’s safeguards. A healthy result tells you nothing yet about the refund rule. Read warnings, including any inactive <a href="https://github.com/anoop2811/software-factory-template/blob/main/docs/HOOKS.md#full-pre-push-checks">local Git hook</a>.</p>
+      <p>Doctor exercises Factory’s safeguards. Your application still needs its own tests. Read warnings, including any inactive <a href="https://github.com/anoop2811/software-factory-template/blob/main/docs/HOOKS.md#full-pre-push-checks">local Git hook</a>.</p>
+      <details>
+        <summary>What should I review before trusting the project?</summary>
+        <p>The packaged CLI needs no Go compiler or Python. Check the commands in <code>factory.yaml</code> and the Makefile, permissions in the agent settings, tool servers in <code>.mcp.json</code> and the generated GitHub workflow. A client can start external tools or install packages. Keep credentials outside tracked files.</p>
+        <p>Look at the <a href="https://github.com/anoop2811/software-factory-template#pack-maturity">pack choices</a> with your team. For instance, the Go pack expects Ginkgo and Gomega. An existing Go test suite that uses only the standard library can pass its own tests and still fail the pack’s style check.</p>
+      </details>
       <h2>Make the first test meaningful</h2>
-      <p>Write down the agreed rule. Add a test that fails for the old behavior and check that it fails for the reason you expect. Make sure <code>check_command</code> in <code>factory.yaml</code> runs your actual tests. Review the agent settings, ownership rules and generated workflow before the first commit. A loop needs at least one commit.</p>
+      <p>Write down the agreed rule in your usual format or start with <a href="https://github.com/anoop2811/software-factory-template/blob/main/specs/TEMPLATE.md">the spec template</a>. Add a test that fails for the old behavior and check that it fails for the reason you expect. Make sure <code>check_command</code> in <code>factory.yaml</code> runs your actual tests. Review the agent settings, ownership rules and generated workflow before the first commit. A loop needs at least one commit.</p>
       <p class="next">Next <a href="#harnesses">Give an agent a role</a> or <a href="#check">run the check yourself</a>.</p>
     </article>
 
@@ -172,18 +182,18 @@ gh auth status</code></pre>
       </dl>
       <h2>Ready to share agent rules?</h2>
       <p>Use a branch for a reviewable team change. <strong>v0.4.0 has no skip-CI switch.</strong> Even with PR review off, <code>init</code> adds <code>.github/workflows/factory.yml</code>. It preserves other workflows and stops if that path is occupied. It can also change CODEOWNERS, Makefile, ignore rules and agent settings.</p>
-      <p>Already using Factory? <a href="#upgrade">Upgrade instead</a>. Otherwise, <a href="#try">install the global CLI</a>, check <code>gh auth status</code> and start with a clean checkout. Remove any <a href="#personal">personal setup</a> first.</p>
+      <p>Already have a launcher? <a href="#upgrade">Upgrade an installed copy</a> or <a href="#trouble">check a fresh clone</a>. Otherwise, <a href="#try">install the global CLI</a>, check <code>gh auth status</code> and start with a clean checkout. Remove any <a href="#personal">personal setup</a> first.</p>
       <pre><code>git status --short --untracked-files=all</code></pre>
-      <p>If the checkout is clean, choose your pack and decline optional PR review. Setup changes the working files on this branch.</p>
+      <p>If the checkout is clean, choose your pack and decline optional PR review. For a Go API and TypeScript frontend, replace <code>--pack go</code> with <code>--pack go,typescript</code>. Setup changes the working files on this branch.</p>
       <pre><code>git switch -c try-factory &amp;&amp; factory init --ref v0.4.0 --pack go</code></pre>
       <h2>Review the change before pushing</h2>
       <p>Inspect tracked changes, new files and any <code>.factory-backup.*</code> copies. If CI should stay unchanged, move only the newly generated workflow outside the repository before staging. Keep your ownership rules and build targets.</p>
       <pre><code>git status --short --untracked-files=all
 git diff
 ./factory doctor</code></pre>
-      <p>Set <code>check_command</code> to the existing test command. For a monorepo, confirm which packages it runs from the root. Run your usual tests again. A Makefile or script change can affect CI even when its YAML stays the same.</p>
+      <p>Set <code>check_command</code> to the existing test command. Check that the Makefile still provides <code>check</code> and <code>check-drift</code> before running <code>./factory check</code>. For a monorepo, confirm which packages it runs from the root. Run your usual tests again. A Makefile or script change can affect CI even when its YAML stays the same.</p>
       <p>Stage only reviewed paths. Inspect <code>git diff --cached</code>. Expect no changes from <code>git status --short -- .github/workflows</code>. If any shared change is unacceptable, keep the experiment in a separate clone.</p>
-      <p class="next">Next <a href="#harnesses">Try the roles with your agent</a> or <a href="#review">prepare a review</a>.</p>
+      <p class="next">Next <a href="#harnesses">Try the roles with your agent</a> or <a href="#safeguards">see what runs in CI</a>.</p>
     </article>
 
     <article id="personal" data-terms="personal local checks no init git status info exclude .gitignore no ci untracked existing tests">
@@ -244,14 +254,14 @@ cd "$trial/app"</code></pre>
       <p><strong>Avoid hiding tracked edits.</strong> Ignore rules cannot conceal existing tracked changes. The <code>--local</code> option selects a source build and has no effect on privacy.</p>
       <p>Removing the remote only prevents the usual push to origin. Setup downloads assets. Agents, checks and review services can still send data elsewhere. Use <a href="#context">the manual path</a> for the example.</p>
       <h2>3. Bring back only the application change</h2>
-      <p>After checking your change, replace <code>refund.go</code> with the tracked application and test paths you intend to share. Inspect every line. This example omits untracked files.</p>
-      <pre><code>git diff --binary HEAD -- refund.go &gt; "$trial/refund.patch"
-git apply --stat "$trial/refund.patch"
-git diff HEAD -- refund.go</code></pre>
+      <p>Replace <code>src/search.ts</code> in both diff commands with the tracked application and test paths you intend to share. Inspect every line. This example omits untracked files.</p>
+      <pre><code>git diff --binary HEAD -- src/search.ts &gt; "$trial/change.patch"
+git apply --stat "$trial/change.patch"
+git diff HEAD -- src/search.ts</code></pre>
       <p>Keep the trial edits uncommitted. From a clean original checkout, check the patch before applying it. Stop on conflicts or unexpected paths.</p>
-      <pre><code>cd "$original" &amp;&amp; git apply --check "$trial/refund.patch"</code></pre>
+      <pre><code>cd "$original" &amp;&amp; git apply --check "$trial/change.patch"</code></pre>
       <p>When ready, apply the reviewed change, inspect the result and run your team’s checks. Keep the clone until you have saved any notes you need.</p>
-      <pre><code>git apply "$trial/refund.patch" &amp;&amp; git status --short</code></pre>
+      <pre><code>git apply "$trial/change.patch" &amp;&amp; git status --short</code></pre>
       <p class="next">Next <a href="#review">Inspect the change before opening a PR</a></p>
     </article>
 
@@ -263,135 +273,206 @@ git diff HEAD -- refund.go</code></pre>
       <pre><code>./factory upgrade --ref v0.4.0 --dry-run --json</code></pre>
       <p><strong>Still on v0.1.6 Bash?</strong> Follow the <a href="https://github.com/anoop2811/software-factory-template#upgrade-from-v016-to-the-go-factory">checksum-checked migration steps</a> for both preview and confirmation. Keep the explicit version in both commands.</p>
       <h2>Read the plan</h2>
-      <p>Review file actions, CI changes and backups. Resolve all blockers before proceeding. Never remove custom files or change version markers to get past a refusal.</p>
+      <p>Review file actions, CI changes and backups. The upgrade replaces or retires eligible Factory files and saves recovery data in <code>.factory/backups/</code>. Some shell gates and compatibility scripts remain by design. <a href="https://github.com/anoop2811/software-factory-template/blob/main/docs/UPGRADING.md#what-happens-to-the-old-scripts-and-backups">Check what is retained</a>. Resolve all blockers before proceeding. Never remove custom files or change version markers to get past a refusal.</p>
       <h2>Confirm during a quiet window</h2>
       <p>Stop factory jobs, agents and open Consoles. Use the same command as your preview, replacing <code>--dry-run --json</code> with <code>--confirm PROPOSAL_DIGEST --quiescent</code>. Substitute the digest from a fresh plan. This step writes changes.</p>
       <p>Run <code>./factory doctor</code> afterwards. Upgrades preserve existing OpenCode hooks and dependencies. <a href="https://github.com/anoop2811/software-factory-template/blob/main/docs/UPGRADING.md#opencode-dependencies">Review the adapter separately</a>.</p>
       <p class="next">Interrupted? <a href="https://github.com/anoop2811/software-factory-template/blob/main/docs/UPGRADING.md#interrupted-upgrades-and-rollback">Recovery and rollback</a></p>
     </article>
 
+    <article id="safeguards" data-terms="safeguards hooks pre-push commit CI gates checks doctor selftest protected paths enforcement policy verification contract codeowners customization">
+      <h1>What can Factory <em>stop?</em></h1>
+      <p>An agent makes a failing test pass by deleting its assertion. Where could you catch that? It depends on when the check runs.</p>
+      <h2>During an edit</h2>
+      <p>With the client hook active, an explicit <code>implementer</code> role and a path matching <code>test_file_patterns</code>, the hook can refuse the edit before it happens. An ordinary shell edit can bypass that path. Always review the test diff.</p>
+      <h2>Before a push</h2>
+      <p>In an installed project, run the full pre-push checks yourself. Read the project commands first because they execute code.</p>
+      <pre><code>./factory check</code></pre>
+      <p>These checks call Makefile targets, check agent configuration for drift and run registered project hooks. Local Git hooks require <a href="https://github.com/anoop2811/software-factory-template/blob/main/docs/HOOKS.md#full-pre-push-checks">separate activation</a>. The supplied <code>.githooks/pre-push</code> only guards pushes to main. Preserve any hook your team already uses.</p>
+      <h2>On a pull request</h2>
+      <p>The generated GitHub workflow prepares the runtime, runs checks and tests the wiring for all three clients. A mock evaluation exercises the scorer on PRs without calling a model. CI cannot replay an earlier editor action. If you kept your existing pipeline, only the checks you put there will run.</p>
+      <p>For changes that require a human decision, review CODEOWNERS and your repository’s merge rules. An <a href="#review">optional model review</a> can raise findings. Your team decides whether to merge.</p>
+      <h2>Check what is actually active</h2>
+      <pre><code>./factory doctor</code></pre>
+      <p>Read the warnings even on success. In our Go example, the test pattern was active, citation checking was off and Git had no Factory pre-push hook selected. Doctor also exercised 14 shipped gates against broken and healthy examples. Run <code>./factory selftest</code> to repeat those proofs separately.</p>
+      <details>
+        <summary>How do we add a project rule?</summary>
+        <p>Use <code>factory.yaml</code> to select <code>protected_paths</code> that require a recorded decision, or set <code>docs_root</code> and <code>citation_prefix</code> to check cited lines. A valid line number can still point to the wrong requirement.</p>
+        <p>For a rule unique to your application, register an executable in <code>local_hooks</code>. Give it one case it must reject and another it must accept. Keep your rule separate from files an upgrade replaces. See the <a href="https://github.com/anoop2811/software-factory-template/blob/main/docs/ADAPTING.md#factoryyaml-reference">configuration reference</a>.</p>
+      </details>
+      <p class="next">Next <a href="#measure">See what the gates caught</a> or <a href="#trouble">diagnose a failure</a>.</p>
+    </article>
+
     <article id="harnesses" data-terms="codex claude opencode agents agent types roles sync implementer reviewer spec-writer refactorer wiki-maintainer subagents">
       <h1>Choose an <em>agent role</em></h1>
       <p>Codex, Claude Code and OpenCode are the tools you run. A role tells the agent which part of the work it owns. You can use the same tool for several roles.</p>
-      <h2>Who should handle the refund bug?</h2>
+      <h2>Who should take the next step?</h2>
       <p>If the bug already has a failing test, start with the implementer. If you wrote the fix yourself, you might only need a reviewer.</p>
       <dl>
-        <dt>spec-writer</dt><dd>Turn the approved rule into acceptance tests. Show that day 21 fails today, and cover the cutoff on days 30 and 31.</dd>
-        <dt>implementer</dt><dd>Make those tests pass by correcting the 14-day cutoff. Leave the tests unchanged.</dd>
-        <dt>refactorer</dt><dd>Once tests pass, remove duplicated refund logic. Rerun the same tests to catch any change in behavior.</dd>
+        <dt>spec-writer</dt><dd>Turn an approved requirement into failing acceptance tests. For search, cover an empty result and a matching item.</dd>
+        <dt>implementer</dt><dd>Make the failing tests pass by changing the application. Leave the tests unchanged.</dd>
+        <dt>refactorer</dt><dd>Once tests pass, remove duplicated logic. Rerun the same tests to catch any change in behavior.</dd>
         <dt>reviewer</dt><dd>Inspect the diff without editing it. Flag a missing boundary case or a weakened assertion before human review.</dd>
-        <dt>wiki-maintainer</dt><dd>Draft a wiki answer to “When can a customer get a refund?” Cite the approved policy, leave the source alone and submit the page for human review.</dd>
+        <dt>wiki-maintainer</dt><dd>Draft a wiki answer to “How does search handle an empty result?” Cite the approved policy, leave the source alone and submit the page for human review.</dd>
       </dl>
       <h2>Delegate one job</h2>
       <p>Full <a href="#setup">project setup</a> prepares all five roles for the three clients. Install and sign in to the client you use. Check its project configuration locally with <code>codex</code>, <code>claude</code> or <code>opencode</code>.</p>
       <pre><code>./factory eval structural --harness=codex</code></pre>
-      <p>This check makes no model call. A pass confirms the expected wiring. Each client has its own permissions and <a href="https://github.com/anoop2811/software-factory-template/blob/main/docs/HOOKS.md">hook support</a>.</p>
+      <p>This check makes no model call. A pass confirms the expected wiring. It cannot show that an actual client loaded and trusted the hook. Each client has its own permissions and <a href="https://github.com/anoop2811/software-factory-template/blob/main/docs/HOOKS.md">hook support</a>.</p>
       <p>In the client, ask it to delegate to the configured <code>spec-writer</code>. Inspect the failing test. Then use a separate <code>implementer</code> session with the same checkout and a narrow request.</p>
-      <p class="excerpt">Fix the refund cutoff in refund.go using the approved 30-day policy. Leave the tests unchanged and report which checks passed.</p>
+      <p class="excerpt">Return an empty list when the search finds no matches. Leave the tests unchanged and report which checks passed.</p>
       <p>The prompt describes the task. Your client supplies the role and permissions. A configured hook can block test edits when the client supplies the implementer role and the path matches. Use separate working copies for simultaneous edits.</p>
       <details>
         <summary>How do I change a role or its model?</summary>
-        <p>Review the <a href="https://github.com/anoop2811/software-factory-template/blob/main/docs/MODELS.md">shared role and model settings</a>. After editing them, run <code>./factory sync all</code> and inspect the generated changes for all three clients.</p>
+        <p>Choose <code>inherit</code> to keep each client’s own model. The economy profile adds a tier for selected roles. Review the <a href="https://github.com/anoop2811/software-factory-template/blob/main/docs/MODELS.md">shared role and model settings</a>. After editing them, run <code>./factory sync all</code> and inspect the generated changes for all three clients.</p>
       </details>
       <p>Ordinary chats can cost money and stay outside Factory’s budgets and <a href="#console">Console</a>. For a managed attempt, <a href="#context">choose the evidence</a> before launching the agent.</p>
       <p class="next">Next <a href="#limits">Set a limit on the attempt</a> or <a href="#check">test the change yourself</a>.</p>
     </article>
 
-    <article id="context" data-terms="context skills catalog preview evidence">
-      <h1>Which rule should the <em>code follow?</em></h1>
-      <p>A customer asks for a refund on day 21. The README allows 30 days, but the code stops at 14. Before anyone edits the code, confirm which policy applies.</p>
-      <p>The commands below use an <a href="#start">installed project</a>. With only the global CLI, <a href="#try">preview the same example</a>.</p>
+    <article id="context" data-terms="context skills catalog preview evidence jira aha linear exports markdown search summary digest">
+      <h1>Choose context <em>and skills</em></h1>
+      <p>Changing an API in a monorepo? Give the agent the contract and the relevant test. Leave unrelated services out of the request.</p>
+      <p>The commands below use an <a href="#start">installed project</a>. With only the global CLI, <a href="#try">try a file preview</a>.</p>
       <h2>Start with the source</h2>
-      <p>In this example the product owner confirms 30 days. Substitute a real requirement and source file from your project. Preview exactly what you would share with an agent.</p>
+      <p>Start with an existing text file. Substitute the contract path for <code>README.md</code>. Repeat <code>--file</code> to add a test. Confirm with the owner which requirement applies before you share it.</p>
       <pre><code>./factory context preview --file README.md --json</code></pre>
       <p>Read the text in <code>payload</code>. Check the cited lines and anything <code>omitted</code>. If the policy is outdated or ambiguous, stop and ask the owner. A digest can detect changed input. It cannot tell you which rule is correct.</p>
       <h2>Choose who makes the change</h2>
-      <p><strong>Working by hand?</strong> Use the agreed rule to write a failing check and <a href="#check">test the refund window</a>. No model is needed.</p>
-      <p><strong>Delegating?</strong> Choose <a href="#harnesses">which agent role you need</a>. Preview is local. It sends nothing to your agent. Save this selection as <code>refund.json</code> in the project root, then preview the saved request.</p>
+      <p><strong>Working by hand?</strong> Use the agreed rule to write a failing check and <a href="#check">test the change</a>. No model is needed.</p>
+      <p><strong>Delegating?</strong> Choose <a href="#harnesses">which agent role you need</a>. Preview is local. It sends nothing to your agent. Adapt the file list below and save it in a new file called <code>request.json</code> in the project root, then preview the saved request.</p>
       <pre><code>{"version":1,"select":[{"file":"README.md"}]}</code></pre>
-      <pre><code>./factory context preview --request refund.json --json</code></pre>
+      <pre><code>./factory context preview --request request.json --json</code></pre>
       <p>Keep the returned <code>digest</code> for the next step. Add a <a href="https://github.com/anoop2811/software-factory-template/blob/main/docs/CLI.md#include-a-procedure-for-a-particular-role">role-specific skill</a> when the task needs a procedure as well as evidence.</p>
+      <h2>Reuse a rule or a review procedure</h2>
+      <p>An API contract is <strong>evidence</strong>. A procedure for checking compatibility with older clients is a <strong>skill</strong>. A catalog lets you select either by name and restrict the procedure to the reviewer. The selected text goes into the request. It does not install or execute a native client skill.</p>
+      <details>
+        <summary>Our handbook is too long to send every time</summary>
+        <p>For a README with a single top-level heading, try this local example. It prints catalog entries to the terminal. Use <code>--level 2</code> for sections headed by <code>##</code>.</p>
+        <pre><code>./factory context catalog markdown --namespace policy --level 1 -- README.md</code></pre>
+        <p>Save the output in a new file named <code>policy.json</code>. After editing the source, run <code>./factory context validate --catalog policy.json</code>. A changed excerpt can invalidate its recorded hash. Review the change before regenerating.</p>
+        <p>See how to <a href="https://github.com/anoop2811/software-factory-template/blob/main/docs/CLI.md#find-relevant-context-in-a-monorepo">search by project scope</a>, select a <a href="https://github.com/anoop2811/software-factory-template/blob/main/docs/CLI.md#select-a-source-bound-summary">summary tied to its source</a> or list procedures with <code>./factory context skills --catalog team.json</code> for your own skill catalog.</p>
+      </details>
+      <details>
+        <summary>Our requirements live in Jira, Aha! or Linear</summary>
+        <p>Start with an approved local export. The <a href="https://github.com/anoop2811/software-factory-template/tree/main/examples/context/tracker-export">tracker examples</a> map one assigned ticket and its linked requirements into a request. They do not sign in or synchronize tickets. Check the revision and remove sensitive content before sharing.</p>
+      </details>
       <p class="next">Next <a href="#limits">Decide how much work to authorize</a></p>
     </article>
 
     <article id="limits" data-terms="budget limits cost spending tokens attempts retry session timeout concurrency pricing">
       <h1>How much can the <em>agent do?</em></h1>
-      <p>The policy says 30 days, but the code allows 14. Give the agent one attempt and five minutes to fix it. If that fails, you decide whether to spend more.</p>
+      <p>A build keeps failing. You want an agent to take one five-minute pass, then stop so you can inspect the diff before paying for another attempt.</p>
       <p>One attempt starts your coding agent once. It can make many model calls. <strong>There is no hard dollar or token cap.</strong> These limits apply to Factory-managed launches, including bounded loops. They don’t cover a chat you start yourself.</p>
+      <p>Choose your own labels. The session <code>work</code> groups related tasks under one allowance. The task <code>issue-42</code> identifies this change. Factory does not fetch a ticket from that name. Keep both labels when checking the same attempt.</p>
       <h2>See what would be allowed</h2>
-      <pre><code>./factory budget plan --harness codex --session refunds --task window</code></pre>
+      <pre><code>./factory budget plan --harness codex --session work --task issue-42</code></pre>
       <p>Planning runs locally without starting the agent. On a fresh install, expect <code>BLOCKED</code> and exit 2 because budgeting is off. You can leave it off and <a href="#check">make the change yourself</a>.</p>
       <h2>Read the default limits</h2>
       <dl>
-        <dt>One task</dt><dd><code>window</code> gets one agent launch lasting up to 300 seconds. A second launch for that task is blocked.</dd>
-        <dt>One session</dt><dd><code>refunds</code> shares five launches and 15 minutes across tasks. Three tasks using five minutes each exhaust the time, even with two launches left.</dd>
+        <dt>One task</dt><dd>Once enabled, <code>issue-42</code> gets one agent launch lasting up to 300 seconds. A second launch for that task is blocked.</dd>
+        <dt>One session</dt><dd><code>work</code> shares five launches and 15 minutes across tasks. Three tasks using five minutes each exhaust the time, even with two launches left.</dd>
         <dt>One checkout</dt><dd>Only one managed agent can run here at a time. A simultaneous launch is blocked.</dd>
       </dl>
-      <p>Read your own plan for the actual limits. To opt in, edit <code>budget_enabled</code> to <code>true</code> in <code>factory.yaml</code>, review the <a href="https://github.com/anoop2811/software-factory-template/blob/main/docs/BUDGETS.md#interface-and-configuration">limit settings</a> and repeat the plan. Enabling alone launches nothing.</p>
+      <p>Read your own plan for the actual limits. An optional estimated spending threshold can warn or block later launches. A single run can exceed it. To opt in, edit <code>budget_enabled</code> to <code>true</code> in <code>factory.yaml</code>, review the <a href="https://github.com/anoop2811/software-factory-template/blob/main/docs/BUDGETS.md#interface-and-configuration">limit settings</a> and repeat the plan. Enabling alone launches nothing.</p>
       <h2>Give the agent one attempt</h2>
-      <p>Before delegating, <a href="#harnesses">check your agent setup</a>. Save a short instruction in <code>task.md</code>, for example “Apply the approved 30-day refund rule in refund.go. Leave the tests unchanged.” Use the request and digest from <a href="#context">the evidence step</a>. Replace <code>PASTE_DIGEST</code> below.</p>
+      <p>Before delegating, <a href="#harnesses">check your agent setup</a>. Save the relevant error and a short instruction in a new <code>task.md</code> file. For example, “Fix the import causing this build failure. Leave the tests unchanged.” Remove secrets from the error text. The default role is <code>implementer</code>. Use the request and digest from <a href="#context">the evidence step</a>. Replace <code>PASTE_DIGEST</code> below.</p>
       <p><strong>This can send code to a provider, cost money and edit files.</strong> Choose <code>codex</code>, <code>claude</code> or compatible local OpenCode 1.x (<code>opencode</code>) consistently. For OpenCode 2.x use the <a href="https://github.com/anoop2811/software-factory-template/blob/main/docs/CLI.md#managed-context-delivery">manual handoff</a>.</p>
-      <pre><code>./factory budget run --harness codex --session refunds --task window \
-  --prompt-file task.md --context-request refund.json \
+      <pre><code>./factory budget run --harness codex --session work --task issue-42 \
+  --prompt-file task.md --context-request request.json \
   --expect-context PASTE_DIGEST</code></pre>
       <p>If the selection changed, preview it again before approving a new digest. After a launch, see what it used. Missing cost means unknown.</p>
-      <pre><code>./factory budget report --session refunds</code></pre>
+      <pre><code>./factory budget report --session work</code></pre>
       <p class="next">Next <a href="#check">Check the change before spending another attempt</a></p>
     </article>
 
-    <article id="check" data-terms="loop manual check status resume tests">
+    <article id="check" data-terms="loop loops manual check status resume tests bounded repair checkpoint handoff retries">
       <h1>Does the <em>change work?</em></h1>
-      <p>Day 21 should now qualify for a refund. Check the boundary too. If the rule is inclusive, day 30 should pass and day 31 should fail. Keep the same tests whether you or an agent made the edit.</p>
+      <p>Reproduce a bug before editing the code. Then run the same check after the change. A manual loop records the outcome without starting a coding agent.</p>
       <h2>See which test will run</h2>
-      <p>Use a repository with a commit. Replace <code>codex</code> with <code>claude</code> or <code>opencode</code> if that’s the client you chose. Inspect the command Factory selected from <code>loop_check_command</code> or, if empty, <code>check_command</code> in <code>factory.yaml</code>.</p>
-      <pre><code>./factory loop plan --harness codex --session refunds --task window</code></pre>
-      <p>If this command misses the refund test, correct it first. A plan creates no run. The next command executes your project’s check once, which can write files or call services. Manual mode launches no agent, even with <code>--harness codex</code>.</p>
+      <p>Use an installed project with a commit. Choose a session and task name, such as <code>work</code> and <code>issue-42</code>, and keep them for the commands below. Replace <code>codex</code> with <code>claude</code> or <code>opencode</code> if that’s the client you chose. Inspect the command Factory selected from <code>loop_check_command</code> or, if empty, <code>check_command</code> in <code>factory.yaml</code>.</p>
+      <pre><code>./factory loop plan --harness codex --session work --task issue-42</code></pre>
+      <p>If the command skips the failing package, correct it first. A plan creates no run. The next command executes your project’s check once, which can write files or call services. Manual mode launches no agent, even with <code>--harness codex</code>.</p>
       <h2>Record the result</h2>
-      <pre><code>./factory loop run --mode manual --harness codex --session refunds --task window</code></pre>
-      <pre><code>./factory loop status --session refunds --task window</code></pre>
+      <pre><code>./factory loop run --mode manual --harness codex --session work --task issue-42</code></pre>
+      <pre><code>./factory loop status --session work --task issue-42</code></pre>
       <p><strong>Reading “stopped”?</strong> A manual run stops after one check. Look for <code>manual_passed</code> or <code>manual_failed</code>. A pass covers only what the chosen command tested.</p>
-      <p>In our example the check failed at 14 days. After correcting the code to 30, we repeated the commands with a fresh task ID, <code>window-2</code>, to keep both results. If needed, run the underlying command directly for full output after checking it is safe.</p>
-      <p>An optional <a href="https://github.com/anoop2811/software-factory-template/blob/main/docs/LOOPS.md#usage-and-cost-choices">bounded loop</a> can ask agents to implement, review and repair. Those launches consume budget, including the reviewer’s.</p>
+      <p>After changing the code, repeat the plan, run and status commands with a fresh task ID such as <code>issue-42-retest</code> to keep both results. If needed, run the underlying command directly for full output after checking it is safe.</p>
+      <h2>Should an agent try a repair?</h2>
+      <p>Choose a manual check to test your own work. Choose <a href="#limits">one managed attempt</a> to delegate a single edit. A bounded loop can also run the check, ask a reviewer after it passes and send findings back for repair.</p>
+      <details>
+        <summary>Plan a bounded loop without launching an agent</summary>
+        <pre><code>./factory loop plan --mode bounded --harness codex --session work --task repair</code></pre>
+        <p>A default installation blocks this plan because both <code>loop_enabled</code> and <code>budget_enabled</code> are off. Enabling them makes paid work possible. The default task budget of one launch cannot cover both an implementer and a reviewer. Two rounds with both roles could take four launches. The stricter limit wins.</p>
+        <p>Review the <a href="https://github.com/anoop2811/software-factory-template/blob/main/docs/LOOPS.md#usage-and-cost-choices">bounded run instructions</a> before opting in. If time runs out or repairs stop making progress, inspect the checkpoint and any edits. A fresh manual checkpoint may resume. A terminal bounded run will not restart its agents on resume.</p>
+      </details>
       <p class="next">Next <a href="#console">Compare the attempts in the Factory Console</a></p>
     </article>
 
     <article id="console" data-terms="factory ui console dashboard board swimlanes history sqlite telemetry usage attempts">
       <h1>Open the <em>Factory Console</em></h1>
-      <p>Did the refund fix pass, or did the agent simply finish? Use the read-only board to see the check result, compare attempts and decide whether to intervene.</p>
+      <p>Did your tests pass, or did the agent simply finish? Use the read-only board to see the check result, compare attempts and decide whether to intervene.</p>
       <pre><code>./factory ui</code></pre>
       <p>Run this in the installed project and open the printed URL on the same machine. Keep it private. Anyone who can reach the listener with the URL can read task metadata. Stop the Console with Ctrl+C.</p>
       <p><strong>Empty board?</strong> In another terminal, <a href="#check">record one manual check</a> in this checkout. Plans and ordinary chats create no task. You can also <a href="../#console">explore a recorded session</a> without installing anything.</p>
       <h2>Which task needs attention?</h2>
-      <p>Group by <strong>Session</strong> and find <code>refunds</code>. In our run, <code>window</code> failed with exit code 1. After the fix, <code>window-2</code> passed. The original failure stayed visible.</p>
+      <p>Group by <strong>Session</strong> and find the name you used. If you followed <a href="#check">Checks and loops</a>, compare <code>issue-42</code> with <code>issue-42-retest</code> under <code>work</code>. The first result stays visible after a retry with a new ID.</p>
       <p>If you followed the <a href="#personal">personal setup</a>, use <code>factory ui --no-history</code> with the global v0.4.0 CLI and look for <code>baseline</code> under <code>local</code> instead.</p>
       <dl class="choices">
         <dt>Needs you</dt><dd>Open the failed task. Check the exit code and any failure signal. For the full assertion, return to your terminal. The Console discards raw output.</dd>
         <dt>Recorded active</dt><dd>Check the terminal that started the work before retrying. A record can outlive the process.</dd>
-        <dt>Finished locally</dt><dd>Review the passing check. Did it cover day 31? Inspect the diff and wait for your team’s CI before merging.</dd>
+        <dt>Finished locally</dt><dd>Review the passing check. Did it cover the reported failure? Inspect the diff and wait for your team’s CI before merging.</dd>
       </dl>
       <h2>Did the agent try twice?</h2>
-      <p>Group by <strong>Harness</strong> to see the active or most recent client. Open <strong>Attempts</strong> to see earlier roles. An implementer followed by a reviewer counts as two runs, zero repeats. Two implementer runs on the same task in the same session count as one repeat.</p>
-      <p>Check <strong>Usage → Daily history</strong> for recorded usage across days. For the refund session alone, run <code>./factory budget report --session refunds</code>. Manual checks add no agent usage. Missing cost estimates mean unknown.</p>
+      <p>Group by <strong>Harness</strong> to see the active or most recent client when one was recorded. Open <strong>Attempts</strong> to see earlier roles. An implementer followed by a reviewer counts as two runs, zero repeats. Two implementer runs on the same task in the same session count as one repeat.</p>
+      <p>Check <strong>Usage → Daily history</strong> for recorded usage across days. For just the example session, run <code>./factory budget report --session work</code>. Manual checks add no agent usage. Missing cost estimates mean unknown.</p>
       <h2>Keep history on this machine</h2>
       <p>SQLite history is local, unencrypted and enabled for 90 UTC dates by default. To disable it, set this in each relevant shell before running Factory.</p>
       <pre><code>export FACTORY_HISTORY_DAYS=0</code></pre>
-      <p>Existing records remain. <code>./factory ui --no-history</code> applies to one Console session. <a href="https://github.com/anoop2811/software-factory-template/blob/main/docs/CLI.md#local-daily-history">Review retention and privacy</a>.</p>
+      <p>Existing records and the operational ledger remain. Keep <code>.factory/telemetry.sqlite</code> out of Git. <code>./factory ui --no-history</code> applies to one Console session. <a href="https://github.com/anoop2811/software-factory-template/blob/main/docs/CLI.md#local-daily-history">Review retention and privacy</a>.</p>
       <p class="next">Next <a href="#review">Decide what belongs in the pull request</a></p>
     </article>
 
     <article id="review" data-terms="pr review review-lane pull request">
       <h1>What should the <em>team review?</em></h1>
-      <p>Show the rule, the change and the evidence. A reviewer should be able to tell why the old 14-day cutoff was wrong and which check now protects the 30-day boundary.</p>
+      <p>A teammate says a bug is fixed. Can you tell what changed, which test would catch a regression and what still needs a person to check?</p>
       <h2>Check the handoff</h2>
       <p>If you worked in a <a href="#private">private clone</a>, bring only the reviewed application patch back first. Run the team’s checks in the original checkout. Otherwise inspect the changed files and run your configured gates.</p>
       <pre><code>git status --short
 git diff HEAD</code></pre>
       <p>Inspect new files separately. On an installed project, <code>./factory check</code> runs the pre-push checks. Stage only what you intend to share and inspect <code>git diff --cached</code>. Keep private notes, prompts and local backups out of the PR.</p>
+      <h2>What can you claim?</h2>
+      <p>Keep the PR to one behavior, its tests and the documentation needed to use it. Apply the <a href="https://github.com/anoop2811/software-factory-template/blob/main/docs/CONCEPTS.md#the-verification-contract">Verification Contract</a> to each claim.</p>
+      <dl class="choices">
+        <dt>Wrote</dt><dd>You edited the search handler. Say which checks you still need to run.</dd>
+        <dt>Ran</dt><dd>Give the exact command and output. A passing handler test supports a claim about the handler. The browser could still display the result incorrectly.</dd>
+        <dt>Observed</dt><dd>To claim the empty state displays correctly, try a search with no matches in a test environment and record what the user sees.</dd>
+      </dl>
       <h2>Is automated review appropriate?</h2>
       <pre><code>./factory review-lane status</code></pre>
-      <p>Run that in the Factory checkout. Leave review off to keep CI unchanged. Opting in changes workflow files and can send diffs to a paid provider. Check <a href="https://github.com/anoop2811/software-factory-template/blob/main/docs/REVIEW_LANE.md#turning-it-on">policy, credentials and setup</a> before enabling it.</p>
+      <p>Run that in the Factory checkout. Leave this lane off to avoid adding a separate model review workflow. Opting in changes workflow files and can send diffs to a paid provider. Check <a href="https://github.com/anoop2811/software-factory-template/blob/main/docs/REVIEW_LANE.md#turning-it-on">policy, credentials and setup</a> before enabling it.</p>
       <p>Compare the reviewed commit with the current head and confirm findings against the code. A completed review measures coverage. The team still decides whether to merge.</p>
-      <p class="next">Next <a href="#commands">Explore the rest of the commands by task</a></p>
+      <p>For a large diff, <a href="https://github.com/anoop2811/software-factory-template/blob/main/docs/CLI.md#batched-review-and-ci">plan review batches</a> locally with the full diff and file list. The GitHub mode can contact the provider and publish results. Keep unrelated changes in <a href="https://github.com/anoop2811/software-factory-template/blob/main/docs/BOUNDED_DELIVERY.md">separate PRs</a>.</p>
+      <p class="next">Next <a href="#measure">Learn from repeated failures</a> or <a href="#commands">find a command</a>.</p>
+    </article>
+
+    <article id="measure" data-terms="metrics evals evaluation report gate blocks history quality baseline mock golden friction lessons memory wiki workflows recipes">
+      <h1>Is Factory <em>helping?</em></h1>
+      <p>Three PRs hit the same check this week. Is the rule catching a recurring bug, or is it getting in the way? Start with local evidence, then inspect an example.</p>
+      <h2>Find repeated failures</h2>
+      <pre><code>./factory report
+./factory metrics --days 7</code></pre>
+      <p><strong>Report</strong> lists recorded gate blocks. Its review-cost estimate is hypothetical. For agent usage, open the <a href="#console">Console</a> or run <code>./factory budget report</code>.</p>
+      <p><strong>Metrics</strong> combines local events with Git history, including reverts and files changed repeatedly. If a gate keeps firing, inspect the blocked change. If nothing was recorded, <a href="#safeguards">check that the gate is active</a> and records events. Neither count measures developer productivity.</p>
+      <p>For a local page, run <code>./factory metrics --html --no-open</code> and open <code>.factory/metrics.html</code>. Review its contents before sharing. <a href="https://github.com/anoop2811/software-factory-template/blob/main/docs/METRICS.md">How to interpret the numbers</a></p>
+      <h2>Compare agent behavior</h2>
+      <p>Before changing a model or a role, pick a small task with an independently checkable answer. Try the included scorer first.</p>
+      <pre><code>./factory eval golden --harness mock --runs 1</code></pre>
+      <p>The mock writes local results and makes no model call. A pass exercises the scoring process. To compare real agents, use the <a href="https://github.com/anoop2811/software-factory-template/blob/main/eval/README.md">evaluation guide</a> and keep the task and scoring rules constant. Live runs can cost money. Refresh a stale baseline before drawing conclusions.</p>
+      <h2>Keep the lesson</h2>
+      <p>Record a repeatable failure and its source in <code>memory/lessons/</code>. Put a “how do I…” answer in <code>wiki/</code> with a citation to the original decision. Both can enter Git. Use a <a href="#private">private clone</a> for personal notes.</p>
+      <p>You can <a href="#context">catalog selected Markdown sections</a> for future tasks. Factory does not automatically recall every past conversation. The <a href="https://github.com/anoop2811/software-factory-template/blob/main/docs/WORKFLOWS.md">review and evaluation recipes</a> describe who checks the result. Your coding client coordinates the steps.</p>
+      <p class="next">Next <a href="#commands">Find a command</a> or <a href="#upgrade">plan an upgrade</a>.</p>
     </article>
 
     <article id="trouble" data-terms="troubleshoot failed failure error blocked doctor prereq">
@@ -400,7 +481,10 @@ git diff HEAD</code></pre>
       <h2>I see Factory files in Git</h2>
       <p>Run <code>git status --short --ignored</code>. Entries marked <code>!!</code> are ignored. A <code>??</code> file can be staged, and a modified tracked file needs review. Inspect <code>git diff --cached</code> before committing. If setup changed shared files, preserve your work before undoing any changes. For future work, <a href="#private">choose a different level of isolation</a>.</p>
       <h2>Context preview rejects a file</h2>
-      <p>Use a path relative to the repository root. Run <code>git check-ignore -v -- refund.go</code> with the rejected path to see which rule applies. Use another eligible text file if the path is ignored. Keep secrets and private runtime data out of the selection.</p>
+      <p>Use a path relative to the repository root. Run <code>git check-ignore -v -- README.md</code> with the rejected path to see which rule applies. Use another eligible text file if the path is ignored. Keep secrets and private runtime data out of the selection.</p>
+      <h2>I cloned the project and the runtime is missing</h2>
+      <p>A team can commit the <code>./factory</code> launcher while Git excludes the machine-specific executable in <code>.factory/bin/</code>. Installing Homebrew’s global CLI does not populate that directory. You can still use <a href="#try">global context preview</a> and the project’s own test commands.</p>
+      <p>Check with your team before changing a developer checkout. v0.4.0 has no dedicated command to restore just the missing runtime in an active checkout. Keep the private runtime out of Git. The generated workflow uses <a href="https://github.com/anoop2811/software-factory-template/blob/main/docs/migration/CI_PREPARATION.md">CI preparation</a> only on a clean disposable checkout. Never run <code>ci prepare --ephemeral</code> to repair your working copy.</p>
       <h2>The CLI can’t find a command</h2>
       <p>Compare <code>factory help</code> with <code>./factory help</code>. Homebrew installs the global command. If the local copy lacks <code>ui</code>, check its version in <code>.factory/installation.current</code> and <a href="#upgrade">preview an upgrade</a>.</p>
       <h2>Factory cannot plan a loop</h2>
@@ -419,15 +503,16 @@ git diff HEAD</code></pre>
     <article id="commands" data-terms="cli commands flags help reference index">
       <h1>Which command <em>do I need?</em></h1>
       <p>Use <code>factory</code> for a <a href="#try">read-only preview</a> or a <a href="#personal">personal check</a>. After project setup, use <code>./factory</code> to run the version selected by the project.</p>
+      <p>These are the 20 top-level commands in v0.4.0. The three <code>ci</code> subcommands share one entry point. For options, use the <a href="https://github.com/anoop2811/software-factory-template/blob/main/docs/CLI.md#command-map">command reference</a>.</p>
       <h2>Get the project ready</h2>
       <dl>
         <dt>help</dt><dd>Unsure which commands your installed version has? Run <code>./factory help</code> in this checkout before following a teammate’s example.</dd>
         <dt>init</dt><dd>Give the team a common starting point for roles, checks and agent settings. It writes project files and CI. Pick <a href="#setup">new</a>, <a href="#adopt">existing</a> or <a href="#private">private</a> setup first.</dd>
         <dt>prereq</dt><dd>A check works for a colleague but fails here. Find missing tools or a Go version mismatch before changing code.</dd>
-        <dt>doctor</dt><dd>See which safeguards are active and which need configuration. Read warnings before trusting a new setup. <a href="#trouble">Diagnose a problem</a>.</dd>
+        <dt>doctor</dt><dd>See <a href="#safeguards">which safeguards are active</a> and which need configuration. Read warnings before trusting a new setup. <a href="#trouble">Diagnose a problem</a>.</dd>
         <dt>selftest</dt><dd>Prove a shipped gate can reject a broken example and accept a healthy one. Use this when testing enforcement itself.</dd>
         <dt>sync</dt><dd>After a shared role or model change, run <code>./factory sync all</code> to regenerate the three agents’ files. Review the diff before keeping it.</dd>
-        <dt>eval</dt><dd>Check <a href="#harnesses">agent wiring</a> locally or compare behavior on repeatable tasks. Start with a mock runner. Live evaluation can cost money.</dd>
+        <dt>eval</dt><dd>Check <a href="#harnesses">agent wiring</a> locally or compare behavior on repeatable tasks. Start with a <a href="#measure">mock runner</a>. Live evaluation can cost money.</dd>
       </dl>
       <h2>Make and check a change</h2>
       <dl>
@@ -435,7 +520,7 @@ git diff HEAD</code></pre>
         <dt>budget</dt><dd>Decide whether to allow another paid attempt. <a href="#limits">Plan first</a>, launch explicitly, then inspect time and reported usage.</dd>
         <dt>loop</dt><dd>Need a recorded test result? <a href="#check">Run one manual check</a> and read its status. Bounded mode can pay for repairs. Resume only when the checkpoint permits it.</dd>
         <dt>ui</dt><dd>Open the <a href="#console">Factory Console</a> to see which task stopped and why. Compare runs locally before deciding to intervene.</dd>
-        <dt>check</dt><dd>Ready to push? Run the configured project checks and gates, which can execute project code. Fix failures before handing off.</dd>
+        <dt>check</dt><dd>Ready to push? Run the <a href="#safeguards">configured project checks and gates</a>, which can execute project code. Fix failures before handing off.</dd>
       </dl>
       <h2>Decide how to review</h2>
       <dl>
@@ -445,8 +530,8 @@ git diff HEAD</code></pre>
       </dl>
       <h2>Maintain the installation</h2>
       <dl>
-        <dt>metrics</dt><dd>Want to see repository activity over time? <code>./factory metrics --days 7</code> summarizes local evidence. Check what is measured before drawing conclusions.</dd>
-        <dt>report</dt><dd>Find out what the gates blocked. The cost estimate is separate from actual agent usage. Use <code>budget report</code> for managed runs.</dd>
+        <dt>metrics</dt><dd>Want to see <a href="#measure">repository activity over time</a>? <code>./factory metrics --days 7</code> summarizes local evidence. Check what is measured before drawing conclusions.</dd>
+        <dt>report</dt><dd><a href="#measure">Find out what the gates blocked</a>. The cost estimate is separate from actual agent usage. Use <code>budget report</code> for managed runs.</dd>
         <dt>migrate-config</dt><dd>Still using <code>factory.config</code>? Inspect the conversion to YAML with <code>./factory migrate-config --dry-run</code>. This does not upgrade the runtime.</dd>
         <dt>upgrade</dt><dd>Move an installed project to another release. <a href="#upgrade">Preview the file changes</a>, resolve conflicts and confirm only the plan you reviewed.</dd>
       </dl>

@@ -1,6 +1,6 @@
 # Software Factory Template
 
-Give Codex, Claude Code and OpenCode the same project rules, separate implementation from review, and check changes with the tests your team already uses. You can start with one local command.
+Give Codex, Claude Code and OpenCode shared project rules, separate implementation from review, and check changes with the tests your team already uses. You can start with one local command.
 
 **Try it without changing your project.** With the [global CLI](#install-with-homebrew) installed, run this in a Git repository that has a README. Substitute any small, non-ignored text file.
 
@@ -18,6 +18,7 @@ Read the selected text and its line references before sharing it with an agent. 
 | Change a feature or fix a bug | [Follow one change](https://softwareaifactory.sh/docs/#context) from the requirement through optional agent limits, checks and review |
 | Delegate part of a change | [Choose an agent role](https://softwareaifactory.sh/docs/#harnesses) — spec-writer, implementer, refactorer, reviewer or wiki-maintainer |
 | Investigate a failed check or retry | [Open the Factory Console](https://softwareaifactory.sh/docs/#console) with `./factory ui` and compare recorded attempts |
+| Check what protects the team | [See which hooks and CI checks run](https://softwareaifactory.sh/docs/#safeguards) or [inspect repeated failures and evals](https://softwareaifactory.sh/docs/#measure) |
 | Maintain an installed project | [Troubleshoot](https://softwareaifactory.sh/docs/#trouble), [preview an upgrade](#updating-the-cli-and-your-project) or [find a command](https://softwareaifactory.sh/docs/#commands) |
 
 **New in v0.4.0** · Run [`./factory ui`](#factory-console) to see which checks failed, which roles ran again and what your agents reported using. [Explore a recorded session](https://softwareaifactory.sh/#console).
@@ -39,7 +40,9 @@ brew install anoop2811/tap/factory && factory help
 
 ### Set up a project
 
-Already have a project-local `./factory`? [Preview an upgrade](#updating-the-cli-and-your-project) instead of running `init` again.
+Just cloned a project? The tracked launcher needs a [machine-specific runtime](https://softwareaifactory.sh/docs/#trouble) that Git excludes. Check whether your checkout is set up before running these steps.
+
+Already have an installed `./factory`? [Preview an upgrade](#updating-the-cli-and-your-project) instead of running `init` again.
 For a new setup, check `gh auth status` and run `gh auth login` if needed.
 The tap updates separately from GitHub releases. Check the installed default with `factory init --help`. Pin the project version explicitly even if the global CLI is older.
 The first available selection wins, in this order — `--ref`, `FACTORY_REF`, then the CLI default.
@@ -186,7 +189,7 @@ Fresh v0.4.0 projects receive the updated scaffold README when the target has no
 ## Getting started
 
 1. Read [docs/CONCEPTS.md](https://github.com/anoop2811/software-factory-template/blob/main/docs/CONCEPTS.md) (~5 min) — why the gates exist.
-2. Use the Quick start initializer in your project to install the hooks and prove they fire.
+2. Use the Quick start initializer in your project to install the hook files and exercise isolated gate examples. Activate local Git hooks separately.
 3. Run `./factory doctor` any time to see which gates are armed, inert, or stale and exercise the 14 core gate proofs against isolated fixtures.
    - `./factory report` shows what the gates caught, enforced at 0 model tokens, plus one clearly-labeled cost estimate — no vanity "tokens saved" number.
    - `./factory metrics` shows what the factory is doing to your repo: gates armed vs inert, what they blocked, rework, reverts, whether claims carry evidence. Mostly from git history, so it works the day you install. `--json` to export, `--html` for a page. Local only — nothing is transmitted.
@@ -195,7 +198,7 @@ Fresh v0.4.0 projects receive the updated scaffold README when the target has no
 
 ## Factory commands
 
-The table covers the released v0.4.0 CLI. Start with `./factory help`. Commands marked **Go only** were absent from the v0.1.6 dispatcher. Use an exact published release for `TAG`; the CI helpers accept `--go-candidate v0.4.0` for the stable release, too. The [CLI reference](https://github.com/anoop2811/software-factory-template/blob/main/docs/CLI.md) explains flags, prerequisites and side effects.
+The table covers the 20 top-level commands in the released v0.4.0 CLI. The three `ci` subcommands are listed individually. Start with `./factory help`. Commands marked **Go only** were absent from the v0.1.6 dispatcher. Use an exact published release for `TAG`; the CI helpers accept `--go-candidate v0.4.0` for the stable release, too. The [CLI reference](https://github.com/anoop2811/software-factory-template/blob/main/docs/CLI.md) explains flags, prerequisites and side effects.
 
 | Command | Purpose | Example |
 |---|---|---|
@@ -278,7 +281,7 @@ for scope examples and the merge workflow.
 | Piece | Where | What it does |
 |---|---|---|
 | Agent roles | `.opencode/agent/` | spec-writer, implementer, refactorer, reviewer, wiki-maintainer. With an explicit implementer role and configured test patterns, the test-edit hook blocks edits to matching tests. |
-| Hooks | `scripts/hooks/` | Deterministic gates on commits, pushes, and CI. Each one in [docs/HOOKS.md](https://github.com/anoop2811/software-factory-template/blob/main/docs/HOOKS.md). |
+| Hooks | `scripts/hooks/` | Checks during supported agent edits, local pushes and CI. Local Git hooks require activation. Each one in [docs/HOOKS.md](https://github.com/anoop2811/software-factory-template/blob/main/docs/HOOKS.md). |
 | Harness adapters | `factory sync` in Go; `scripts/sync-*.sh` in the script installation | opencode is canonical; the Claude Code and Codex configs are generated from it, and CI fails on drift. |
 | Language packs | `packs/` | Select stack-specific checks and tool configuration, one pack or several. |
 | Agent evals | `eval/` | Score agents on real tasks — a red spec plus an oracle, pass rate over N runs. Baselines record what they were measured against, so a changed oracle reports *stale* instead of a false "no regression". |

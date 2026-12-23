@@ -15,9 +15,17 @@ The v0.4.0 scaffold includes the updated README. An existing project keeps its o
 
 A v0.4.0 installation runs a packaged Go binary. Read the `version` field in `.factory/installation.current` at the project root. A v0.1.6 installation still runs Bash until you preview and confirm a migration. Follow the [upgrade guide](UPGRADING.md) from that project. Contributors running the source checkout use the same `./factory` entrypoint with a local Go toolchain and module cache.
 
-Choose a [setup path](ADAPTING.md) first. To see how the commands fit together,
-[follow one refund change](https://softwareaifactory.sh/docs/#context) from
-the policy through optional agent limits, a manual check and PR review.
+A fresh Git clone can contain the launcher without the ignored runtime it calls.
+The global CLI does not populate that runtime simply by being installed.
+Use [global preview](https://softwareaifactory.sh/docs/#try) for a first look.
+Reserve [ephemeral preparation](migration/CI_PREPARATION.md) for disposable CI checkouts.
+
+Choose a [setup path](ADAPTING.md), [plan a feature](https://softwareaifactory.sh/docs/#context),
+[reproduce a failure](https://softwareaifactory.sh/docs/#check) or
+[review a PR](https://softwareaifactory.sh/docs/#review). Session and task IDs
+are labels you choose. For example, `--session work --task issue-42` groups
+runs without importing an issue from a tracker.
+
 The [command map](#command-map) describes the released v0.4.0 CLI. **Go only**
 identifies commands absent from the v0.1.6 dispatcher. See the [Factory Console](#factory-console) for a read-only view of local work.
 

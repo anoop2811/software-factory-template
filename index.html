@@ -230,7 +230,7 @@ selftest: 14 shipped gates proved, 0 failed</pre>
   <section id="task-context" aria-labelledby="context-heading">
     <div class="wrap">
       <h2 id="context-heading">Give an agent the <em>right project context.</em></h2>
-      <p class="lede">A refund rule lives in a handbook. The API contract lives in another folder. Your reviewer has a checklist. Bring those passages together and inspect the sources before you send anything.</p>
+      <p class="lede">The feature brief lives in a handbook. The API contract lives in another folder. Your reviewer has a checklist. Bring those passages together and inspect the sources before you send anything.</p>
       <div class="grid3">
         <article class="cell c-blue">
           <h3>Start with a file</h3>
@@ -263,11 +263,11 @@ selftest: 14 shipped gates proved, 0 failed</pre>
         </article>
         <article class="cell" id="differs">
           <h3>Catch a mistake before merge</h3>
-          <p>Configure <code>./factory check</code> to run your project’s checks. For example, the edit hook can block an implementer from changing a matching test file. The generated CI also checks harness wiring and runs a mock evaluation on pull requests. <a href="https://github.com/anoop2811/software-factory-template/blob/main/docs/HOOKS.md">See which checks run where</a>.</p>
+          <p>A configured editor hook can block an implementer from changing a matching test file. Run <code>./factory check</code> before pushing. The generated CI checks client wiring and runs a mock evaluation on pull requests. <a href="docs/#safeguards">See which checks run where</a>.</p>
         </article>
         <article class="cell">
           <h3>Find out what actually ran</h3>
-          <p>Use <code>./factory doctor</code> to find an inactive gate or a missing adapter. Run <code>./factory metrics --json</code> to inspect local blocks and rework. <a href="https://github.com/anoop2811/software-factory-template/blob/main/docs/METRICS.md">Read your project metrics</a>.</p>
+          <p>Use <code>./factory doctor</code> to find an inactive gate or a missing adapter. Run <code>./factory metrics --json</code> to inspect local blocks and rework. <a href="docs/#measure">Read your project metrics</a>.</p>
         </article>
         <article class="cell c-blue">
           <h3>Review a change in context</h3>

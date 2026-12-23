@@ -10135,3 +10135,21 @@ from the guide overview. Distinguish the client a developer uses from
 the role they delegate. Follow one refund check into the Console and
 describe the decision each view supports. Do not imply that every chat
 appears on the board or that assigning a role launches a sequence.
+
+Keep the published command list and the developer guide aligned. Explain
+which protection runs during an edit, on push and in CI, then show how to
+judge a change using the Verification Contract and local reports. Keep
+advanced topics beside the relevant decision, including catalog reuse,
+bounded repair, custom gates, evaluation and retention of lessons.
+
+A tracked launcher alone does not prepare a new machine. In a disposable
+clone of the public v0.4.0 launcher without its ignored runtime, invoking
+it failed at .factory/bin/factory-runtime. The global context preview
+still read the README and left the file inventory unchanged. Keep
+ephemeral CI preparation separate from developer onboarding.
+
+Keep the temporary refund exercise optional. Use ordinary task identifiers
+across the guide and explain how to choose them. Show a range of jobs,
+including onboarding, changing an API, diagnosing a failed test, managing
+costs and reviewing a teammate’s patch. Keep the command map usable as
+an independent entry point.

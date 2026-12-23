@@ -59,13 +59,15 @@ window.addEventListener('popstate', event => {
   });
 });
 document.addEventListener('click', event => {
-  if (event.defaultPrevented || event.button !== 0 || event.ctrlKey ||
+  if (!(event.target instanceof Element) || event.defaultPrevented || event.button !== 0 || event.ctrlKey ||
       event.metaKey || event.shiftKey || event.altKey) return;
   const link = event.target.closest('a[href^="#"]');
   if (!link || !pages.some(page => '#' + page.article.id === link.hash)) return;
   if (link.hash !== location.hash) {
     history.replaceState({guideY: window.scrollY}, '');
-    history.pushState({guideY: 0}, '', link.hash);
+    // Native fragment entries survive Back followed by reload in WebKit.
+    location.hash = link.hash;
+    history.replaceState({guideY: 0}, '');
   }
   event.preventDefault();
   openGuide(true);
@@ -111,7 +113,8 @@ query.addEventListener('input', () => {
     : 'No guides match. Try “doctor”, “budget” or “upgrade”.';
 });
 document.addEventListener('keydown', event => {
-  if (event.ctrlKey || event.metaKey || event.altKey || event.isComposing) return;
+  if (!(event.target instanceof Element) || event.ctrlKey || event.metaKey ||
+      event.altKey || event.isComposing) return;
   if (event.key === '/' && !event.target.isContentEditable &&
       !event.target.closest('input, textarea, select, button')) {
     event.preventDefault();

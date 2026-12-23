@@ -10153,3 +10153,8 @@ across the guide and explain how to choose them. Show a range of jobs,
 including onboarding, changing an API, diagnosing a failed test, managing
 costs and reviewing a teammate’s patch. Keep the command map usable as
 an independent entry point.
+
+Use native fragment navigation for guide changes, preserving the entry's
+scroll position with replaceState. In local WebKit, combining fragment
+changes, pushState, Back and reload crashed even a minimal test page.
+Keep the current article and navigation accessible without scripting.

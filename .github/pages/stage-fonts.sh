@@ -1,6 +1,11 @@
 #!/usr/bin/env bash
-# Run in the disposable Pages root. Decision 219, docs/DECISION_LOG.md:10045.
+# Run in the disposable Pages root. Decision 219, docs/DECISION_LOG.md:10026.
 set -euo pipefail
+
+if [[ -e .git || ! -f CNAME || ! -f site-assets/fonts/faces.css ]]; then
+  echo 'Run stage-fonts.sh only in the exported Pages root.' >&2
+  exit 1
+fi
 
 scratch=$(mktemp -d)
 trap 'rm -rf -- "$scratch"' EXIT

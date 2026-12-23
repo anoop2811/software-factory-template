@@ -27,7 +27,10 @@ Already have a project-local `./factory`? [Preview an upgrade](#updating-the-cli
 For a new setup, check `gh auth status` and run `gh auth login` if needed.
 The tap updates separately from GitHub releases. Check the installed default with `factory init --help`. Pin the project version explicitly even if the global CLI is older.
 The first available selection wins, in this order — `--ref`, `FACTORY_REF`, then the CLI default.
-Run this from the root of the Git repository you want to initialize.
+Run this from the root of a [new project](https://softwareaifactory.sh/docs/#setup).
+For an established project, choose [keep existing CI](https://softwareaifactory.sh/docs/#adopt)
+or [keep Factory local](https://softwareaifactory.sh/docs/#private) first. Initialization
+adds a workflow and can change shared files, including CODEOWNERS and Makefile.
 
 ```sh
 factory init --ref v0.4.0 --pack go && ./factory doctor

@@ -2,12 +2,17 @@
 
 ## Set up a project
 
-Use v0.4.0 to add a shared development workflow to a new or existing Git
-project. From its root, check `gh auth status`, then run the public installer
-with your chosen language pack:
+Before running v0.4.0 setup, decide what should reach the team repository.
+
+- [New project](https://softwareaifactory.sh/docs/#setup) — install the CLI, agent roles and CI together.
+- [Existing CI](https://softwareaifactory.sh/docs/#adopt) — start on a clean branch. Inspect new files and changes to CODEOWNERS, Makefile, agent settings and ignore rules before staging. Keep the generated workflow out of the commit if the team is keeping its pipeline.
+- [Personal use](https://softwareaifactory.sh/docs/#private) — work in a separate clone without a remote and bring back only selected application changes. Git ignore patterns cannot hide edits to tracked files.
+
+Once you have chosen the checkout, use the [installation instructions](https://github.com/anoop2811/software-factory-template#install-without-homebrew)
+or run the installed Homebrew CLI from its root.
 
 ```sh
-curl -fsSL https://softwareaifactory.sh/install.sh | sh -s -- init --ref v0.4.0 --pack go
+factory init --ref v0.4.0 --pack go
 ```
 
 The installer authenticates the packaged Go release. The initializer collects

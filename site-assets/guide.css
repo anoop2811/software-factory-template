@@ -28,6 +28,17 @@ aside { border-right: 1px solid var(--rule); padding: 2rem 1.5rem 3rem 0; }
 #topics a[aria-current] { background: var(--card-blue); color: var(--link); font-weight: 700; }
 #topics h2 { margin: 1.2rem .75rem .3rem; font: 700 .84rem/1.4 var(--sans); color: var(--muted); }
 main { padding: 1.85rem 0 3rem; min-height: calc(100vh - 65px); min-width: 0; overflow-wrap: anywhere; }
+#journey {
+  display: flex; flex-wrap: wrap; align-items: center; gap: .3rem 1.2rem;
+  margin-bottom: 1.25rem; border-bottom: 1px solid var(--rule); line-height: 1.4;
+}
+#journey span { font-weight: 700; margin-right: auto; }
+#journey a { padding: .45rem 0; color: var(--muted); border-bottom: 3px solid transparent; }
+#journey [aria-current] { color: var(--link); border-color: currentColor; font-weight: 700; }
+@container (max-width: 59rem) {
+  #journey { justify-content: space-between; gap: 0 .55rem; font-size: .875rem; }
+  #journey span { flex-basis: 100%; }
+}
 article { scroll-margin-top: 14rem; }
 article + article { margin-top: 3rem; }
 article[hidden] + article { margin-top: 0; }
@@ -50,7 +61,7 @@ main a:hover { text-decoration-thickness: 2px; }
   content: ""; flex: none; width: .63rem; height: .63rem; border: solid var(--link); border-width: 2px 2px 0 0;
   transform: rotate(45deg); margin: 0 .55rem 0 auto;
 }
-.routes svg { width: 44px; color: var(--link); }
+.routes svg { flex: none; width: 44px; color: var(--link); }
 .routes a:nth-child(2) svg { color: var(--action); }
 .routes a:last-child svg { color: light-dark(#69469b, #c9affb); }
 .routes a:hover strong, .rows a:hover strong { text-decoration: underline; color: var(--link); }

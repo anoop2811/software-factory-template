@@ -10077,9 +10077,30 @@ Let the shared focus indicator follow keyboard navigation into a guide.
 Keep focus on form controls when typing slash. Move focus to the guide
 heading on an explicit topic choice. Save the reading position before
 switching guides so Back can restore it. Link v0.1.6 readers directly to the
-migration steps. Surface a font transfer failure in the Actions summary
-as a warning. Keep a digest mismatch fatal.
+migration steps. Surface a font transfer failure in Actions
+as a warning annotation. Keep a digest mismatch fatal.
 
 Scope position recovery to guide entries. Keep native scroll restoration
 enabled for external links. When Back hides the focused article, return
 keyboard focus to the reading area without moving the viewport.
+
+## Decision 221 (2026-12-23 UTC) — teach adoption through one change
+
+Give new projects, established teams keeping their CI, and developers who
+want private Factory files distinct starting points. Explain where v0.4.0
+writes before asking readers to run init. Use a separate clone without a
+remote for local work, with a reviewed, path-limited patch for handoff.
+A branch alone does not hide tracked changes. Never promise an in-place
+no-write mode or a network boundary.
+
+Carry one refund policy example from evidence through optional agent
+limits, manual checking, inspection and review. Show a no-model route and
+the effect of opting into an agent. Explain each command at the decision
+it supports, with the CLI reference retaining the full flag contracts.
+Keep the guide usable without client scripting.
+
+During the rehearsal, a v0.4.0 Go initialization preserved the application's
+workflow and changed CODEOWNERS, Makefile and .gitignore. A separate clone
+let us move the generated workflow aside, run a failing then passing manual
+check and return just the application change. Keep this evidence scoped to
+that example. Guard the font build against writes in a source checkout.

@@ -8,7 +8,9 @@ The v0.4.0 scaffold includes the updated README. An existing project keeps its o
 
 A v0.4.0 installation runs a packaged Go binary. Read the `version` field in `.factory/installation.current` at the project root. A v0.1.6 installation still runs Bash until you preview and confirm a migration. Follow the [upgrade guide](UPGRADING.md) from that project. Contributors running the source checkout use the same `./factory` entrypoint with a local Go toolchain and module cache.
 
-With a new project, start with the [initializer and pack choices](ADAPTING.md).
+Choose a [setup path](ADAPTING.md) first. To see how the commands fit together,
+[follow one refund change](https://softwareaifactory.sh/docs/#context) from
+the policy through optional agent limits, a manual check and PR review.
 The [command map](#command-map) describes the released v0.4.0 CLI. **Go only**
 identifies commands absent from the v0.1.6 dispatcher. See the [Factory Console](#factory-console) for a read-only view of local work.
 

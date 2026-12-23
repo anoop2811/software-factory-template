@@ -1,4 +1,5 @@
 // Enhance the static guide in place. Decision 219, docs/DECISION_LOG.md:10026.
+const journey = document.getElementById('journey');
 const topics = document.getElementById('topics');
 const browse = document.getElementById('browse');
 const query = document.getElementById('query');
@@ -22,7 +23,8 @@ function openGuide(moveFocus) {
   query.value = '';
   results.hidden = true;
   for (const {article} of pages) article.hidden = article !== selected.article;
-  for (const link of topics.querySelectorAll('a')) {
+  journey.hidden = !journey.querySelector('a[href="#' + selected.article.id + '"]');
+  for (const link of document.querySelectorAll('#topics a, #journey a')) {
     if (link.hash === '#' + selected.article.id) link.setAttribute('aria-current', 'page');
     else link.removeAttribute('aria-current');
   }
@@ -73,6 +75,7 @@ query.addEventListener('input', () => {
   const value = query.value.toLowerCase().trim();
   if (!value) return openGuide(false);
   closeTopics();
+  journey.hidden = true;
   const words = tokens(value);
   const matches = [];
   for (const page of pages) {

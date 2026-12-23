@@ -10053,3 +10053,12 @@ a 2.5rem page title (2rem on narrow screens), a single row for mobile
 search and navigation when space permits, and shorter gaps between related
 instructions. Keep code legible, preserve full commands and leave the
 homepage type scale unchanged.
+
+## Decision 220 (2026-12-23 UTC) — show the v0.4.0 release evidence
+
+Link the homepage matrix and reports to the [published qualification run](https://github.com/anoop2811/software-factory-template/actions/runs/51222731292).
+Each of the four native jobs passed five scenarios. Keep that matrix
+separate from the [macOS arm64 rehearsal](https://github.com/anoop2811/software-factory-template/releases/tag/v0.4.0)
+of a signed v0.3.0 upgrade, opening the Console and rolling back. Report
+the inactive pre-push hook warning alongside the local results. Preserve
+the previous release's reports at their original URLs.

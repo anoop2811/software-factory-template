@@ -10062,3 +10062,14 @@ separate from the [macOS arm64 rehearsal](https://github.com/anoop2811/software-
 of a signed v0.3.0 upgrade, opening the Console and rolling back. Report
 the inactive pre-push hook warning alongside the local results. Preserve
 the previous release's reports at their original URLs.
+
+### Review follow-up
+
+Keep the checksum-checked shell examples in the README. Link to those
+instructions from the site and guide, including for v0.1.6 migration.
+Show project-local upgrade commands only for supported Go installations.
+
+Treat the fonts as a pair. Stage both after both checks pass, or keep
+the system stacks on a transfer failure. Newsreader's supplied italic
+weight is 500. Use it on both pages without changing homepage sizes.
+Let the shared focus indicator follow keyboard navigation into a guide.

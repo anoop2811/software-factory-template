@@ -28,7 +28,6 @@ aside { border-right: 1px solid var(--rule); padding: 2rem 1.5rem 3rem 0; }
 #topics a[aria-current] { background: var(--card-blue); color: var(--link); font-weight: 700; }
 #topics h2 { margin: 1.2rem .75rem .3rem; font: 700 .84rem/1.4 var(--sans); color: var(--muted); }
 main { padding: 1.85rem 0 3rem; min-height: calc(100vh - 65px); min-width: 0; overflow-wrap: anywhere; }
-main:focus, article h1:focus { outline: none; }
 article { scroll-margin-top: 14rem; }
 article + article { margin-top: 3rem; }
 article[hidden] + article { margin-top: 0; }

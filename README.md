@@ -100,14 +100,40 @@ Review the proposal and follow the [Go upgrade guide](https://github.com/anoop28
 
 [v0.4.0](https://github.com/anoop2811/software-factory-template/releases/tag/v0.4.0) ships the Go factory for Ubuntu 24.04+ and macOS 15+ on amd64 and arm64. The installer uses the default built into its own revision. Use the exact tag for both steps so the preview and confirmation select the same release. On the original v0.1.6 installation, a bare local `./factory upgrade` defaults to `main` unless overridden. Use the authenticated installer below for this migration. Keep `--ref v0.4.0` on the preview so an older shell installer cannot select the legacy updater, which omits the preview flags.
 
+In the same terminal, define this temporary helper. It checks the installer's
+SHA-256 against the pinned value before each invocation and removes the
+temporary file on exit.
+
 ```sh
-# Preview changes without modifying the project.
-curl -fsSL https://softwareaifactory.sh/install.sh | sh -s -- upgrade --ref v0.4.0 --dry-run --json
+factory_installer_040() (
+  installer=$(mktemp) || exit 1
+  trap 'rm -f -- "$installer"' EXIT
+  curl --proto '=https' -fsSL https://raw.githubusercontent.com/anoop2811/software-factory-template/2081ca779227f5f8466e0d7f85c85bb7c67a346f/install.sh -o "$installer" || exit 1
+  expected=6f5e064b4a89f1b0af86189f1dddd59d924c021b539a0bc084b504e5871a7db0
+  if command -v sha256sum >/dev/null 2>&1; then
+    actual=$(sha256sum < "$installer") || exit 1
+  else
+    actual=$(shasum -a 256 < "$installer") || exit 1
+  fi
+  [ "${actual%% *}" = "$expected" ] || { echo 'Installer checksum mismatch' >&2; exit 1; }
+  sh "$installer" "$@"
+)
+```
 
-# Review the proposal. Stop other factory work for the maintenance window.
-# Replace PROPOSAL_DIGEST with the complete proposal_digest from that preview.
-curl -fsSL https://softwareaifactory.sh/install.sh | sh -s -- upgrade --ref v0.4.0 --confirm PROPOSAL_DIGEST --quiescent
+Preview from the project root.
 
+```sh
+factory_installer_040 upgrade --ref v0.4.0 --dry-run --json
+```
+
+Review the proposal, resolve blockers and stop other factory work.
+Replace `PROPOSAL_DIGEST` with the complete `proposal_digest` from the preview.
+
+```sh
+factory_installer_040 upgrade --ref v0.4.0 --confirm PROPOSAL_DIGEST --quiescent
+```
+
+```sh
 # After successful activation, use the same public command.
 ./factory doctor
 ```

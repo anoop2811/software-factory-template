@@ -119,8 +119,7 @@ gh auth status</code></pre>
       <h2>Preview the changes</h2>
       <p>For a Go installation on v0.2.x or v0.3.0, use the local CLI.</p>
       <pre><code>./factory upgrade --ref v0.4.0 --dry-run --json</code></pre>
-      <p><strong>Still on v0.1.6 Bash?</strong> Use the website installer for both steps. Keep the explicit version even for a preview.</p>
-      <pre><code>curl -fsSL https://softwareaifactory.sh/install.sh | sh -s -- upgrade --ref v0.4.0 --dry-run --json</code></pre>
+      <p><strong>Still on v0.1.6 Bash?</strong> Follow the <a href="https://github.com/anoop2811/software-factory-template#upgrade-from-v016-to-the-go-factory">checksum-checked migration steps</a> for both preview and confirmation. Keep the explicit version in both commands.</p>
       <h2>Read the plan</h2>
       <p>Review file actions, CI changes and backups. Resolve all blockers before proceeding. Never remove custom files or change version markers to get past a refusal.</p>
       <h2>Confirm during a quiet window</h2>

@@ -364,21 +364,19 @@ selftest: 14 shipped gates proved, 0 failed</pre>
           <details name="setup">
             <summary>Install with the shell script</summary>
             <div class="command">
-              <p>Run from the project root with Bash available. You can also <a href="https://github.com/anoop2811/software-factory-template#install-without-homebrew">check the installer checksum first</a>.</p>
-              <pre tabindex="0"><code id="cmd-init">curl -fsSL https://softwareaifactory.sh/install.sh | sh -s -- init --ref v0.4.0 --pack go</code></pre>
-              <button type="button" data-copy="cmd-init" aria-label="Copy the shell installer command" hidden>Copy</button>
+              <p>From the project root, follow the <a href="https://github.com/anoop2811/software-factory-template#install-without-homebrew">checksum-checked shell instructions</a>. Review the pinned script and choose <code>init</code> to set up the project.</p>
             </div>
           </details>
           <details name="setup" id="upgrade-preview">
             <summary>Upgrade an existing project</summary>
             <div class="command">
-              <p>From the project root, preview the file changes. Modified or unrecognized files can block migration. Keep the exact version on both commands, especially on v0.1.6.</p>
-              <pre tabindex="0"><code id="cmd-preview">curl -fsSL https://softwareaifactory.sh/install.sh | sh -s -- upgrade --ref v0.4.0 --dry-run --json</code></pre>
+              <p>On v0.1.6, follow the <a href="docs/#upgrade">Bash migration guide</a> for both steps. On v0.2.x or v0.3.0, use the commands below from the project root.</p>
+              <pre tabindex="0"><code id="cmd-preview">./factory upgrade --ref v0.4.0 --dry-run --json</code></pre>
               <button type="button" data-copy="cmd-preview" aria-label="Copy the upgrade preview command" hidden>Copy</button>
             </div>
             <div class="command">
               <p>Review the plan, resolve blockers and pause other factory work. Replace <code>PROPOSAL_DIGEST</code> with the digest from your preview. The upgrade keeps a Git-ignored local recovery backup.</p>
-              <pre tabindex="0"><code id="cmd-confirm">curl -fsSL https://softwareaifactory.sh/install.sh | sh -s -- upgrade --ref v0.4.0 --confirm PROPOSAL_DIGEST --quiescent</code></pre>
+              <pre tabindex="0"><code id="cmd-confirm">./factory upgrade --ref v0.4.0 --confirm PROPOSAL_DIGEST --quiescent</code></pre>
               <button type="button" data-copy="cmd-confirm" aria-label="Copy the confirmation command" hidden>Copy</button>
             </div>
           </details>

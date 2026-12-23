@@ -45,7 +45,7 @@ window.addEventListener('hashchange', () => {
 });
 document.addEventListener('click', event => {
   const link = event.target.closest('a[href^="#"]');
-  if (link && link.hash === location.hash && link.hash !== '#reading' &&
+  if (link && link.hash && link.hash === location.hash && link.hash !== '#reading' &&
       !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey) {
     event.preventDefault();
     openGuide(true);

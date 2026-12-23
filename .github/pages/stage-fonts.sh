@@ -5,6 +5,7 @@ set -euo pipefail
 scratch=$(mktemp -d)
 trap 'rm -rf -- "$scratch"' EXIT
 
+# Stage the pair together. A transfer failure leaves the system stacks intact.
 fetch() {
   local name=$1 url=$2 digest=$3
   if ! curl -q --proto '=https' --fail --silent --show-error --retry 2 --retry-max-time 30 \

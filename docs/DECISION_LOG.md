@@ -10129,3 +10129,9 @@ how to inspect an ignored input without defeating the ignore rule.
 Retain a direct CLI reference link on the homepage for repeat visitors.
 Guard delayed scroll restoration with the destination URL and saved
 position so it does not depend on object identity.
+
+Make the five role definitions and the read-only Factory Console visible
+from the guide overview. Distinguish the client a developer uses from
+the role they delegate. Follow one refund check into the Console and
+describe the decision each view supports. Do not imply that every chat
+appears on the board or that assigning a role launches a sequence.

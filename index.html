@@ -188,7 +188,7 @@ selftest: 14 shipped gates proved, 0 failed</pre>
         <p class="lede">A test failed and a reviewer timed out. Did anyone retry? The Factory Console groups work by session or coding agent so you can see each attempt and decide what to do next.</p>
         <p class="table-note">Run <code>./factory ui</code> in your project and open the private URL on this machine. The read-only board shows factory-managed work. Local SQLite history keeps 90 days of agent usage by default, even with the board closed.</p>
         <div class="cta-row">
-          <a class="btn" href="docs/#check">Try your first check</a>
+          <a class="btn" href="docs/#console">Read the Console guide</a>
           <a class="btn" href="https://github.com/anoop2811/software-factory-template/blob/main/docs/CLI.md#local-daily-history">Privacy and retention</a>
         </div>
       </div>
@@ -258,8 +258,8 @@ selftest: 14 shipped gates proved, 0 failed</pre>
           <p>Run the initializer and choose Go, TypeScript, Java, a combination, or the core factory alone. It writes <code>factory.yaml</code>, installs the selected pack files and generates a GitHub Actions workflow for authenticated release installs. You supply the application and its tests. <a href="https://github.com/anoop2811/software-factory-template/blob/main/docs/ADAPTING.md">Set up a project</a>.</p>
         </article>
         <article class="cell c-violet">
-          <h3>Switch coding agents</h3>
-          <p>Move from writing a spec in Claude Code to implementing it in Codex or reviewing it in OpenCode. The factory ships five role definitions and generates each harness’s configuration from the same source. After changing roles or model settings, run <code>./factory sync all</code>. <a href="https://github.com/anoop2811/software-factory-template/blob/main/docs/MODELS.md">Configure roles and models</a>.</p>
+          <h3>Choose an agent role</h3>
+          <p>Use the same five roles in Codex, Claude Code and OpenCode. A spec writer turns a rule into a test. An implementer makes it pass. A refactorer cleans up, a reviewer checks the diff and a wiki maintainer documents the rule. <a href="docs/#harnesses">See when to use each role</a>.</p>
         </article>
         <article class="cell" id="differs">
           <h3>Catch a mistake before merge</h3>

@@ -144,6 +144,10 @@ dd { margin: 0; }
   dl { grid-template-columns: 1fr; gap: .25rem; }
   dt { margin-top: .8rem; }
 }
+@container (max-width: 24rem) {
+  #journey { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); text-align: center; }
+  #journey span { grid-column: 1 / -1; }
+}
 @container (max-width: 22rem) {
   .domain img { display: none; }
 }

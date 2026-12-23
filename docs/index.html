@@ -57,12 +57,12 @@
       <a href="#adopt">Keep existing CI</a>
       <a href="#personal">Run a local check</a>
       <a href="#private">Keep Factory private</a>
-      <a href="#harnesses">Assign agent roles</a>
       <h2>Walk through a change</h2>
       <a href="#context">Choose evidence</a>
+      <a href="#harnesses">Five agent roles</a>
       <a href="#limits">Budget an attempt</a>
       <a href="#check">Test the change</a>
-      <a href="#console">Inspect the results</a>
+      <a href="#console">Factory UI · Console</a>
       <a href="#review">Prepare a PR</a>
       <h2>Maintain a project</h2>
       <a href="#trouble">Troubleshoot</a>
@@ -74,9 +74,10 @@
     <nav id="journey" aria-label="Refund example" hidden>
       <span>Refund example</span>
       <a href="#context">Evidence</a>
+      <a href="#harnesses">Roles</a>
       <a href="#limits">Budget</a>
       <a href="#check">Test</a>
-      <a href="#console">Results</a>
+      <a href="#console">Console</a>
       <a href="#review">Review</a>
     </nav>
     <div id="results" hidden>
@@ -86,7 +87,7 @@
     </div>
     <article id="start" data-terms="overview start here">
       <h1>What are you <em>working on?</em></h1>
-      <p>Factory helps you give a coding agent the right requirement, limit its attempts and check the result with your own tests. Use just the parts you need.</p>
+      <p>Use Codex, Claude Code or OpenCode with your own tests. Choose from <a href="#harnesses">five agent roles</a> to split the work. See which checks failed and what to do next in the <a href="#console">Factory Console (<code>factory ui</code>)</a>.</p>
       <p class="first-look"><a href="#try">Try it without changing your repo</a> <span>One command. No agent or CI setup.</span></p>
       <div class="routes">
         <a href="#setup">
@@ -103,7 +104,7 @@
         </a>
       </div>
       <h2>Follow a change from request to review</h2>
-      <p>A customer asks for a refund on day 21. The policy says 30 days. The code says 14. <a href="#context">Work through the example</a> by hand or with Codex, Claude Code or OpenCode.</p>
+      <p>A customer asks for a refund on day 21. The policy says 30 days. The code says 14. <a href="#context">Follow the refund example</a> to check the rule, limit agent attempts and test the fix.</p>
       <p class="next">Already using Factory? <a href="#trouble">Diagnose a failure</a> · <a href="#upgrade">Upgrade</a> · <a href="#commands">Find a command</a></p>
     </article>
 
@@ -211,7 +212,7 @@ git ls-files -- factory.yaml .factory factory</code></pre>
 git status --short
 git status --short --ignored -- factory.yaml .factory</code></pre>
       <p>Look for <code>manual_passed</code> or <code>manual_failed</code>. The ordinary status should show only your own work. The last command should show both Factory paths with <code>!!</code>. A forced add can still stage them.</p>
-      <p>With the v0.4.0 global CLI, run <code>factory ui --no-history</code> to see <code>local / baseline</code>. Keep the URL private. Use a new task ID for the next run.</p>
+      <p>With the v0.4.0 global CLI, run <code>factory ui --no-history</code> to find <code>local / baseline</code> in the <a href="#console">Factory Console</a>. Keep the URL private. Use a new task ID for the next run.</p>
       <details>
         <summary>How do I undo this?</summary>
         <p>Stop the Console and any runs. Save any results you need. Move only the <code>factory.yaml</code> and <code>.factory/</code> you created outside the checkout, then remove just your two entries from the local exclude file. Check Git status again before committing or installing the shared setup.</p>
@@ -269,22 +270,31 @@ git diff HEAD -- refund.go</code></pre>
       <p class="next">Interrupted? <a href="https://github.com/anoop2811/software-factory-template/blob/main/docs/UPGRADING.md#interrupted-upgrades-and-rollback">Recovery and rollback</a></p>
     </article>
 
-    <article id="harnesses" data-terms="codex claude opencode agents roles sync implementer reviewer spec-writer">
-      <h1>Give your agent <em>one job</em></h1>
-      <p>When the same agent writes a fix and decides what counts as passing, it can make the test easier. Separate the test, the implementation and the review.</p>
-      <h2>Check the client you use</h2>
-      <p>One full initialization prepares project files for Codex, Claude Code and OpenCode. Install and sign in to your preferred client separately. Substitute <code>claude</code> or <code>opencode</code> below as needed.</p>
-      <pre><code>./factory eval structural --harness=codex</code></pre>
-      <p>A pass means the expected configuration is present. This local check launches no model. Each client has its own hook support and permissions.</p>
-      <h2>Hand off the refund change</h2>
-      <dl class="choices">
-        <dt>Spec writer</dt><dd>“Write a failing test for a refund on day 21. Cover the last eligible day and the next day too.”</dd>
-        <dt>Implementer</dt><dd>“Fix the cutoff. Leave the tests unchanged.” A configured hook can deny edits to matching test paths when the client supplies the implementer role.</dd>
-        <dt>Reviewer</dt><dd>“Compare the patch with the approved policy. Did the tests stay intact? What happens on day 31?”</dd>
+    <article id="harnesses" data-terms="codex claude opencode agents agent types roles sync implementer reviewer spec-writer refactorer wiki-maintainer subagents">
+      <h1>Choose an <em>agent role</em></h1>
+      <p>Codex, Claude Code and OpenCode are the tools you run. A role tells the agent which part of the work it owns. You can use the same tool for several roles.</p>
+      <h2>Who should handle the refund bug?</h2>
+      <p>If the bug already has a failing test, start with the implementer. If you wrote the fix yourself, you might only need a reviewer.</p>
+      <dl>
+        <dt>spec-writer</dt><dd>Turn the approved rule into acceptance tests. Show that day 21 fails today, and cover the cutoff on days 30 and 31.</dd>
+        <dt>implementer</dt><dd>Make those tests pass by correcting the 14-day cutoff. Leave the tests unchanged.</dd>
+        <dt>refactorer</dt><dd>Once tests pass, remove duplicated refund logic. Rerun the same tests to catch any change in behavior.</dd>
+        <dt>reviewer</dt><dd>Inspect the diff without editing it. Flag a missing boundary case or a weakened assertion before human review.</dd>
+        <dt>wiki-maintainer</dt><dd>Draft a wiki answer to “When can a customer get a refund?” Cite the approved policy, leave the source alone and submit the page for human review.</dd>
       </dl>
-      <p>Assign these roles through the client. Pasting the words into an ordinary chat does not activate a hook or start an automated sequence. See <a href="https://github.com/anoop2811/software-factory-template/blob/main/docs/HOOKS.md">what the hooks enforce</a>.</p>
-      <p>Run the client in your chosen checkout. Use separate working copies for concurrent edits. Ordinary chats can cost money and stay outside Factory’s budgets and Console.</p>
-      <p class="next">Next <a href="#context">Choose what to share</a> or <a href="#limits">limit an agent run</a>.</p>
+      <h2>Delegate one job</h2>
+      <p>Full <a href="#setup">project setup</a> prepares all five roles for the three clients. Install and sign in to the client you use. Check its project configuration locally with <code>codex</code>, <code>claude</code> or <code>opencode</code>.</p>
+      <pre><code>./factory eval structural --harness=codex</code></pre>
+      <p>This check makes no model call. A pass confirms the expected wiring. Each client has its own permissions and <a href="https://github.com/anoop2811/software-factory-template/blob/main/docs/HOOKS.md">hook support</a>.</p>
+      <p>In the client, ask it to delegate to the configured <code>spec-writer</code>. Inspect the failing test. Then use a separate <code>implementer</code> session with the same checkout and a narrow request.</p>
+      <p class="excerpt">Fix the refund cutoff in refund.go using the approved 30-day policy. Leave the tests unchanged and report which checks passed.</p>
+      <p>The prompt describes the task. Your client supplies the role and permissions. A configured hook can block test edits when the client supplies the implementer role and the path matches. Use separate working copies for simultaneous edits.</p>
+      <details>
+        <summary>How do I change a role or its model?</summary>
+        <p>Review the <a href="https://github.com/anoop2811/software-factory-template/blob/main/docs/MODELS.md">shared role and model settings</a>. After editing them, run <code>./factory sync all</code> and inspect the generated changes for all three clients.</p>
+      </details>
+      <p>Ordinary chats can cost money and stay outside Factory’s budgets and <a href="#console">Console</a>. For a managed attempt, <a href="#context">choose the evidence</a> before launching the agent.</p>
+      <p class="next">Next <a href="#limits">Set a limit on the attempt</a> or <a href="#check">test the change yourself</a>.</p>
     </article>
 
     <article id="context" data-terms="context skills catalog preview evidence">
@@ -297,7 +307,7 @@ git diff HEAD -- refund.go</code></pre>
       <p>Read the text in <code>payload</code>. Check the cited lines and anything <code>omitted</code>. If the policy is outdated or ambiguous, stop and ask the owner. A digest can detect changed input. It cannot tell you which rule is correct.</p>
       <h2>Choose who makes the change</h2>
       <p><strong>Working by hand?</strong> Use the agreed rule to write a failing check and <a href="#check">test the refund window</a>. No model is needed.</p>
-      <p><strong>Delegating?</strong> Preview is local. It sends nothing to your agent. Save this selection as <code>refund.json</code> in the project root, then preview the saved request.</p>
+      <p><strong>Delegating?</strong> Choose <a href="#harnesses">which agent role you need</a>. Preview is local. It sends nothing to your agent. Save this selection as <code>refund.json</code> in the project root, then preview the saved request.</p>
       <pre><code>{"version":1,"select":[{"file":"README.md"}]}</code></pre>
       <pre><code>./factory context preview --request refund.json --json</code></pre>
       <p>Keep the returned <code>digest</code> for the next step. Add a <a href="https://github.com/anoop2811/software-factory-template/blob/main/docs/CLI.md#include-a-procedure-for-a-particular-role">role-specific skill</a> when the task needs a procedure as well as evidence.</p>
@@ -342,18 +352,27 @@ git diff HEAD -- refund.go</code></pre>
       <p><strong>Reading “stopped”?</strong> A manual run stops after one check. Look for <code>manual_passed</code> or <code>manual_failed</code>. A pass covers only what the chosen command tested.</p>
       <p>In our example the check failed at 14 days. After correcting the code to 30, we repeated the commands with a fresh task ID, <code>window-2</code>, to keep both results. If needed, run the underlying command directly for full output after checking it is safe.</p>
       <p>An optional <a href="https://github.com/anoop2811/software-factory-template/blob/main/docs/LOOPS.md#usage-and-cost-choices">bounded loop</a> can ask agents to implement, review and repair. Those launches consume budget, including the reviewer’s.</p>
-      <p class="next">Next <a href="#console">Compare the failed and passing attempts</a></p>
+      <p class="next">Next <a href="#console">Compare the attempts in the Factory Console</a></p>
     </article>
 
-    <article id="console" data-terms="ui console history sqlite telemetry">
-      <h1>What happened on <em>each run?</em></h1>
-      <p>Open the read-only Console in the checkout where you ran the refund check. Use the private URL on the same machine. Anyone with the URL and access to the listener can read task metadata.</p>
+    <article id="console" data-terms="factory ui console dashboard board swimlanes history sqlite telemetry usage attempts">
+      <h1>Open the <em>Factory Console</em></h1>
+      <p>Did the refund fix pass, or did the agent simply finish? Use the read-only board to see the check result, compare attempts and decide whether to intervene.</p>
       <pre><code>./factory ui</code></pre>
-      <h2>Find the reason for a stop</h2>
-      <p>Group by session and look for <code>refunds</code>. Compare <code>window</code> and <code>window-2</code> if you ran both. Inspect the check outcome, duration and any recognized failure signal. Raw command output stays out of the Console.</p>
-      <p>If the board is empty, confirm the checkout and <a href="#check">run a check</a>. A plan or an ordinary coding chat creates no managed task.</p>
-      <h2>Did a retry cost anything?</h2>
-      <p>Manual checks add no agent usage. For a paid attempt, compare <strong>Usage → Daily history</strong> with <code>./factory budget report --session refunds</code>. Estimates depend on the client. Stop the Console with Ctrl+C.</p>
+      <p>Run this in the installed project and open the printed URL on the same machine. Keep it private. Anyone who can reach the listener with the URL can read task metadata. Stop the Console with Ctrl+C.</p>
+      <p><strong>Empty board?</strong> In another terminal, <a href="#check">record one manual check</a> in this checkout. Plans and ordinary chats create no task. You can also <a href="../#console">explore a recorded session</a> without installing anything.</p>
+      <h2>Which task needs attention?</h2>
+      <p>Group by <strong>Session</strong> and find <code>refunds</code>. In our run, <code>window</code> failed with exit code 1. After the fix, <code>window-2</code> passed. The original failure stayed visible.</p>
+      <p>If you followed the <a href="#personal">personal setup</a>, use <code>factory ui --no-history</code> with the global v0.4.0 CLI and look for <code>baseline</code> under <code>local</code> instead.</p>
+      <dl class="choices">
+        <dt>Needs you</dt><dd>Open the failed task. Check the exit code and any failure signal. For the full assertion, return to your terminal. The Console discards raw output.</dd>
+        <dt>Recorded active</dt><dd>Check the terminal that started the work before retrying. A record can outlive the process.</dd>
+        <dt>Finished locally</dt><dd>Review the passing check. Did it cover day 31? Inspect the diff and wait for your team’s CI before merging.</dd>
+      </dl>
+      <h2>Did the agent try twice?</h2>
+      <p>Group by <strong>Harness</strong> to see the active or most recent client. Open <strong>Attempts</strong> to see earlier roles. An implementer followed by a reviewer counts as two runs, zero repeats. Two implementer runs on the same task in the same session count as one repeat.</p>
+      <p>Check <strong>Usage → Daily history</strong> for recorded usage across days. For the refund session alone, run <code>./factory budget report --session refunds</code>. Manual checks add no agent usage. Missing cost estimates mean unknown.</p>
+      <h2>Keep history on this machine</h2>
       <p>SQLite history is local, unencrypted and enabled for 90 UTC dates by default. To disable it, set this in each relevant shell before running Factory.</p>
       <pre><code>export FACTORY_HISTORY_DAYS=0</code></pre>
       <p>Existing records remain. <code>./factory ui --no-history</code> applies to one Console session. <a href="https://github.com/anoop2811/software-factory-template/blob/main/docs/CLI.md#local-daily-history">Review retention and privacy</a>.</p>
@@ -415,7 +434,7 @@ git diff HEAD</code></pre>
         <dt>context</dt><dd>Resolve a disagreement about the requirement. <a href="#context">Preview the source</a>, inspect omissions and save the digest before sharing. Catalogs and skills let you reuse selections and procedures.</dd>
         <dt>budget</dt><dd>Decide whether to allow another paid attempt. <a href="#limits">Plan first</a>, launch explicitly, then inspect time and reported usage.</dd>
         <dt>loop</dt><dd>Need a recorded test result? <a href="#check">Run one manual check</a> and read its status. Bounded mode can pay for repairs. Resume only when the checkpoint permits it.</dd>
-        <dt>ui</dt><dd>See <a href="#console">which task stopped and why</a>. Compare runs locally before deciding to intervene.</dd>
+        <dt>ui</dt><dd>Open the <a href="#console">Factory Console</a> to see which task stopped and why. Compare runs locally before deciding to intervene.</dd>
         <dt>check</dt><dd>Ready to push? Run the configured project checks and gates, which can execute project code. Fix failures before handing off.</dd>
       </dl>
       <h2>Decide how to review</h2>

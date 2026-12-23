@@ -16,9 +16,11 @@ Read the selected text and its line references before sharing it with an agent. 
 | Use the tests and pipeline you already have | [Try one check before adopting shared files](https://softwareaifactory.sh/docs/#adopt) |
 | Keep Factory out of commits | [Record checks with local exclusions](https://softwareaifactory.sh/docs/#personal) or [keep the entire installation in a separate clone](https://softwareaifactory.sh/docs/#private) |
 | Change a feature or fix a bug | [Follow one change](https://softwareaifactory.sh/docs/#context) from the requirement through optional agent limits, checks and review |
+| Delegate part of a change | [Choose an agent role](https://softwareaifactory.sh/docs/#harnesses) — spec-writer, implementer, refactorer, reviewer or wiki-maintainer |
+| Investigate a failed check or retry | [Open the Factory Console](https://softwareaifactory.sh/docs/#console) with `./factory ui` and compare recorded attempts |
 | Maintain an installed project | [Troubleshoot](https://softwareaifactory.sh/docs/#trouble), [preview an upgrade](#updating-the-cli-and-your-project) or [find a command](https://softwareaifactory.sh/docs/#commands) |
 
-**New in v0.4.0** · Run [`./factory ui`](#factory-console) to see which checks failed, who retried a task and what your agents reported using. [Explore a recorded session](https://softwareaifactory.sh/#console).
+**New in v0.4.0** · Run [`./factory ui`](#factory-console) to see which checks failed, which roles ran again and what your agents reported using. [Explore a recorded session](https://softwareaifactory.sh/#console).
 
 ## Quick start
 

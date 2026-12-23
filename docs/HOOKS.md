@@ -9,13 +9,14 @@ fixture and accept its healthy control. Run `./factory doctor` to inspect the
 settings and integrity of your installation and run the same core proofs. A custom hook needs its own
 regression test. [CLI command reference](CLI.md).
 
-In the unreleased OpenCode adapter, an **implementer** edit or write needs
+In the v0.4.0 OpenCode adapter, an **implementer** edit or write needs
 the shared check to finish successfully. Exit 2 means a policy denial.
 If the check times out, fails to start or returns another error, the edit
 is blocked because the adapter could not confirm permission. Check the
 script and CLI, then retry. An explicit exit 2 blocks any role. For other
 roles, an unavailable check still allows the edit. The v0.3.0 adapter
-can allow edits on a timeout.
+can allow edits on a timeout. Upgrades preserve existing hooks.
+[Review your adapter](UPGRADING.md#opencode-dependencies) to adopt the change.
 See docs/DECISION_LOG.md:9867.
 
 ---

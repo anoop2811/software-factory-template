@@ -32,10 +32,10 @@ dropped. Feature selection is separate from the existing standard/economy model
 profiles; no quality gate is relaxed by selecting a cheaper profile.
 
 For P0, the five deliverables and acceptance boundary are in [BUDGETS.md](BUDGETS.md).
-The [Factory Console preview](CLI.md#factory-console-in-development-builds)
-extends observability in development builds with a read-only board, check
+The [Factory Console](CLI.md#factory-console)
+extends observability in v0.4.0 with a read-only board, check
 diagnostics and local daily history. The [OpenCode pilot](CONSOLE_PILOT.md)
-covers one macOS installation. Release qualification for v0.4.0 is still pending.
+covers one macOS installation. See the [release guide](releases/v0.4.0.md) for upgrade steps and scope.
 
 For P1 Loop engineering, bounded mode is explicit unattended execution with finite
 limits; terminal runs hand off rather than automatically restart. Fresh manual

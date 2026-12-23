@@ -10079,3 +10079,7 @@ heading on an explicit topic choice. Save the reading position before
 switching guides so Back can restore it. Link v0.1.6 readers directly to the
 migration steps. Surface a font transfer failure in the Actions summary
 as a warning. Keep a digest mismatch fatal.
+
+Scope position recovery to guide entries. Keep native scroll restoration
+enabled for external links. When Back hides the focused article, return
+keyboard focus to the reading area without moving the viewport.

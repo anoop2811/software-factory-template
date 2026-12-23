@@ -40,14 +40,19 @@ browse.hidden = false;
 browse.addEventListener('click', () => {
   browse.setAttribute('aria-expanded', String(browse.getAttribute('aria-expanded') !== 'true'));
 });
-// Hidden articles have no height when the browser starts restoring a history entry.
 window.addEventListener('popstate', event => {
   if (location.hash === '#reading') return;
   openGuide(false);
-  if (Number.isFinite(event.state?.guideY)) window.scrollTo(0, event.state.guideY);
-});
-window.addEventListener('hashchange', () => {
-  if (location.hash !== '#reading') openGuide(false);
+  // Let the browser finish its own focus and scroll pass first.
+  const entry = event.state;
+  if (!Number.isFinite(entry?.guideY)) return;
+  requestAnimationFrame(() => {
+    if (history.state !== entry) return;
+    if (document.activeElement === document.body || document.activeElement.closest('[hidden]')) {
+      document.getElementById('reading').focus({preventScroll: true});
+    }
+    window.scrollTo(0, entry.guideY);
+  });
 });
 document.addEventListener('click', event => {
   if (event.defaultPrevented || event.button !== 0 || event.ctrlKey ||
@@ -55,7 +60,6 @@ document.addEventListener('click', event => {
   const link = event.target.closest('a[href^="#"]');
   if (!link || !pages.some(page => '#' + page.article.id === link.hash)) return;
   if (link.hash !== location.hash) {
-    history.scrollRestoration = 'manual';
     history.replaceState({guideY: window.scrollY}, '');
     history.pushState({guideY: 0}, '', link.hash);
   }

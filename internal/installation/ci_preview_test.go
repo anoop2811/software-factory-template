@@ -204,8 +204,7 @@ func checkTransitionLockRecipePairs(old ciworkflow.Release) {
 	original, current := map[string][]byte{}, map[string][]byte{}
 	for _, path := range paths {
 		original[path] = before.Assets[path]
-		data, err := os.ReadFile(filepath.Join("../..", path))
-		Expect(err).NotTo(HaveOccurred())
+		data := immutableRecipeSource("fe701e24c80b364b18ba9455349af87723fc6b1e", path)
 		Expect(fmt.Sprintf("%x", sha256.Sum256(data))).To(Equal(ciLockIgnoreRecipe[path]), "transition lock recipe pin for %s", path)
 		Expect(data).NotTo(Equal(original[path]), path)
 		current[path] = data
@@ -451,6 +450,19 @@ var _ = Describe("Installed CI migration preview", func() {
 		Expect(ErrorStatus(err)).To(Equal(1))
 	})
 
+	// per specs/005-developer-setup.md:31
+	It("keeps the pre-setup launcher generation and qualifies the complete setup initializer", func() {
+		const previous = "fe701e24c80b364b18ba9455349af87723fc6b1e"
+		for path, hash := range recipeV5 {
+			Expect(fmt.Sprintf("%x", sha256.Sum256(immutableRecipeSource(previous, path)))).To(Equal(hash), path)
+		}
+		for path, hash := range ciSetupRecipe {
+			data, err := os.ReadFile(filepath.Join("../..", path))
+			Expect(err).NotTo(HaveOccurred())
+			Expect(fmt.Sprintf("%x", sha256.Sum256(data))).To(Equal(hash), path)
+		}
+	})
+
 	// per docs/DECISION_LOG.md:9861
 	It("qualifies the npm-free initializer only as a complete lock-aware generation", func() {
 		image := ciPreviewOldImage(ciworkflow.Release{SourceRevision: ciPreviewRevision})
@@ -461,8 +473,7 @@ var _ = Describe("Installed CI migration preview", func() {
 		for _, name := range paths {
 			path := "internal/initcmd/" + name
 			original[path] = image.Assets[path]
-			data, err := os.ReadFile(filepath.Join("../..", path))
-			Expect(err).NotTo(HaveOccurred())
+			data := immutableRecipeSource("fe701e24c80b364b18ba9455349af87723fc6b1e", path)
 			Expect(data).NotTo(Equal(original[path]), path)
 			current[path] = data
 		}

@@ -2,8 +2,10 @@ package main
 
 import (
 	"context"
+	"crypto/sha256"
 	"fmt"
 	"os"
+	"runtime"
 
 	"github.com/anoop2811/software-factory-template/internal/bridge"
 	"github.com/anoop2811/software-factory-template/internal/cli"
@@ -30,7 +32,17 @@ func run(ctx context.Context, args []string) (status int) {
 		return 1
 	}
 	var expected []string
-	if len(args) > 0 && args[0] == "--installed" {
+	var foreignOrigin string
+	if len(args) > 0 && args[0] == "--installed-project" {
+		if !physical || len(args) < 6 || args[5] != "--" {
+			fmt.Fprintln(os.Stderr, "factory: invalid project invocation")
+			return 2
+		}
+		if args[1] != runtime.GOOS+"/"+runtime.GOARCH {
+			foreignOrigin = args[1]
+		}
+		expected, args = args[2:5], args[6:]
+	} else if len(args) > 0 && args[0] == "--installed" {
 		if !physical || len(args) < 5 || args[4] != "--" {
 			fmt.Fprintln(os.Stderr, "factory: invalid installed invocation")
 			return 2
@@ -45,7 +57,11 @@ func run(ctx context.Context, args []string) (status int) {
 			// docs/adr/0122-default-packaged-go-upgrade.md:71.
 			return cli.RunInstalled(ctx, args, root, "", "")
 		}
-		selected, err := installedlayout.Open(ctx, root, expected)
+		native := expected
+		if foreignOrigin != "" {
+			native = nil
+		}
+		selected, err := installedlayout.Open(ctx, root, native)
 		if err != nil {
 			fmt.Fprintln(os.Stderr, "factory: installed custody or admission unavailable")
 			return installation.ErrorStatus(err)
@@ -56,6 +72,10 @@ func run(ctx context.Context, args []string) (status int) {
 				status = 1
 			}
 		}()
+		if foreignOrigin != "" && !matchesOrigin(selected.Descriptor, foreignOrigin, expected) {
+			fmt.Fprintln(os.Stderr, "factory: installed project origin mismatch")
+			return 1
+		}
 		if os.Getenv("FACTORY_BRIDGE_PROTOCOL") != "" {
 			return bridge.RunInstalled(ctx, args, selected.Root)
 		}
@@ -102,4 +122,20 @@ func run(ctx context.Context, args []string) (status int) {
 		return releasecmd.RunLocalUpgradeImage(ctx, args, configuredcmd.CaptureEnvironment(), os.Stdout, os.Stderr)
 	}
 	return cli.Run(ctx, args)
+}
+
+// The host descriptor already validated the native executable and every asset.
+// An origin pin must reproduce the exact checked launcher, including its target.
+// specs/005-developer-setup.md:26.
+func matchesOrigin(d installedlayout.Descriptor, target string, pin []string) bool {
+	if d.Target != runtime.GOOS+"/"+runtime.GOARCH || d.Version != pin[0] || d.Revision != pin[1] {
+		return false
+	}
+	launcher := installation.ProjectLauncher(target, pin[0], pin[1], pin[2])
+	for _, asset := range d.Assets {
+		if asset.Path == "factory" {
+			return asset.SHA256 == fmt.Sprintf("%x", sha256.Sum256(launcher))
+		}
+	}
+	return false
 }

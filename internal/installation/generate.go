@@ -47,6 +47,9 @@ func generate(ctx context.Context, role role, image staging.Inspection, inputs m
 	case "generate":
 		switch role.Generator {
 		case "installed-launcher":
+			if _, historical := historicalRoles(image); !historical {
+				return ProjectLauncher(image.Runtime.Target, image.Runtime.Version, image.Manifest.SourceRevision, image.Runtime.SHA256), nil
+			}
 			return []byte(fmt.Sprintf("#!/bin/bash\n# Factory installation %s %s %s\nset -e\n_factory_root=\"$(cd \"$(dirname \"${BASH_SOURCE[0]}\")\" && pwd -P)\"\nexec \"$_factory_root/.factory/bin/factory-runtime\" --installed %s %s %s -- \"$@\"\n", image.Runtime.Version, image.Manifest.SourceRevision, image.Runtime.SHA256, image.Runtime.Version, image.Manifest.SourceRevision, image.Runtime.SHA256)), nil
 		case "native-command-adapter":
 			name := strings.TrimSuffix(strings.TrimPrefix(path.Base(role.Path), "factory-"), ".sh")
@@ -118,4 +121,19 @@ func descriptorForRoles(image staging.Inspection, actions []Action, recipe []rol
 	sort.Slice(result.Assets, func(i, j int) bool { return result.Assets[i].Path < result.Assets[j].Path })
 	data, err := json.Marshal(result)
 	return append(data, '\n'), err
+}
+
+// ProjectLauncher binds the origin independently of the developer's host.
+// specs/005-developer-setup.md:26.
+func ProjectLauncher(target, tag, revision, digest string) []byte {
+	return []byte(fmt.Sprintf(`#!/bin/bash
+# Factory installation %[2]s %[3]s %[4]s
+set -e
+_factory_root="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
+if [ ! -x "$_factory_root/.factory/bin/factory-runtime" ]; then
+  printf '%%s\n' 'factory: local runtime unavailable. From the project root run factory setup using the trusted global CLI.' >&2
+  exit 1
+fi
+exec "$_factory_root/.factory/bin/factory-runtime" --installed-project %[1]s %[2]s %[3]s %[4]s -- "$@"
+`, target, tag, revision, digest))
 }

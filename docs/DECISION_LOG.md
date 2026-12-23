@@ -10168,3 +10168,18 @@ Keep the current topic URL when moving focus past navigation. The skip
 link still targets the reading area without JavaScript. A stale fragment
 with no target opens the overview. An incomplete article should not
 disable search, keyboard navigation or copying for other guides.
+
+## Decision 223 (2026-12-23 UTC) — restore an initialized clone without rewriting it
+
+A developer runs the trusted global `factory setup` at the project root.
+Authenticate the exact project release and check the public installation before
+publishing only ignored private assets. Permit unrelated work in progress.
+Reuse the confined preparation and activation boundary. Never run project
+commands, enable hooks, switch versions or use disposable CI consent.
+Validate the complete installed selection on repeat. Preserve partial state.
+
+New launchers name the origin platform and explain missing runtime recovery.
+For mixed teams authenticate both images, bind public files to the origin
+and private assets to the host. Keep old launcher bytes and admission intact.
+A legacy launcher pinned to another platform needs a team upgrade first.
+See specs/005-developer-setup.md for the developer contract.

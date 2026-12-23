@@ -40,7 +40,10 @@ brew install anoop2811/tap/factory && factory help
 
 ### Set up a project
 
-Just cloned a project? The tracked launcher needs a [machine-specific runtime](https://softwareaifactory.sh/docs/#trouble) that Git excludes. Check whether your checkout is set up before running these steps.
+**Cloned a project that already has `./factory`?** Git leaves out its machine-specific runtime.
+The [development CLI](docs/CLI.md#restore-a-cloned-project) adds `factory setup` to restore it.
+Check `factory help` first. The released v0.4.0 CLI does not include this command.
+Do not reinitialize the project or use disposable CI preparation on your working copy.
 
 Already have an installed `./factory`? [Preview an upgrade](#updating-the-cli-and-your-project) instead of running `init` again.
 For a new setup, check `gh auth status` and run `gh auth login` if needed.

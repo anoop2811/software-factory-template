@@ -2,16 +2,23 @@
 
 ## Availability and the command you keep
 
-[v0.4.0](https://github.com/anoop2811/software-factory-template/releases/tag/v0.4.0) is the stable Go release. Pass `--ref v0.4.0` for both preview and confirmation. This selects the published Go release even when your copy of the shell installer has an older default. **Include the ref on the preview.** A shell installer that selects the v0.1.6 Bash updater can apply framework changes because its legacy handoff omits `--dry-run --json`.
+[v0.4.1](https://github.com/anoop2811/software-factory-template/releases/tag/v0.4.1) is the stable Go release. Pass `--ref v0.4.1` for both preview and confirmation. This selects the published Go release even when your copy of the shell installer has an older default. **Include the ref on the preview.** A shell installer that selects the v0.1.6 Bash updater can apply framework changes because its legacy handoff omits `--dry-run --json`.
 
 You continue to use `./factory` in your project. Thin executable and sourceable
 adapters retain supported old paths for hooks and automation. Regular users do
 not need the separate maintainer staging/packaging tools. See [CLI.md](CLI.md).
 
-## Before upgrading to v0.4.0
+**Just cloned the project?** [Restore its pinned runtime](CLI.md#restore-a-cloned-project)
+with the global `factory setup`. No team upgrade is needed for a v0.4.0
+checkout on the original OS and CPU. For mixed platforms, have a maintainer
+upgrade on that original platform and commit the reviewed public changes.
+Teammates can then run setup in fresh clones with the portable launcher.
+Keep existing checkouts and uncommitted work until the new copies are ready.
+
+## Before upgrading to v0.4.1
 
 Stop open Consoles and other factory activity before applying an upgrade.
-The new CLI can record 90 days of local usage by default, even with the
+Since v0.4.0, the CLI can record 90 days of local usage by default, even with the
 Console closed. To disable SQLite, set `export FACTORY_HISTORY_DAYS=0` in
 each runner and shell before starting work. [Retention and privacy](CLI.md#local-daily-history)
 
@@ -19,7 +26,7 @@ each runner and shell before starting work. [Retention and privacy](CLI.md#local
 
 The v0.3.0 initializer attempts an optional npm install in
 `.opencode/`. A missing lockfile is not a reason to retry it. The hook in
-that release imports the SDK only for TypeScript checking. The v0.4.0
+that release imports the SDK only for TypeScript checking. The v0.4.1
 Go initializer installs the hook without an SDK import, a package manifest
 or an npm invocation. This change does not affect your application packages.
 
@@ -93,10 +100,10 @@ experimental Go readers into direct-upgrade-compatible programs. See
 From inside your existing project (a project subdirectory is also supported):
 
 ```sh
-curl -fsSL https://softwareaifactory.sh/install.sh | sh -s -- upgrade --ref v0.4.0 --dry-run --json
+curl -fsSL https://softwareaifactory.sh/install.sh | sh -s -- upgrade --ref v0.4.1 --dry-run --json
 ```
 
-For a published prerelease, replace `--ref v0.4.0` with `--go-candidate TAG` in
+For a published prerelease, replace `--ref v0.4.1` with `--go-candidate TAG` in
 both preview and confirmation, using its exact tag. The command obtains the matching native binary and installation
 image, checks their attestation against the official release workflow, tag and
 source revision, and computes a proposal. The preview uses temporary private
@@ -135,7 +142,7 @@ is your explicit affirmation of this maintenance condition.
 Replace `PROPOSAL_DIGEST` below with the full digest from your reviewed preview:
 
 ```sh
-curl -fsSL https://softwareaifactory.sh/install.sh | sh -s -- upgrade --ref v0.4.0 --confirm PROPOSAL_DIGEST --quiescent
+curl -fsSL https://softwareaifactory.sh/install.sh | sh -s -- upgrade --ref v0.4.1 --confirm PROPOSAL_DIGEST --quiescent
 ```
 
 Repeat any `--project-input` overrides from the preview. Omit `--json` on apply;
@@ -198,7 +205,7 @@ The tracked developer launcher and direct init/upgrade scripts now enter Go.
 
 With `./factory upgrade --dry-run --json`, the running controller supplies the
 default target. The v0.3.0 controller selects v0.3.0 and the v0.4.0 controller
-selects v0.4.0. Pass `--ref v0.4.0` to select this release explicitly
+selects v0.4.0. The v0.4.1 controller selects v0.4.1. Pass `--ref v0.4.1` to select this release explicitly
 from an earlier Go controller.
 Selection is one explicit `--ref TAG`, then `FACTORY_REF`, then the declared
 default. Upgrade does not implicitly reuse the installed version.
@@ -206,8 +213,8 @@ default. Upgrade does not implicitly reuse the installed version.
 Pin the same exact stable selection for preview and confirmation:
 
 ```sh
-./factory upgrade --ref v0.4.0 --dry-run --json
-./factory upgrade --ref v0.4.0 --confirm PROPOSAL_DIGEST --quiescent
+./factory upgrade --ref v0.4.1 --dry-run --json
+./factory upgrade --ref v0.4.1 --confirm PROPOSAL_DIGEST --quiescent
 ```
 
 Ordinary refs reject moving aliases such as `main`, old Bash tags and

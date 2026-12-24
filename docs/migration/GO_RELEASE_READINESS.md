@@ -1,5 +1,14 @@
 # Go replacement release readiness
 
+## v0.4.1 developer setup
+
+The [clone guide](../releases/v0.4.1.md) covers setup and platform compatibility.
+Before promotion, require all four native qualification jobs, a signed upgrade
+from v0.4.0 and rollback, then setup and repeat on a fresh clone using published
+assets. Compare the Git index, project edits and launcher before and after setup.
+Check the [release record](https://github.com/anoop2811/software-factory-template/releases/tag/v0.4.1)
+for results. Earlier release totals apply only to the versions named.
+
 ## v0.4.0 Factory Console
 
 The [release guide](../releases/v0.4.0.md) covers local history, fresh setup

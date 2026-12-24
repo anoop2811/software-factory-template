@@ -10183,3 +10183,17 @@ For mixed teams authenticate both images, bind public files to the origin
 and private assets to the host. Keep old launcher bytes and admission intact.
 A legacy launcher pinned to another platform needs a team upgrade first.
 See specs/005-developer-setup.md for the developer contract.
+
+## Decision 224 (2026-12-24 UTC) — prepare v0.4.1 for developer onboarding
+
+Select v0.4.1 for ordinary installer and controller init and upgrade together.
+Keep the minimum at v0.2.0. A trusted global controller can restore an
+initialized clone with `factory setup` using the project's exact release.
+Changing the controller default must never upgrade a teammate's checkout.
+
+Hold the public cutover until human review and CI pass on the release revision.
+Publish that revision with Latest held at v0.4.0. Require all four native
+qualification jobs, a signed v0.4.0 upgrade and rollback, and a clean clone
+setup and repeat with the published v0.4.1 assets before promotion and merge.
+Retain the last published results with their original version until measured.
+The tap update has separate review. See specs/005-developer-setup.md:21.

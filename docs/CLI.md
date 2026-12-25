@@ -53,7 +53,13 @@ Keep using `./factory` for project work.
 - **Different platforms.** New portable launchers support a different developer
   OS or CPU. Setup authenticates both release images and runs only native code.
   A v0.4.0 project needs the original OS and CPU until the team upgrades its launcher.
+- **Private clones.** The development CLI preserves stricter checkout permissions
+  such as `umask 077`. The v0.4.1 global CLI requires the original file modes.
+  If that CLI rejects an owner-only clone, keep its permissions and use a newer
+  trusted CLI with this change. The project can stay pinned. Group-writable
+  paths, missing owner permissions and changed scripts still fail setup.
 - **Team upgrades.** Upgrade from the platform that owns the tracked files.
+  Use a checkout with the original release permissions for that upgrade.
   If a pull changes the pinned version, keep your existing work and use setup
   in a fresh clone. Setup never replaces a different or partial installation.
 - **Setup stopped.** Preserve existing files and any recovery evidence. Review

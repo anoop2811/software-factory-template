@@ -247,7 +247,7 @@ func sourceGateHandoffPriorityProof() {
 	Expect(err).NotTo(HaveOccurred(), "real CI-checkout priority metadata: %s", output)
 	Expect(readReport().SuiteSucceeded).To(BeTrue())
 	combinedMetadata := readMetadata()
-	Expect(combinedMetadata).To(HaveLen(74))
+	Expect(combinedMetadata).To(HaveLen(75))
 	for _, spec := range combinedMetadata[len(handoffMetadata)+len(retentionMetadata):] {
 		Expect(spec.Text).To(HavePrefix(checkoutPrefix))
 	}
@@ -271,6 +271,7 @@ func sourceGateHandoffPriorityProof() {
 		}},
 		"handoff-ci-project": {true, 2, []string{
 			"restores a developer clone without touching the index, application edits or private notes",
+			"restores an owner-only Git clone and binds the installed runtime to its actual modes",
 			"refuses unsafe developer setup inputs without changing the checkout",
 			"authenticates a cloned initialized project and runs installed checks without compiler or Python",
 			"refuses unauthenticated or mismatched release and tracked runtime bindings without project mutation",
@@ -348,7 +349,7 @@ func sourceGateHandoffPriorityProof() {
 		}
 		Expect(matched).To(Equal(1), "each selected criterion must belong to exactly one known whole group")
 	}
-	Expect(identities).To(HaveLen(74))
+	Expect(identities).To(HaveLen(75))
 	for label, group := range ciGroups {
 		expected := make([]string, 0, len(group.identities))
 		prefix := "Whole installation upgrade release candidate handoff CI checkout preparation "

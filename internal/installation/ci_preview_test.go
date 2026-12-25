@@ -456,7 +456,18 @@ var _ = Describe("Installed CI migration preview", func() {
 		for path, hash := range recipeV5 {
 			Expect(fmt.Sprintf("%x", sha256.Sum256(immutableRecipeSource(previous, path)))).To(Equal(hash), path)
 		}
+		const setup = "017528551597a69ae14555751c1df1a4b7653095"
+		// The released setup generation must still be a current predecessor.
+		// docs/adr/0158-developer-checkout-permissions.md:23.
+		for path := range recipeV1 {
+			data, err := os.ReadFile(filepath.Join("../..", path))
+			Expect(err).NotTo(HaveOccurred())
+			Expect(sha256.Sum256(data)).To(Equal(sha256.Sum256(immutableRecipeSource(setup, path))), path)
+		}
 		for path, hash := range ciSetupRecipe {
+			Expect(fmt.Sprintf("%x", sha256.Sum256(immutableRecipeSource(setup, path)))).To(Equal(hash), path)
+		}
+		for path, hash := range ciRestrictiveCheckoutRecipe {
 			data, err := os.ReadFile(filepath.Join("../..", path))
 			Expect(err).NotTo(HaveOccurred())
 			Expect(fmt.Sprintf("%x", sha256.Sum256(data))).To(Equal(hash), path)

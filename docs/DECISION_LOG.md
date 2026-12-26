@@ -10216,8 +10216,10 @@ Review the Homebrew tap separately. See specs/005-developer-setup.md:36.
 
 ## Decision 226 (2026-12-26 UTC) — teach the first change before the command list
 
-Lead with what stays in the repository when people use different coding
-agents. Use a shipping threshold to show why moving a test can hide a bug.
+Explain the software factory practice before introducing the product.
+Show how teams let agents do more work while keeping acceptance criteria,
+checks and human review explicit. Cite first-party examples as independent
+accounts. Use a shipping threshold to show why moving a test can hide a bug.
 Distinguish a conditional edit hook from the project's behavior test and
 the reviewer's judgment. Keep platform qualification in the evidence section.
 

@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1200" height="627" viewBox="0 0 1200 627">
-  <title>Software AI Factory. Switch agents. Keep your rules.</title>
+  <title>Software AI Factory. Why use a software factory?</title>
   <desc>Codex, Claude Code and OpenCode. Four illustrated layers stack into a terminal.</desc>
   <defs>
     <pattern id="dots" width="24" height="24" patternUnits="userSpaceOnUse">
@@ -22,8 +22,8 @@
     <text x="72" y="39" fill="#141d35" font-family="Liberation Sans, Avenir Next, sans-serif" font-size="37" font-weight="bold" letter-spacing="-1.3">Software AI Factory</text>
   </g>
 
-  <text x="58" y="278" fill="#141d35" font-family="Liberation Sans, Avenir Next, sans-serif" font-size="85" font-weight="bold" letter-spacing="-4.5">Switch agents.</text>
-  <text x="59" y="373" fill="#234bb6" font-family="Liberation Serif, Georgia, serif" font-size="79" font-style="italic" letter-spacing="-3.7">Keep your rules.</text>
+  <text x="58" y="278" fill="#141d35" font-family="Liberation Sans, Avenir Next, sans-serif" font-size="85" font-weight="bold" letter-spacing="-4.5">Why use a</text>
+  <text x="59" y="373" fill="#234bb6" font-family="Liberation Serif, Georgia, serif" font-size="79" font-style="italic" letter-spacing="-3.7">software factory?</text>
 
   <path d="M63 490h625" fill="none" stroke="#c6cad5" stroke-width="2"/>
   <text x="62" y="550" fill="#384668" font-family="Liberation Sans, Avenir Next, sans-serif" font-size="31" font-weight="600">Codex   ·   Claude Code   ·   OpenCode</text>

@@ -1,8 +1,16 @@
-# Software Factory Template
+# Why use a software factory?
 
-**Switch agents. Keep your rules.** Software AI Factory is an open-source CLI that sets up shared roles and checks for Codex, Claude Code and OpenCode in a Git project.
+A coding agent can take a request all the way to a pull request. It can also make a failing test pass by changing the expected answer. How does the next person know the customer’s problem was solved?
 
-Suppose an agent makes a failing test pass by changing the expected answer. With the implementer role and an active hook, Factory can block that edit on a matching test file. You can run your existing tests, record the result and inspect the diff before merging. Shell edits can bypass an editor hook, so human review still matters.
+A **software factory** gives the team a repeatable way to answer that question. Agree on the result, run the same checks before and after the change, and give a reviewer the evidence.
+
+[Stripe’s engineers](https://stripe.dev/blog/minions-stripes-one-shot-end-to-end-coding-agents-part-2) combine agent work with scripted checks and human review. [A team at OpenAI](https://openai.com/index/harness-engineering/) turned architectural rules into automated checks. [Start with your own tests and review process](https://softwareaifactory.sh/docs/#principles) before deciding what else to automate.
+
+## Where Software AI Factory fits
+
+Software AI Factory is an open-source CLI that sets up shared roles and checks for Codex, Claude Code and OpenCode in a Git project. You can keep your tests and CI, limit managed retries and record what ran.
+
+For example, an active editor hook can block a supported edit to a matching test file when the agent has the implementer role. Shell edits can bypass it, so still review the diff.
 
 - [Decide whether Factory fits](https://softwareaifactory.sh/docs/#compare) alongside your coding tool, instructions and CI.
 - [Walk through a first change](https://softwareaifactory.sh/docs/#practice) from a customer complaint to a reviewable fix.

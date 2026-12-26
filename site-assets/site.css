@@ -350,6 +350,11 @@ footer :focus-visible { outline-color: var(--highlight); }
 .patch del { color: #ffb8b1; background: #402334; }
 .patch ins { color: #a9ecd9; background: #113937; }
 .edits p { margin-top: 1rem; }
+#industry { border-top: 1px solid var(--rule); background: var(--card-blue); }
+#industry .fit-grid > div:last-child p { max-width: 64ch; }
+#industry .fit-grid > div:last-child p:first-child { margin-top: 0; }
+#industry a { font-weight: 650; }
+#industry h2 em, #fit h2 em { display: block; }
 #fit { background: var(--sheet); border-block: 1px solid var(--rule); }
 .fit-grid { display: grid; grid-template-columns: 2fr 3fr; gap: 8%; }
 .fit-grid h2 { font-size: clamp(2rem, 4vw, 3.65rem); }

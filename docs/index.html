@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="light dark">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <title>Developer guide · Software AI Factory</title>
-<meta name="description" content="Learn to check an AI coding agent’s work with a hands-on exercise. Start a project, keep your existing CI or use Factory privately.">
+<meta name="description" content="What is a software factory? Learn how teams check AI-generated changes, walk through a real test and decide what to automate in your own project.">
 <link rel="canonical" href="https://softwareaifactory.sh/docs/">
 <link rel="icon" href="../favicon.svg" type="image/svg+xml">
 <script src="../site-assets/theme.js"></script>
@@ -51,7 +51,8 @@
   <aside>
     <nav id="topics" aria-label="Guides">
       <a href="#start">Overview</a>
-      <a href="#compare">Why use Factory?</a>
+      <a href="#principles">Why use a factory?</a>
+      <a href="#compare">What our tool adds</a>
       <a href="#practice">Your first change</a>
       <a href="#lab">Hands-on exercise</a>
       <a href="#try">Preview a file</a>
@@ -92,13 +93,15 @@
       <div class="rows"></div>
     </div>
     <article id="start" data-terms="overview start here">
-      <h1>Where should <em>I start?</em></h1>
-      <p>Factory gives Codex, Claude Code and OpenCode a shared way to work in a Git project. Choose who writes the tests, who changes the code and how you’ll check the result. <a href="#compare">What does Factory add?</a></p>
+      <h1>What is a <em>software factory?</em></h1>
+      <p>AI agents can write a fix and change its tests in the same session. A software factory gives your team a repeatable way to define the expected result, check the work and decide whether to ship it.</p>
+      <p><a href="#principles">See how engineering teams do this</a> and how to start with your own tests.</p>
       <div class="first-steps">
         <a href="#practice"><strong>New to coding agents?</strong>Walk through one change, from a customer complaint to a pull request.</a>
         <a href="#lab"><strong>Learn by doing</strong>Catch a bug in a temporary project. No agent or API key needed.</a>
       </div>
-      <h2>Use Factory in your project</h2>
+      <h2>Where Software AI Factory fits</h2>
+      <p>Our open-source command-line tool sets up shared roles and checks for Codex, Claude Code and OpenCode in a Git project. <a href="#compare">Decide whether you need it</a>.</p>
       <p>Just exploring? <a href="#try">Preview a file</a> without writing anything to the repository.</p>
       <div class="routes">
         <a href="#setup">
@@ -124,7 +127,30 @@
       <p class="next">Already using Factory? <a href="#safeguards">Check your safeguards</a> · <a href="#upgrade">Upgrade</a> · <a href="#measure">Read your metrics</a> · <a href="#commands">Find a command</a></p>
     </article>
 
-    <article id="compare" data-terms="why factory alternatives compare differences benefits value advantages tradeoffs tools instructions prompts hooks framework">
+    <article id="principles" data-terms="what is a software factory one principles general industry trends automation delivery process beginner">
+      <h1>Why use a <em>software factory?</em></h1>
+      <p>A software factory gives everyone the same steps for turning a request into a change they can test, review and release. You can start with a test, a script and a reviewer. You don’t need AI to use this approach.</p>
+      <h2>Why does this matter more with AI?</h2>
+      <p>When a tool suggests a line of code, you can read it before accepting it. A coding agent can edit several files, run tests and prepare a pull request while you do something else. The next person needs a way to tell what happened without replaying the entire conversation.</p>
+      <p>Consider a store that promises free shipping at $50. A test fails because the code requires <em>more than</em> $50. Changing the test to $51 makes it pass. The customer still pays. A useful process keeps the original example visible all the way through review.</p>
+      <h2>What are engineering teams doing?</h2>
+      <p><a href="https://stripe.dev/blog/minions-stripes-one-shot-end-to-end-coding-agents-part-2">Stripe describes a workflow</a> where an agent chooses how to implement a change, scripts run predictable checks, and humans review the pull request. In <a href="https://openai.com/index/harness-engineering/">OpenAI’s engineering account</a>, a team encoded architectural rules in checks that tell an agent when it has crossed a boundary.</p>
+      <p>Both teams made decisions in advance about what an agent could do and how to check its work. You can apply that idea to one bug in a small project.</p>
+      <h2>How do I start with what I have?</h2>
+      <dl class="choices">
+        <dt>Define the result</dt><dd>Write one example the customer would recognize. A $50 order ships free. A $49 order still incurs a charge.</dd>
+        <dt>Keep the test honest</dt><dd>Reproduce the failure first. Ask someone to review any change to the expected answer separately from the fix.</dd>
+        <dt>Repeat the check</dt><dd>Put the test command in the project so anyone can run it. Run it again after the edit. If the rule is unclear, stop and ask its owner.</dd>
+        <dt>Show the evidence</dt><dd>Share the changed lines, the command, both results and anything you didn’t test. A reviewer can now judge the fix without the chat history.</dd>
+      </dl>
+      <h2>Isn’t that what CI does?</h2>
+      <p>Continuous integration (CI) runs checks on changes you submit. A factory also covers what happens before that point. Who defines the expected result? What information does the agent receive? When should it stop trying? Who approves a change to the test itself?</p>
+      <h2>When would another tool help?</h2>
+      <p>If your team already handles these steps consistently, keep your process. If every developer has to rebuild the rules for their coding tool, <a href="#compare">see what Software AI Factory provides</a>. It can set up shared roles and checks and record the outcomes of managed runs.</p>
+      <p class="next">Next <a href="#practice">walk through a first change</a> or <a href="#lab">try the $50 example locally</a>.</p>
+    </article>
+
+    <article id="compare" data-terms="why use factory alternatives compare differences benefits value advantages tradeoffs tools instructions prompts hooks framework">
       <h1>What does <em>Factory add?</em></h1>
       <p>Use Factory when you want the same way to assign, check and review work across coding tools. It’s an open-source command-line tool (CLI) you run in a Git project. You bring the agent, the business rules and the tests.</p>
       <h2>What can I keep?</h2>
@@ -147,7 +173,7 @@
 
     <article id="practice" data-terms="best practices beginner introduction basics your first change steps how prompt engineering workflow tdd tutorial getting started">
       <h1>Your first change <em>with an agent</em></h1>
-      <p>A coding agent is an AI tool that can read files, edit code and run commands. You decide what success means. Here’s how to give it a small job and check the result yourself.</p>
+      <p>A coding agent is an AI tool that can read files, edit code and run commands. You decide what success means. Below, each step starts with a practice you can use on its own. “With Factory” shows how our tool helps.</p>
       <p class="first-look"><a href="#lab">Try the example in a temporary project</a> <span>No model or API key required.</span></p>
       <h2>1. Agree on one observable result</h2>
       <p>“Fix shipping” leaves too much open. Ask the person who owns the policy what happens at the threshold. For this example, a $49 order pays for shipping and a $50 order ships free. Leave international rates and discounts alone.</p>

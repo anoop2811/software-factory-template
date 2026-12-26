@@ -12,9 +12,9 @@ import (
 )
 
 // DefaultVersion is prepared for stable activation, not a publication claim.
-// The release selection and promotion conditions are in docs/DECISION_LOG.md:10189
-// and docs/DECISION_LOG.md:10194.
-const DefaultVersion = "v0.4.1"
+// The release selection and promotion conditions are in docs/DECISION_LOG.md:10206
+// and docs/DECISION_LOG.md:10209.
+const DefaultVersion = "v0.4.2"
 
 const minimumGoRelease = "v0.2.0"
 

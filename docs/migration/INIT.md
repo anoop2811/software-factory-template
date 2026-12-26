@@ -6,7 +6,7 @@ provisioned local toolchain/module cache. Direct `scripts/factory-init.sh` forwa
 to that same `init` owner. From the factory source checkout, select the released initializer explicitly:
 
 ```sh
-./factory init /path/to/project --ref v0.4.1 --pack go,typescript
+./factory init /path/to/project --ref v0.4.2 --pack go,typescript
 ```
 
 Keep the tracked `factory` file intact. Ordinary Go initialization authenticates
@@ -16,7 +16,7 @@ Go compiler or Python; the source launcher itself requires Go. Git, GitHub CLI a
 the tools required by retained gates and project setup are still needed.
 
 Selection order is `--ref TAG`, nonempty `FACTORY_REF`, the admitted installed
-release version, then the prepared source default `v0.4.1`. Explicit and environment
+release version, then the prepared source default `v0.4.2`. Explicit and environment
 refs must be exact stable Go tags at or after v0.2.0; `main`, old Bash tags and
 implicit prereleases refuse. An installed official prerelease can reuse its own
 version. A local installation must explicitly choose local source or an official
@@ -36,7 +36,7 @@ See [ADR 0118](../adr/0118-default-packaged-go-initialization.md).
 The initializer collects project settings, waits for confirmation, installs the
 selected packs and factory assets, synchronizes OpenCode, Claude Code and Codex,
 and requires the installed gate selftests to pass. It does not invoke a model.
-Fresh v0.4.1 setup installs the OpenCode hook without invoking npm.
+Fresh v0.4.2 setup installs the OpenCode hook without invoking npm.
 [OpenCode itself can still install dependencies](../UPGRADING.md#opencode-dependencies). A failed initialization is not a completed installation;
 once publication starts, preserve its pending barrier and backups for recovery.
 No automatic initializer rollback is claimed. Existing installation upgrades,

@@ -158,7 +158,7 @@ gh auth status</code></pre>
       <p>Without Homebrew, choose <code>init</code> in the <a href="https://github.com/anoop2811/software-factory-template#install-without-homebrew">checksum-checked installer</a> and skip to Doctor.</p>
       <h2>Choose a language pack</h2>
       <p>A pack supplies language-specific checks. Install the tools those checks need. Leave paid PR review off to start.</p>
-      <pre><code>factory init --ref v0.4.1 --pack go</code></pre>
+      <pre><code>factory init --ref v0.4.2 --pack go</code></pre>
       <p>Other choices include <code>typescript</code>, <code>java</code> and <code>go,typescript</code>. The <code>none</code> pack still writes core files and CI.</p>
       <h2>Check the installation</h2>
       <pre><code>./factory doctor</code></pre>
@@ -173,7 +173,7 @@ gh auth status</code></pre>
       <p class="next">Next <a href="#harnesses">Give an agent a role</a> or <a href="#check">run the check yourself</a>.</p>
     </article>
 
-    <article id="clone" data-terms="factory setup clone cloned missing runtime restore onboarding teammate checkout portable launcher">
+    <article id="clone" data-terms="factory setup clone cloned missing runtime restore onboarding teammate checkout portable launcher permissions umask">
       <h1>Restore a <em>team clone</em></h1>
       <p>You cloned a repo with <code>./factory</code> and <code>.factory-version</code>. The team shares the launcher through Git. The executable for your machine stays local.</p>
       <h2>1. Check your global CLI</h2>
@@ -186,6 +186,7 @@ gh auth status</code></pre>
       <p>Once you trust the checkout, switch to the project launcher. Doctor exercises the project’s gates. Review warnings with your team before relying on them.</p>
       <pre><code>./factory doctor</code></pre>
       <h2>If setup stops</h2>
+      <p>If Git created owner-only files (<code>umask 077</code>), use the global v0.4.2 CLI. It preserves those permissions. You can keep the project pinned to v0.4.0 or v0.4.1. Group-writable files still fail setup.</p>
       <p>A v0.4.0 launcher requires the original OS and CPU. For a mixed team, ask a maintainer to <a href="#upgrade">upgrade on that platform</a> and share the portable launcher. If you already have a partial or different installation, preserve it and try a fresh clone. Avoid running <code>init</code> over your team’s setup.</p>
       <p class="next">Ready to work? <a href="#context">Choose context for a task</a> · <a href="#safeguards">Check your safeguards</a></p>
     </article>
@@ -200,11 +201,11 @@ gh auth status</code></pre>
         <dt>Try all the tools</dt><dd><a href="#private">Use a separate clone</a> if build scripts, configuration and CI must stay untouched in the original.</dd>
       </dl>
       <h2>Ready to share agent rules?</h2>
-      <p>Use a branch for a reviewable team change. <strong>v0.4.1 has no skip-CI switch.</strong> Even with PR review off, <code>init</code> adds <code>.github/workflows/factory.yml</code>. It preserves other workflows and stops if that path is occupied. It can also change CODEOWNERS, Makefile, ignore rules and agent settings.</p>
+      <p>Use a branch for a reviewable team change. <strong>v0.4.2 has no skip-CI switch.</strong> Even with PR review off, <code>init</code> adds <code>.github/workflows/factory.yml</code>. It preserves other workflows and stops if that path is occupied. It can also change CODEOWNERS, Makefile, ignore rules and agent settings.</p>
       <p>Already have a launcher? <a href="#upgrade">Upgrade an installed copy</a> or <a href="#clone">check a fresh clone</a>. Otherwise, <a href="#try">install the global CLI</a>, check <code>gh auth status</code> and start with a clean checkout. Remove any <a href="#personal">personal setup</a> first.</p>
       <pre><code>git status --short --untracked-files=all</code></pre>
       <p>If the checkout is clean, choose your pack and decline optional PR review. For a Go API and TypeScript frontend, replace <code>--pack go</code> with <code>--pack go,typescript</code>. Setup changes the working files on this branch.</p>
-      <pre><code>git switch -c try-factory &amp;&amp; factory init --ref v0.4.1 --pack go</code></pre>
+      <pre><code>git switch -c try-factory &amp;&amp; factory init --ref v0.4.2 --pack go</code></pre>
       <h2>Review the change before pushing</h2>
       <p>Inspect tracked changes, new files and any <code>.factory-backup.*</code> copies. If CI should stay unchanged, move only the newly generated workflow outside the repository before staging. Keep your ownership rules and build targets.</p>
       <pre><code>git status --short --untracked-files=all
@@ -241,7 +242,7 @@ git ls-files -- factory.yaml .factory factory</code></pre>
 git status --short
 git status --short --ignored -- factory.yaml .factory</code></pre>
       <p>Look for <code>manual_passed</code> or <code>manual_failed</code>. The ordinary status should show only your own work. The last command should show both Factory paths with <code>!!</code>. A forced add can still stage them.</p>
-      <p>With the v0.4.1 global CLI, run <code>factory ui --no-history</code> to find <code>local / baseline</code> in the <a href="#console">Factory Console</a>. Keep the URL private. Use a new task ID for the next run.</p>
+      <p>With the v0.4.2 global CLI, run <code>factory ui --no-history</code> to find <code>local / baseline</code> in the <a href="#console">Factory Console</a>. Keep the URL private. Use a new task ID for the next run.</p>
       <details>
         <summary>How do I undo this?</summary>
         <p>Stop the Console and any runs. Save any results you need. Move only the <code>factory.yaml</code> and <code>.factory/</code> you created outside the checkout, then remove just your two entries from the local exclude file. Check Git status again before committing or installing the shared setup.</p>
@@ -268,7 +269,7 @@ cd "$trial/app"</code></pre>
       <p>Check <code>pwd</code> points to the new clone and <code>git remote -v</code> is empty. If either check fails, stop. Temporary folders may be cleared. For a lasting workspace, set <code>trial</code> to a new private directory outside the original repository instead of using <code>mktemp</code>.</p>
       <h2>2. Set up only the copy</h2>
       <p>Install the CLI with <code>brew install anoop2811/tap/factory</code> if needed. Check <code>gh auth status</code>, then run setup here. Pick the appropriate pack, leave review off and keep Factory files, context requests, <code>wiki/</code> and <code>memory/</code> in this copy.</p>
-      <pre><code>factory init --ref v0.4.1 --pack go &amp;&amp; ./factory doctor</code></pre>
+      <pre><code>factory init --ref v0.4.2 --pack go &amp;&amp; ./factory doctor</code></pre>
       <p>Keep personal material in this copy. <code>wiki/</code>, <code>memory/</code> and context files can be tracked. Context preview rejects ignored files and paths under <code>.factory/</code>. If you want to select notes as evidence, keep them in ordinary files in this separate clone.</p>
       <p><strong>Avoid hiding tracked edits.</strong> Ignore rules cannot conceal existing tracked changes. The <code>--local</code> option selects a source build and has no effect on privacy.</p>
       <p>Removing the remote only prevents the usual push to origin. Setup downloads assets. Agents, checks and review services can still send data elsewhere. Use <a href="#context">the manual path</a> for the example.</p>
@@ -287,14 +288,14 @@ git diff HEAD -- src/search.ts</code></pre>
     <article id="upgrade" data-terms="upgrade migrate migration rollback recovery">
       <h1>Upgrade a <em>project</em></h1>
       <p>Updating Homebrew changes the global command. To update the project, work from its root with Git and an authenticated GitHub CLI.</p>
-      <p><strong>Still on v0.1.6 Bash?</strong> Use the <a href="https://github.com/anoop2811/software-factory-template#upgrade-from-v016-to-the-go-factory">checksum-checked installer for both steps</a>. The commands below are for installed Go releases v0.2.x, v0.3.0 and v0.4.0. Upgrade from the platform that created the tracked installation.</p>
+      <p><strong>Still on v0.1.6 Bash?</strong> Use the <a href="https://github.com/anoop2811/software-factory-template#upgrade-from-v016-to-the-go-factory">checksum-checked installer for both steps</a>. The commands below are for installed Go releases v0.2.x, v0.3.0, v0.4.0 and v0.4.1. Upgrade on the original platform from a checkout with the original release permissions.</p>
       <h2>1. Preview the changes</h2>
-      <pre><code>./factory upgrade --ref v0.4.1 --dry-run --json</code></pre>
+      <pre><code>./factory upgrade --ref v0.4.2 --dry-run --json</code></pre>
       <p>Review the file actions, CI changes, blockers and backups. The upgrade can retire obsolete Factory files and saves recovery data in <code>.factory/backups/</code>. Some shell gates and compatibility scripts remain by design. <a href="https://github.com/anoop2811/software-factory-template/blob/main/docs/UPGRADING.md#what-happens-to-the-old-scripts-and-backups">Check what is retained</a>.</p>
       <p>Resolve blockers and preview again. Never delete custom files or change version markers to get past a refusal.</p>
       <h2>2. Confirm during a quiet window</h2>
       <p>Stop Factory jobs, agents, open Consoles and other tools that can write to this checkout. Keep them stopped during the upgrade. Replace <code>PROPOSAL_DIGEST</code> with the complete <code>proposal_digest</code> from the plan you reviewed. Repeat any <code>--project-input</code> options from the preview.</p>
-      <pre><code>./factory upgrade --ref v0.4.1 --confirm PROPOSAL_DIGEST --quiescent</code></pre>
+      <pre><code>./factory upgrade --ref v0.4.2 --confirm PROPOSAL_DIGEST --quiescent</code></pre>
       <p>This writes changes. If the plan is stale, preview again and review the new proposal before confirming.</p>
       <h2>3. Check the result</h2>
       <p>After a successful upgrade, run <code>./factory doctor</code>, inspect <code>git status</code> and <code>git diff</code>, then run your project tests. Upgrades preserve existing OpenCode hooks and dependencies. <a href="https://github.com/anoop2811/software-factory-template/blob/main/docs/UPGRADING.md#opencode-dependencies">Review the adapter separately</a>.</p>
@@ -441,7 +442,7 @@ git diff HEAD -- src/search.ts</code></pre>
       <p><strong>Empty board?</strong> In another terminal, <a href="#check">record one manual check</a> in this checkout. Plans and ordinary chats create no task. You can also <a href="../#console">explore a recorded session</a> without installing anything.</p>
       <h2>Which task needs attention?</h2>
       <p>Group by <strong>Session</strong> and find the name you used. If you followed <a href="#check">Checks and loops</a>, compare <code>issue-42</code> with <code>issue-42-retest</code> under <code>work</code>. The first result stays visible after a retry with a new ID.</p>
-      <p>If you followed the <a href="#personal">personal setup</a>, use <code>factory ui --no-history</code> with the global v0.4.1 CLI and look for <code>baseline</code> under <code>local</code> instead.</p>
+      <p>If you followed the <a href="#personal">personal setup</a>, use <code>factory ui --no-history</code> with the global v0.4.2 CLI and look for <code>baseline</code> under <code>local</code> instead.</p>
       <dl class="choices">
         <dt>Needs you</dt><dd>Open the failed task. Check the exit code and any failure signal. For the full assertion, return to your terminal. The Console discards raw output.</dd>
         <dt>Recorded active</dt><dd>Check the terminal that started the work before retrying. A record can outlive the process.</dd>
@@ -528,7 +529,7 @@ git diff HEAD</code></pre>
     <article id="commands" data-terms="cli commands flags help reference index">
       <h1>Which command <em>do I need?</em></h1>
       <p>Use <code>factory</code> for a <a href="#try">read-only preview</a> or a <a href="#personal">personal check</a>. After project setup, use <code>./factory</code> to run the version selected by the project.</p>
-      <p>These are the 21 top-level commands in v0.4.1. The three <code>ci</code> subcommands share one entry point. For options, use the <a href="https://github.com/anoop2811/software-factory-template/blob/main/docs/CLI.md#command-map">command reference</a>.</p>
+      <p>These are the 21 top-level commands in v0.4.2. The three <code>ci</code> subcommands share one entry point. For options, use the <a href="https://github.com/anoop2811/software-factory-template/blob/main/docs/CLI.md#command-map">command reference</a>.</p>
       <h2>Get the project ready</h2>
       <dl>
         <dt>help</dt><dd>Unsure which commands your installed version has? Run <code>./factory help</code> in this checkout before following a teammate’s example.</dd>
@@ -573,7 +574,7 @@ git diff HEAD</code></pre>
     <div class="sources">
       <a href="#start">Guide home</a>
       <a href="https://github.com/anoop2811/software-factory-template/blob/main/docs/CLI.md">Full CLI reference</a>
-      <a href="https://github.com/anoop2811/software-factory-template/releases/tag/v0.4.1">v0.4.1 release notes</a>
+      <a href="https://github.com/anoop2811/software-factory-template/releases/tag/v0.4.2">v0.4.2 release notes</a>
     </div>
   </main>
 </div>

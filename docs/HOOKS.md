@@ -9,7 +9,7 @@ fixture and accept its healthy control. Run `./factory doctor` to inspect the
 settings and integrity of your installation and run the same core proofs. A custom hook needs its own
 regression test. [CLI command reference](CLI.md).
 
-In the v0.4.1 OpenCode adapter, an **implementer** edit or write needs
+In the v0.4.2 OpenCode adapter, an **implementer** edit or write needs
 the shared check to finish successfully. Exit 2 means a policy denial.
 If the check times out, fails to start or returns another error, the edit
 is blocked because the adapter could not confirm permission. Check the

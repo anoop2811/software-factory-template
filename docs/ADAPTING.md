@@ -19,7 +19,7 @@ Ignore rules do not hide tracked edits. Files committed and later deleted remain
 Only run this in a checkout where you want full initialization. Check `gh auth status` and use the [checksum-checked installer](https://github.com/anoop2811/software-factory-template#install-without-homebrew) or the global CLI.
 
 ```sh
-factory init --ref v0.4.1 --pack go
+factory init --ref v0.4.2 --pack go
 ```
 
 The installer authenticates the packaged Go release. The initializer collects

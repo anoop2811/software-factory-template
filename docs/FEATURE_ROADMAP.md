@@ -38,7 +38,8 @@ diagnostics and local daily history. The [OpenCode pilot](CONSOLE_PILOT.md)
 covers one macOS installation. See the [release guide](releases/v0.4.0.md) for upgrade steps and scope.
 
 [Developer setup](releases/v0.4.1.md) adds runtime restoration for cloned
-projects in v0.4.1. It is separate from initialization and CI preparation.
+projects in v0.4.1. [v0.4.2](releases/v0.4.2.md) preserves owner-only checkout
+permissions. Setup is separate from initialization and CI preparation.
 
 For P1 Loop engineering, bounded mode is explicit unattended execution with finite
 limits; terminal runs hand off rather than automatically restart. Fresh manual

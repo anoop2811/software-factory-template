@@ -310,9 +310,47 @@ var _ = Describe("Whole installation upgrade release candidate handoff CI checko
 		ciPrepareRefusal(root, driver, f, []string{"setup"})
 	})
 
+	// per docs/adr/0158-developer-checkout-permissions.md:14
+	It("restores an owner-only Git clone and binds the installed runtime to its actual modes", func() {
+		f, driver := handoffNativeFixture(project.image)
+		root := filepath.Join(f.cwd, "private checkout")
+		clone := imageProcess(f.cwd, nil, "/bin/sh", "-c",
+			`umask 077 && exec git -c core.hooksPath=/dev/null clone --quiet --no-local --config=gc.auto=0 --config=maintenance.auto=false "$1" "$2"`,
+			"clone", project.repository, root)
+		Expect(clone.status).To(BeZero(), "%+v", clone)
+		launcher := filepath.Join(root, "factory")
+		marker := filepath.Join(root, ".factory-version")
+		checkModes := func() {
+			GinkgoHelper()
+			Expect(os.Stat(marker)).To(HaveField("Mode()", fs.FileMode(0600)))
+			Expect(os.Stat(launcher)).To(HaveField("Mode()", fs.FileMode(0700)))
+		}
+		checkModes()
+		refused := ciPrepareRefusal(root, driver, f, ciPrepareArguments(runtime.GOOS+"/"+runtime.GOARCH))
+		Expect(refused.stderr).To(ContainSubstring("public asset does not match authenticated origin"))
+		setup := func() {
+			GinkgoHelper()
+			out := handoffNativeProcess(root, f.environment, "", driver, "setup")
+			Expect(out.status).To(BeZero(), "%+v", out)
+			checkModes()
+		}
+		setup()
+		unchanged := installationPreservationWitness(root)
+		setup()
+		unchanged()
+		out := handoffNativeProcess(root, f.environment, "", launcher, "help")
+		Expect(out.status).To(BeZero(), "%+v", out)
+		Expect(imageGit(root, "status", "--porcelain")).To(BeEmpty())
+
+		// A different, otherwise safe mode cannot silently replace the admitted one.
+		Expect(os.Chmod(launcher, 0755)).To(Succeed())
+		Expect(handoffNativeProcess(root, f.environment, "", launcher, "help").status).NotTo(BeZero())
+		ciPrepareRefusal(root, driver, f, []string{"setup"})
+	})
+
 	// per specs/005-developer-setup.md:24
 	It("refuses unsafe developer setup inputs without changing the checkout", func() {
-		for _, kind := range []string{"selector", "authentication", "revision", "launcher", "linked", "partial", "staged removal", "exposed"} {
+		for _, kind := range []string{"selector", "authentication", "revision", "launcher", "owner execute missing", "group writable", "linked", "partial", "staged removal", "exposed"} {
 			f, driver, root := project.checkout()
 			args := []string{"setup"}
 			switch kind {
@@ -324,6 +362,10 @@ var _ = Describe("Whole installation upgrade release candidate handoff CI checko
 				writeFixture(filepath.Join(root, ".factory-version"), []byte("ref="+handoffVersion+"\ncommit="+strings.Repeat("a", 40)+"\n"), 0644)
 			case "launcher":
 				writeFixture(filepath.Join(root, "factory"), []byte("#!/bin/bash\nexit 0\n"), 0755)
+			case "owner execute missing":
+				Expect(os.Chmod(filepath.Join(root, "factory"), 0600)).To(Succeed())
+			case "group writable":
+				Expect(os.Chmod(filepath.Join(root, "scripts/lib/config.sh"), 0664)).To(Succeed())
 			case "linked":
 				Expect(os.Symlink(f.records, filepath.Join(root, ".factory/bin"))).To(Succeed())
 			case "partial":

@@ -33,6 +33,10 @@ require the recorded source revision. Ignore ambient version overrides. Acquire 
 image only for a different declared origin. Validate the launcher against that image.
 Keep CI preparation separate and retain previous release generation rules.
 
+Accept owner-only public files from a Git clone made under `umask 077`.
+Preserve those permissions on setup and repeat. Reject added permissions,
+missing owner bits and subsequent drift in assets bound by the descriptor.
+
 ## 6. Non-Functional Requirements
 
 Use confined writes, exclusive publication, the pending barrier and full admission checks.
@@ -62,6 +66,8 @@ No blocking questions. Offline acquisition and automated recovery can be conside
 ## 11. Decision Record
 
 Decision 223. Separate the developer operation from disposable CI preparation.
+[ADR-0158](../docs/adr/0158-developer-checkout-permissions.md) covers restrictive
+checkout permissions and installed integrity checks.
 
 ## 12. Success Metrics
 

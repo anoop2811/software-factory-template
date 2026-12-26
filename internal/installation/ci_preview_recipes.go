@@ -82,3 +82,11 @@ var ciSetupRecipe = func() map[string]string {
 	recipe["internal/initcmd/ci.go"] = "682e706a75e4a7b8a5b7e0a207da675da4c86dba79b7f364474d18ea27b9d0b2"
 	return recipe
 }()
+
+// Checkout permissions changed without changing the generated CI workflow.
+// docs/adr/0158-developer-checkout-permissions.md:19.
+var ciRestrictiveCheckoutRecipe = func() map[string]string {
+	recipe := maps.Clone(ciSetupRecipe)
+	recipe["internal/initcmd/ci.go"] = "98401fe1b3fdb50410746a556e4dc0f4c70a91ddaa3922783e9b27e3098d17b6"
+	return recipe
+}()

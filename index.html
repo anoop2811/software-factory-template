@@ -150,23 +150,23 @@
         <p>Shipping is free on orders of $50 or more. A customer just paid for shipping on a $50 order.</p>
         <fieldset>
           <legend>Compare two proposed edits</legend>
-          <label><input type="radio" name="edit" value="test" checked><span>Change the test</span></label>
-          <label><input type="radio" name="edit" value="code"><span>Change the code</span></label>
+          <label><input type="radio" name="edit" value="test" aria-describedby="test-effect" checked><span>Change the test</span></label>
+          <label><input type="radio" name="edit" value="code" aria-describedby="code-effect"><span>Change the code</span></label>
         </fieldset>
-        <div class="edits" aria-live="polite">
+        <div class="edits">
           <div class="edit-test">
             <div class="patch">
               <strong>shipping_test.go</strong>
               <code><del>− expectFreeShipping(50)</del><ins>+ expectFreeShipping(51)</ins></code>
             </div>
-            <p><strong>The bug survives.</strong> The test now skips the $50 order. An active hook can block this edit for an implementer if the file matches your test rules. Shell edits can bypass it.</p>
+            <p id="test-effect"><strong>The bug survives.</strong> The test now skips the $50 order. An active hook can block this edit for an implementer if the file matches your test rules. Shell edits can bypass it.</p>
           </div>
           <div class="edit-code">
             <div class="patch">
               <strong>shipping.go</strong>
               <code><del>− return total &gt; 50</del><ins>+ return total &gt;= 50</ins></code>
             </div>
-            <p><strong>The rule holds at $50.</strong> Keep the original test. Check that a $49 order still incurs a shipping charge, then review the diff. Factory can record the result of your test command.</p>
+            <p id="code-effect"><strong>The rule holds at $50.</strong> Keep the original test. Check that a $49 order still incurs a shipping charge, then review the diff. Factory can record the result of your test command.</p>
           </div>
         </div>
         <a href="docs/#lab">Run this example locally without an agent</a>

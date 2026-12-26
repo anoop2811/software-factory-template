@@ -633,6 +633,13 @@ var _ = Describe("Native orchestration doctor synchronization", func() {
 		Expect(os.SameFile(before, after)).To(BeTrue())
 		Expect(after.Mode()).To(Equal(before.Mode()))
 		Expect(os.Readlink(link)).To(Equal("AGENTS.md"))
+
+		// The same destination with a different literal target is still unsafe.
+		Expect(os.Remove(link)).To(Succeed())
+		run(cloneMask, "ln", "-s", "./AGENTS.md", "CLAUDE.md")
+		rejected := run(doctorMask, "./factory-go", "doctor")
+		Expect(rejected).To(ContainSubstring("CLAUDE.md: unsafe symbolic link"))
+		Expect(rejected).NotTo(ContainSubstring("harness adapters match"))
 	}, Entry("owner-only clone", "077", "022"), Entry("ordinary clone", "022", "077"))
 
 	// per docs/adr/0099-native-factory-orchestration.md:43

@@ -83,7 +83,11 @@ func (s *snapshot) walk(ctx context.Context, tree *os.Root, path string, count *
 		if err != nil {
 			return err
 		}
-		if !generated && (path != "CLAUDE.md" || link != "AGENTS.md") {
+		if path == "CLAUDE.md" && link == "AGENTS.md" {
+			// macOS applies the caller's umask when recreating this link in scratch.
+			// Keep the link type and literal target. See docs/adr/0159-doctor-instruction-link-permissions.md:15.
+			item.mode &^= os.ModePerm
+		} else if !generated {
 			return errors.New("unsafe symbolic link")
 		}
 		item.data = link

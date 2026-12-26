@@ -537,6 +537,10 @@ var _ = Describe("Native Go doctor scratch and process safety", func() {
 		outside := filepath.Join(filepath.Dir(root), "private")
 		writeFixture(outside, []byte("PRIVATE_NEVER_REPORTED"), 0600)
 		switch kind {
+		case "instruction link":
+			link := filepath.Join(root, "CLAUDE.md")
+			Expect(os.Remove(link)).To(Succeed())
+			Expect(os.Symlink(outside, link)).To(Succeed())
 		case "link":
 			Expect(os.Symlink(outside, path)).To(Succeed())
 		case "fifo":
@@ -554,9 +558,12 @@ var _ = Describe("Native Go doctor scratch and process safety", func() {
 		}
 		out := doctorRun(root, environment, false)
 		Expect(out.stdout + out.stderr).To(Or(ContainSubstring("[warn]"), ContainSubstring("[FAIL]")))
+		if kind == "instruction link" {
+			Expect(out.stdout).To(ContainSubstring("unsafe symbolic link"))
+		}
 		Expect(out.stdout).NotTo(ContainSubstring("adapters match"))
 		Expect(out.stdout + out.stderr).NotTo(ContainSubstring("PRIVATE_NEVER_REPORTED"))
-	}, Entry("outside link", "link"), Entry("FIFO", "fifo"), Entry("file size limit", "large"), Entry("tree entry limit", "entries"), Entry("total snapshot limit", "total"))
+	}, Entry("outside link", "link"), Entry("wrong instruction target", "instruction link"), Entry("FIFO", "fifo"), Entry("file size limit", "large"), Entry("tree entry limit", "entries"), Entry("total snapshot limit", "total"))
 
 	// per docs/adr/0086-go-native-doctor.md:45
 	DescribeTable("cancels an observed proof child and returns a diagnostic status one", func(signal syscall.Signal) {
@@ -598,6 +605,36 @@ var _ = Describe("Native Go doctor scratch and process safety", func() {
 })
 
 var _ = Describe("Native orchestration doctor synchronization", func() {
+	// per docs/adr/0159-doctor-instruction-link-permissions.md:23
+	DescribeTable("recognizes the instruction link across shell permission masks", func(cloneMask, doctorMask string) {
+		root, environment := doctorFixture()
+		doctorFrozenAdapters(root, environment)
+		link := filepath.Join(root, "CLAUDE.md")
+		Expect(os.Remove(link)).To(Succeed())
+		// Change each child's umask without touching the concurrent test runner.
+		run := func(mask string, args ...string) string {
+			GinkgoHelper()
+			ctx, cancel := context.WithTimeout(context.Background(), 45*time.Second)
+			defer cancel()
+			argv := []string{"-c", `umask "$1" && shift && exec "$@"`, "masked", mask}
+			cmd := exec.CommandContext(ctx, "/bin/sh", append(argv, args...)...) // #nosec G204 -- fixed fixture programs and literal arguments.
+			cmd.Dir, cmd.Env = root, environment
+			output, err := cmd.CombinedOutput()
+			Expect(err).NotTo(HaveOccurred(), "%s", output)
+			return string(output)
+		}
+		run(cloneMask, "ln", "-s", "AGENTS.md", "CLAUDE.md")
+		before, err := os.Lstat(link)
+		Expect(err).NotTo(HaveOccurred())
+		output := run(doctorMask, "./factory-go", "doctor")
+		Expect(output).To(ContainSubstring("harness adapters match"))
+		after, err := os.Lstat(link)
+		Expect(err).NotTo(HaveOccurred())
+		Expect(os.SameFile(before, after)).To(BeTrue())
+		Expect(after.Mode()).To(Equal(before.Mode()))
+		Expect(os.Readlink(link)).To(Equal("AGENTS.md"))
+	}, Entry("owner-only clone", "077", "022"), Entry("ordinary clone", "022", "077"))
+
 	// per docs/adr/0099-native-factory-orchestration.md:43
 	It("inspects adapters with native sync while poisoned legacy scripts remain inert", func() {
 		root, environment := doctorFixture()

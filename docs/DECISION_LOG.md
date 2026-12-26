@@ -10227,3 +10227,8 @@ Give newcomers a practice guide and a disposable manual exercise with the
 released CLI. Explain what writes files, what needs a model, what can be
 bypassed and when existing tools suffice. Keep setup routes and command
 references available to returning readers. No change to runtime defaults.
+
+Use a diagram to show a failed check returning to implementation before
+human review. Keep it an illustrative example, separate from live Console
+data. Provide a static reading path, reduced-motion behavior and manual
+controls. Render diagrams with local HTML, CSS and SVG without a new service.

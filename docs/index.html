@@ -13,6 +13,8 @@
 <link rel="stylesheet" href="../site-assets/site.css">
 <link rel="stylesheet" href="../site-assets/guide.css">
 <script defer src="../site-assets/guide.js"></script>
+<link rel="stylesheet" href="../site-assets/workflow.css">
+<script defer src="../site-assets/workflow.js"></script>
 </head>
 <body>
 <a class="skip" href="#reading">Skip to guide</a>
@@ -132,7 +134,18 @@
       <p>A software factory gives everyone the same steps for turning a request into a change they can test, review and release. You can start with a test, a script and a reviewer. You don’t need AI to use this approach.</p>
       <h2>Why does this matter more with AI?</h2>
       <p>When a tool suggests a line of code, you can read it before accepting it. A coding agent can edit several files, run tests and prepare a pull request while you do something else. The next person needs a way to tell what happened without replaying the entire conversation.</p>
-      <p>Consider a store that promises free shipping at $50. A test fails because the code requires <em>more than</em> $50. Changing the test to $51 makes it pass. The customer still pays. A useful process keeps the original example visible all the way through review.</p>
+      <p>Imagine a store that promises free shipping at $50. Follow one order through the checks to see why a single character in the code matters.</p>
+      <figure class="walk">
+        <figcaption>From request to review</figcaption>
+        <ol class="walk-steps" role="list">
+          <li><svg aria-hidden="true"><use href="../site-assets/workflow.svg#rule"/></svg><strong>Set the rule</strong>Free shipping at $50</li>
+          <li><svg aria-hidden="true"><use href="../site-assets/workflow.svg#edit"/></svg><strong>Write the code</strong>Apply the threshold</li>
+          <li><svg aria-hidden="true"><use href="../site-assets/workflow.svg#check"/><use class="result-fail" href="../site-assets/workflow.svg#fail"/><use class="result-pass" href="../site-assets/workflow.svg#pass"/></svg><strong>Run the tests</strong>Check $49 and $50</li>
+          <li><svg aria-hidden="true"><use href="../site-assets/workflow.svg#review"/></svg><strong>Human review</strong>Inspect the change</li>
+        </ol>
+        <div class="walk-back"><span>Failed? Retry</span></div>
+        <p class="walk-note">If either check fails, correct the code and run both tests again. A person reviews the result before deciding whether to merge.</p>
+      </figure>
       <h2>What are engineering teams doing?</h2>
       <p><a href="https://stripe.dev/blog/minions-stripes-one-shot-end-to-end-coding-agents-part-2">Stripe describes a workflow</a> where an agent chooses how to implement a change, scripts run predictable checks, and humans review the pull request. In <a href="https://openai.com/index/harness-engineering/">OpenAI’s engineering account</a>, a team encoded architectural rules in checks that tell an agent when it has crossed a boundary.</p>
       <p>Both teams made decisions in advance about what an agent could do and how to check its work. You can apply that idea to one bug in a small project.</p>
@@ -446,6 +459,16 @@ git diff HEAD -- src/search.ts</code></pre>
     <article id="harnesses" data-terms="codex claude opencode agents agent types roles sync implementer reviewer spec-writer refactorer wiki-maintainer subagents">
       <h1>Choose an <em>agent role</em></h1>
       <p>Codex, Claude Code and OpenCode are the tools you run. A role tells the agent which part of the work it owns. You can use the same tool for several roles.</p>
+      <figure class="walk handoff">
+        <figcaption>One way to split a search fix</figcaption>
+        <ol class="walk-steps" role="list">
+          <li><svg aria-hidden="true"><use href="../site-assets/workflow.svg#rule"/></svg><strong>Spec writer</strong>Test an empty result</li>
+          <li><svg aria-hidden="true"><use href="../site-assets/workflow.svg#edit"/></svg><strong>Implementer</strong>Fix the search</li>
+          <li><svg aria-hidden="true"><use href="../site-assets/workflow.svg#check"/></svg><strong>Reviewer</strong>Check the diff</li>
+          <li><svg aria-hidden="true"><use href="../site-assets/workflow.svg#review"/></svg><strong>You</strong>Decide on the merge</li>
+        </ol>
+        <p>You choose when to hand off the work. Factory doesn’t start these roles in sequence. Bring in the refactorer for cleanup or the wiki maintainer for documentation when you need them.</p>
+      </figure>
       <h2>Who should take the next step?</h2>
       <p>If the bug already has a failing test, start with the implementer. If you wrote the fix yourself, you might only need a reviewer.</p>
       <dl>

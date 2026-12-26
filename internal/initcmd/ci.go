@@ -3,6 +3,7 @@ package initcmd
 import (
 	"bytes"
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -150,6 +151,63 @@ func publishPrivate(ctx context.Context, target *tree, destination *installation
 	return parent.Sync(ctx)
 }
 
+// Preserve stricter Git checkout permissions without changing release recipes.
+// The pinned runtime compares every asset to its exact recorded mode.
+// docs/adr/0158-developer-checkout-permissions.md:14.
+func bindDeveloperModes(ctx context.Context, target *tree, selected []installation.SelectedAsset) error {
+	var descriptor *installation.SelectedAsset
+	restricted := make(map[string]os.FileMode)
+	for i := range selected {
+		entry := &selected[i]
+		if entry.Path == ".factory/installation.current" {
+			descriptor = entry
+		}
+		if strings.HasPrefix(entry.Path, ".factory/") {
+			continue
+		}
+		data, perms, exists, err := target.read(ctx, entry.Path)
+		if err != nil {
+			return err
+		}
+		if !exists || !bytes.Equal(data, entry.Data) {
+			return fmt.Errorf("public asset does not match authenticated origin: %s", entry.Path)
+		}
+		if perms&^entry.Mode != 0 || perms&0700 != entry.Mode&0700 {
+			return fmt.Errorf("public permissions do not match authenticated origin: %s", entry.Path)
+		}
+		// The separately validated version marker is outside the descriptor.
+		if perms != entry.Mode && entry.Path != ".factory-version" {
+			restricted[entry.Path] = perms
+		}
+	}
+	if len(restricted) == 0 {
+		return nil
+	}
+	if descriptor == nil {
+		return errors.New("missing developer installation descriptor")
+	}
+	record, err := installedlayout.Decode(ctx, descriptor.Data)
+	if err != nil {
+		return err
+	}
+	for i := range record.Assets {
+		asset := &record.Assets[i]
+		if perms, ok := restricted[asset.Path]; ok {
+			asset.Mode = unix.S_IFREG | uint32(perms)
+			delete(restricted, asset.Path)
+		}
+	}
+	if len(restricted) != 0 {
+		return errors.New("incomplete developer installation descriptor")
+	}
+	var encoded bytes.Buffer
+	if err := json.NewEncoder(&encoded).Encode(record); err != nil {
+		return err
+	}
+	descriptor.Data = encoded.Bytes()
+	return nil
+}
+
 func checkoutPlan(ctx context.Context, target *tree, origin, host staging.Inspection, runtime string, environment map[string]string, mode checkoutMode) ([]asset, error) {
 	var descriptor []byte
 	var installed bool
@@ -196,6 +254,9 @@ func checkoutPlan(ctx context.Context, target *tree, origin, host staging.Inspec
 	var after []installation.SelectedAsset
 	if mode == developerCheckout {
 		after, err = installation.DeveloperSelection(ctx, origin, host, inputs)
+		if err == nil {
+			err = bindDeveloperModes(ctx, target, after)
+		}
 	} else {
 		after, err = installation.Selection(ctx, host, inputs)
 	}
@@ -215,6 +276,10 @@ func checkoutPlan(ctx context.Context, target *tree, origin, host staging.Inspec
 		original, found := originals[entry.Path]
 		if !found || original.Runtime != entry.Runtime {
 			return nil, errors.New("CI origin and host selections differ")
+		}
+		if mode == developerCheckout && !strings.HasPrefix(entry.Path, ".factory/") {
+			public = append(public, entry.Path)
+			continue
 		}
 		if installed && strings.HasPrefix(entry.Path, ".factory/") {
 			private = append(private, entry.Path)

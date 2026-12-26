@@ -1117,7 +1117,9 @@ exit 3
 		// per specs/004-factory-console.md:23
 		// Two repository review admission cases join the base partition.
 		// per docs/DECISION_LOG.md:9940
-		expectedCounts := map[string]int{"base": 3181, "installation": 104, "release-handoff": 26, "release-retention": 18, "release-ci": 31, "initialized-ci": 8, "ci-migration": 25, "historical-recipe": 20, "local-init": 10, "local-upgrade": 7, "local-upgrade-predecessor": 2, "local-upgrade-go": 2, "local-recovery": 2, "default-init": 28, "default-upgrade": 14, "source-entrypoints": 127}
+		// Two cross-mask doctor cases and one outside instruction target join the base group.
+		// per docs/adr/0159-doctor-instruction-link-permissions.md:23
+		expectedCounts := map[string]int{"base": 3184, "installation": 104, "release-handoff": 26, "release-retention": 18, "release-ci": 31, "initialized-ci": 8, "ci-migration": 25, "historical-recipe": 20, "local-init": 10, "local-upgrade": 7, "local-upgrade-predecessor": 2, "local-upgrade-go": 2, "local-recovery": 2, "default-init": 28, "default-upgrade": 14, "source-entrypoints": 127}
 		expectedTotal := 0
 		for _, count := range expectedCounts {
 			expectedTotal += count

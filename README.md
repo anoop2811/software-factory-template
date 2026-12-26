@@ -42,9 +42,9 @@ brew install anoop2811/tap/factory && factory help
 
 If your team committed `./factory` and `.factory-version`, Git left out the
 machine-specific runtime. From the project root, use a trusted global
-v0.4.2 CLI. The tap can lag a release. Check the installed version with
-`brew list --versions factory` if you use Homebrew. The command first shipped
-in v0.4.1, which rejects owner-only clones.
+v0.4.2 CLI. Check `factory init --help` for `Default: v0.4.2`. The command
+first shipped in v0.4.1, which rejects owner-only clones. If the tap is
+behind, wait or [restore without Homebrew](https://github.com/anoop2811/software-factory-template/blob/v0.4.2/docs/CLI.md#restore-without-homebrew).
 
 ```sh
 gh auth status && factory setup
@@ -213,13 +213,13 @@ Fresh v0.4.2 projects receive the updated scaffold README when the target has no
 
 ## Factory commands
 
-The table covers the 21 top-level commands in the released v0.4.2 CLI. The three `ci` subcommands are listed individually. Start with `./factory help`. Commands marked **Go only** were absent from the v0.1.6 dispatcher. Use an exact published release for `TAG`; the CI helpers accept `--go-candidate v0.4.2` for the stable release, too. The [CLI reference](https://github.com/anoop2811/software-factory-template/blob/main/docs/CLI.md) explains flags, prerequisites and side effects.
+The table covers the 21 top-level commands in the released v0.4.2 CLI. The three `ci` subcommands are listed individually. Use `factory help` before setup and `./factory help` once the project runtime is ready. Commands marked **Go only** were absent from the v0.1.6 dispatcher. Use an exact published release for `TAG`; the CI helpers accept `--go-candidate v0.4.2` for the stable release, too. The [CLI reference](https://github.com/anoop2811/software-factory-template/blob/main/docs/CLI.md) explains flags, prerequisites and side effects.
 
 | Command | Purpose | Example |
 |---|---|---|
 | `help` | List the public commands. | `./factory help` |
 | `init` | Initialize a project with its selected authenticated Go release. Current initialization creates ordinary installed CI for the selected language packs and preserves application workflows. Override with stable `--ref TAG`, prerelease `--go-candidate TAG` or clean committed `--local --source DIR`; see [initialization](https://github.com/anoop2811/software-factory-template/blob/main/docs/migration/INIT.md). | `./factory init ../new-project --pack go` |
-| `setup` **Go only** | Restore the pinned runtime from the root of a cloned project using the global CLI. [Clone guide](#restore-a-cloned-project) | `factory setup` |
+| `setup` **Go only** | **Global CLI only.** Restore the pinned runtime from the clone root. [Clone guide](#restore-a-cloned-project) | `factory setup` |
 | `doctor` | Diagnose armed, inert and stale gates and adapter integrity. | `./factory doctor` |
 | `upgrade` | Authenticate a stable Go update and preview changes; override with `--ref TAG`, then apply with fresh confirmation. See [ordinary upgrades](https://github.com/anoop2811/software-factory-template/blob/main/docs/UPGRADING.md#ordinary-go-upgrades). | `./factory upgrade --dry-run --json` |
 | `ci prepare` **Go only** | Restore the exact release's private runtime in a fresh disposable checkout using a separately trusted native executable. See [CI preparation and its integration boundary](https://github.com/anoop2811/software-factory-template/blob/main/docs/migration/CI_PREPARATION.md). | `/path/to/trusted/factory ci prepare --go-candidate TAG --origin-target darwin/arm64 --ephemeral` |

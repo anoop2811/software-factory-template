@@ -102,10 +102,12 @@ experimental Go readers into direct-upgrade-compatible programs. See
 
 ## 1. Preview the exact published Go release
 
-From inside your existing project (a project subdirectory is also supported):
+First define [the checksum-checked installer helper](https://github.com/anoop2811/software-factory-template/blob/v0.4.2/README.md#upgrade-from-v016-to-the-go-factory)
+from the v0.4.2 README. In the same shell, preview from your existing project
+or one of its subdirectories.
 
 ```sh
-curl -fsSL https://softwareaifactory.sh/install.sh | sh -s -- upgrade --ref v0.4.2 --dry-run --json
+factory_installer_042 upgrade --ref v0.4.2 --dry-run --json
 ```
 
 For a published prerelease, replace `--ref v0.4.2` with `--go-candidate TAG` in
@@ -144,10 +146,11 @@ this installation. Keep them stopped for the transaction. Older processes do not
 join the new runtime's locks merely because files on disk change; `--quiescent`
 is your explicit affirmation of this maintenance condition.
 
-Replace `PROPOSAL_DIGEST` below with the full digest from your reviewed preview:
+Use the same shell or define the installer helper again. Replace
+`PROPOSAL_DIGEST` with the full digest from your reviewed preview.
 
 ```sh
-curl -fsSL https://softwareaifactory.sh/install.sh | sh -s -- upgrade --ref v0.4.2 --confirm PROPOSAL_DIGEST --quiescent
+factory_installer_042 upgrade --ref v0.4.2 --confirm PROPOSAL_DIGEST --quiescent
 ```
 
 Repeat any `--project-input` overrides from the preview. Omit `--json` on apply;

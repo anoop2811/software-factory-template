@@ -36,7 +36,9 @@ Use a trusted global **v0.4.2** CLI installed outside the clone. Run `factory he
 and look for `setup`. It first shipped in v0.4.1. If you installed via
 Homebrew, check the [tap](https://github.com/anoop2811/homebrew-tap) for
 v0.4.2 before running `brew upgrade anoop2811/tap/factory`.
-Run these commands from the root of the initialized project.
+Check `factory init --help` for `Default: v0.4.2`. If the tap is behind,
+wait or [restore without Homebrew](#restore-without-homebrew).
+Run the global command from the root of the initialized project.
 
 ```sh
 gh auth status
@@ -68,6 +70,45 @@ Keep using `./factory` for project work.
 - **Setup stopped.** Preserve existing files and any recovery evidence. Review
   edits to shared Factory files with the team. For interrupted publication,
   use a separate fresh clone. Keep `ci prepare --ephemeral` for disposable CI.
+
+### Restore without Homebrew
+
+If the tap is behind, you can use the [signed bootstrap executable](https://github.com/anoop2811/software-factory-template/releases/tag/v0.4.2)
+once, outside the checkout. The website installer sets up projects and does
+not install a global CLI. From the clone root, use an authenticated GitHub
+CLI with attestation support. This example checks the release tag, source
+commit and signing workflow before granting execute permission.
+
+```sh
+(
+  set -eu
+  umask 077
+  repo=anoop2811/software-factory-template
+  tag=v0.4.2
+  case "$(uname -s)-$(uname -m)" in
+    Darwin-arm64) target=darwin-arm64 ;;
+    Darwin-x86_64) target=darwin-amd64 ;;
+    Linux-aarch64|Linux-arm64) target=linux-arm64 ;;
+    Linux-x86_64) target=linux-amd64 ;;
+    *) echo 'Unsupported platform' >&2; exit 1 ;;
+  esac
+  scratch=$(mktemp -d) || exit 1
+  trap 'rm -rf -- "$scratch"' EXIT
+  asset="factory-bootstrap-$tag-$target"
+  revision=$(gh api "repos/$repo/commits/refs/tags/$tag" --jq .sha) || exit 1
+  [ "${#revision}" = 40 ] || exit 1
+  gh release download "$tag" -R "$repo" --pattern "$asset" --dir "$scratch" || exit 1
+  gh attestation verify "$scratch/$asset" -R "$repo" \
+    --source-ref "refs/tags/$tag" --source-digest "$revision" \
+    --signer-workflow "$repo/.github/workflows/runtime-release.yml" \
+    --deny-self-hosted-runners || exit 1
+  chmod 700 "$scratch/$asset"
+  "$scratch/$asset" setup
+)
+```
+
+If any step fails, stop and inspect the error. Keep the existing checkout
+and its permissions intact. The downloaded executable is temporary.
 
 <a id="preview-project-context-in-a-development-build"></a>
 
@@ -584,7 +625,7 @@ sync rebuilds from eligible ledger entries. Cleanup happens only during sync.
 |---|---|---|
 | `help` | Discover the public commands | `./factory help` prints the selected runtime's command list. No model call. |
 | `init` | Set up a new project | Go `./factory init ../new-project --pack go,typescript` uses the selected installed release, or v0.4.2 from this source revision. To choose another release, pass `--ref TAG` for a stable tag or `--go-candidate TAG` for a prerelease. `--local --source /path/to/clean-factory` builds committed local source. Prompts for settings and consent, installs the selected runtime and proves gates. Fresh setup installs the OpenCode hook without npm. No model call. See [initialization](migration/INIT.md). |
-| `setup` **Go only** | [Restore a cloned project](#restore-a-cloned-project) | Run global `factory setup` at the root to authenticate and restore the project’s pinned private runtime. |
+| `setup` **Go only** | [Restore a cloned project](#restore-a-cloned-project) | Use the global CLI at the clone root. Run `factory setup` to authenticate and restore the project’s pinned private runtime. |
 | `ui` **Go only** | Inspect local agent activity | `./factory ui` starts the read-only [Factory Console](#factory-console). Keep the printed URL private. Use `--no-history` to skip SQLite for this session. No model call. |
 | `doctor` | Diagnose installed factory health | `./factory doctor` reports armed, inert and stale gates and runs isolated break/fix probes. It does not repair configuration. No model call. |
 | `upgrade` | Update the factory installation | Go `./factory upgrade --dry-run --json` previews the stable release declared by the running controller (v0.4.2 in this release). Override with an exact stable `--ref TAG` or `FACTORY_REF`; use `--go-candidate TAG` for an explicit candidate. `upgrade --local --source DIR` builds committed source and needs `--before-source DIR` for Go predecessors. Apply with `--confirm PROPOSAL_DIGEST --quiescent` after reviewing a fresh preview. See [ordinary Go upgrades](UPGRADING.md#ordinary-go-upgrades). The direct source upgrade adapter uses this same Go controller. |

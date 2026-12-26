@@ -1,6 +1,20 @@
-# Software Factory Template
+# Why use a software factory?
 
-Give Codex, Claude Code and OpenCode shared project rules, separate implementation from review, and check changes with the tests your team already uses. You can start with one local command.
+A coding agent can take a request all the way to a pull request. It can also make a failing test pass by changing the expected answer. How does the next person know the customer’s problem was solved?
+
+A **software factory** gives the team a repeatable way to answer that question. Agree on the result, run the same checks before and after the change, and give a reviewer the evidence.
+
+[Stripe’s engineers](https://stripe.dev/blog/minions-stripes-one-shot-end-to-end-coding-agents-part-2) combine agent work with scripted checks and human review. [A team at OpenAI](https://openai.com/index/harness-engineering/) turned architectural rules into automated checks. [Start with your own tests and review process](https://softwareaifactory.sh/docs/#principles) before deciding what else to automate.
+
+## Where Software AI Factory fits
+
+Software AI Factory is an open-source CLI that sets up shared roles and checks for Codex, Claude Code and OpenCode in a Git project. You can keep your tests and CI, limit managed retries and record what ran.
+
+Already using test-driven development (TDD) or BMAD? Keep your tests. If you want the agent fixing a bug to leave those tests alone, [set up and try the test-edit rule](https://softwareaifactory.sh/docs/#rules). An active hook can refuse a matching edit by the implementer. Shell edits can bypass it, so still review the diff.
+
+- [Decide whether Factory fits](https://softwareaifactory.sh/docs/#compare) alongside your coding tool, instructions and CI.
+- [Walk through a first change](https://softwareaifactory.sh/docs/#practice) from a customer complaint to a reviewable fix.
+- [Try a hands-on exercise](https://softwareaifactory.sh/docs/#lab) in a temporary repository without an agent or API key.
 
 **Try it without changing your project.** With the [global CLI](#install-with-homebrew) installed, run this in a Git repository that has a README. Substitute any small, non-ignored text file.
 

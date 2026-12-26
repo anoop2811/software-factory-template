@@ -1,22 +1,4 @@
-/* The order outcome changes with the proposed edit above it. */
-.shipment {
-  display: flex; align-items: center; gap: .65rem; color: var(--on-panel);
-  font-size: .92rem; font-weight: 650; margin-block: .8rem;
-}
-.road { position: relative; flex: 1; order: 1; min-width: 2.75rem; }
-.road::before { content: ""; position: absolute; inset: 54% 0 auto; border-top: 2px dashed var(--panel-edge); }
-.road svg { display: block; position: relative; width: min(100%, 3.7rem); height: 2.2rem; left: 0; }
-.review-demo:has([value="code"]:checked) .road svg { left: max(0px, 100% - 3.7rem); }
-.shipment :is(.charged, .free) { order: 3; text-align: right; }
-.shipment .charged { color: #ffb8b1; }
-.shipment .free { color: #a9ecd9; display: none; }
-.review-demo:has([value="code"]:checked) .shipment .charged { display: none; }
-.review-demo:has([value="code"]:checked) .shipment .free { display: inline; }
-
-@supports not selector(:has(*)) { .shipment { display: none; } }
-
 /* A static diagram remains when JavaScript is unavailable. */
-.walk-home { margin-bottom: clamp(3rem, 6vw, 5rem); }
 .walk {
   container-type: inline-size;
   display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 1.4rem 1rem;
@@ -105,7 +87,6 @@ article .walk { margin-block: 1.6rem 2.25rem; }
   .walk[data-stage] .walk-note { min-height: 10rem; }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .road svg { transition: left .95s cubic-bezier(.25,.65,.25,1); }
   .walk-steps li { transition: background .24s; }
   .walk:not([data-stage="retry"]) li + li[aria-current]::after {
     content: ""; position: absolute; background: var(--link); border-radius: 50%; width: .65rem; height: .65rem;

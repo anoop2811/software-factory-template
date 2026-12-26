@@ -10,7 +10,7 @@ A **software factory** gives the team a repeatable way to answer that question. 
 
 Software AI Factory is an open-source CLI that sets up shared roles and checks for Codex, Claude Code and OpenCode in a Git project. You can keep your tests and CI, limit managed retries and record what ran.
 
-For example, an active editor hook can block a supported edit to a matching test file when the agent has the implementer role. Shell edits can bypass it, so still review the diff.
+Already using test-driven development (TDD) or BMAD? Keep your tests. If you want the agent fixing a bug to leave those tests alone, [set up and try the test-edit rule](https://softwareaifactory.sh/docs/#rules). An active hook can refuse a matching edit by the implementer. Shell edits can bypass it, so still review the diff.
 
 - [Decide whether Factory fits](https://softwareaifactory.sh/docs/#compare) alongside your coding tool, instructions and CI.
 - [Walk through a first change](https://softwareaifactory.sh/docs/#practice) from a customer complaint to a reviewable fix.

@@ -10232,3 +10232,10 @@ Use a diagram to show a failed check returning to implementation before
 human review. Keep it an illustrative example, separate from live Console
 data. Provide a static reading path, reduced-motion behavior and manual
 controls. Render diagrams with local HTML, CSS and SVG without a new service.
+
+Keep the animated walkthrough in the guide. Link the homepage comparison
+directly to a recipe for applying a rule in a real project. Distinguish the
+behavior a test defines, the command that runs it and the role allowed to
+edit it. Show how to probe the installed hook separately from recording a
+manual check. Readers who already use TDD or BMAD can evaluate the additional
+control without replacing their development process.

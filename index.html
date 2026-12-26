@@ -90,8 +90,6 @@
 </script>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml" sizes="any">
 <link rel="stylesheet" href="site-assets/site.css">
-<link rel="stylesheet" href="site-assets/workflow.css">
-<script defer src="site-assets/workflow.js"></script>
 </head>
 <body>
 
@@ -154,12 +152,6 @@
           <label><input type="radio" name="edit" value="test" aria-describedby="test-effect" checked><span>Change the test</span></label>
           <label><input type="radio" name="edit" value="code" aria-describedby="code-effect"><span>Change the code</span></label>
         </fieldset>
-        <div class="shipment" aria-hidden="true">
-          <span>$50 order</span>
-          <span class="road"><svg><use href="site-assets/workflow.svg#truck"/></svg></span>
-          <span class="charged">Shipping charged</span>
-          <span class="free">Ships free</span>
-        </div>
         <div class="edits">
           <div class="edit-test">
             <div class="patch">
@@ -176,24 +168,10 @@
             <p id="code-effect"><strong>The rule holds at $50.</strong> The original test stays in place. Check that a $49 order still incurs a charge, then show the reviewer both results and the one line that changed.</p>
           </div>
         </div>
-        <a href="docs/#lab">Run this example locally without an agent</a>
+        <a href="docs/#rules">How do I protect a test in my project?</a>
       </div>
     </div>
   </section>
-
-  <div class="wrap walk-home" id="workflow">
-    <figure class="walk">
-      <figcaption>From request to review</figcaption>
-      <ol class="walk-steps" role="list">
-        <li><svg aria-hidden="true"><use href="site-assets/workflow.svg#rule"/></svg><strong>Set the rule</strong>Free shipping at $50</li>
-        <li><svg aria-hidden="true"><use href="site-assets/workflow.svg#edit"/></svg><strong>Write the code</strong>Apply the threshold</li>
-        <li><svg aria-hidden="true"><use href="site-assets/workflow.svg#check"/><use class="result-fail" href="site-assets/workflow.svg#fail"/><use class="result-pass" href="site-assets/workflow.svg#pass"/></svg><strong>Run the tests</strong>Check $49 and $50</li>
-        <li><svg aria-hidden="true"><use href="site-assets/workflow.svg#review"/></svg><strong>Human review</strong>Inspect the change</li>
-      </ol>
-      <div class="walk-back"><span>Failed? Retry</span></div>
-      <p class="walk-note">If either check fails, correct the code and run both tests again. A person reviews the result before deciding whether to merge.</p>
-    </figure>
-  </div>
 
   <section id="industry" aria-labelledby="industry-heading">
     <div class="wrap fit-grid">
@@ -215,14 +193,14 @@
         <h2 id="fit-heading">Switch agents. <em>Keep your rules.</em></h2>
         <p><strong>Software AI Factory</strong> is an open-source command-line tool for Codex, Claude Code and OpenCode. It sets up shared roles and checks in your Git project so you can use the same workflow across coding tools.</p>
         <p>Already have those pieces working together? You may not need another tool.</p>
-        <div class="cta-row"><a class="btn primary" href="#install">Install v0.4.2</a><a class="btn" href="docs/#compare">Compare your options</a></div>
+        <div class="cta-row"><a class="btn primary" href="#install">Install v0.4.2</a><a class="btn" href="docs/#compare">What about TDD or BMAD?</a></div>
         <p class="hero-links"><a href="docs/#adopt">Keep existing CI</a><a href="docs/#private">Work privately</a><a href="#upgrade-preview">Upgrade</a></p>
       </div>
       <dl>
         <dt>“We already have a coding agent.”</dt>
         <dd>Keep it. Give the next person the same five roles, even if they use a different tool. <a href="#task-context">Preview the source material</a> before handing off a task.</dd>
-        <dt>“We already have team instructions.”</dt>
-        <dd>For the shipping example, an active <a href="docs/#safeguards">edit hook</a> can block an implementer from changing a matching test file. A shell edit can bypass it. Review the diff too.</dd>
+        <dt>“We already use TDD or BMAD.”</dt>
+        <dd>Keep writing tests the way you do today. Who can change them while fixing the code? An active <a href="docs/#rules">Factory hook can refuse the test edit</a> shown above for the implementer role. Shell edits can bypass it, so review the diff too.</dd>
         <dt>“Our CI already tests every pull request.”</dt>
         <dd>Keep the pipeline. <a href="docs/#personal">Run a check locally</a> and inspect the result before pushing. If you delegate repairs, you can <a href="#features">limit retries</a> and see which attempt failed.</dd>
       </dl>

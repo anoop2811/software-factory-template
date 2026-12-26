@@ -165,3 +165,10 @@ dd { margin: 0; }
   aside { border: 0; padding-block: 1rem; }
   pre { flex-wrap: wrap; }
 }
+
+.first-steps { display: grid; grid-template-columns: 1fr 1fr; gap: 1.6rem; margin: 1.25rem 0; padding: 1.1rem 0; border-block: 1px solid var(--rule); }
+.first-steps a { color: var(--muted); font-weight: 400; text-decoration: none; }
+.first-steps strong { display: block; margin-bottom: .25rem; font-size: 1.08rem; color: var(--link); text-decoration: underline; text-underline-offset: .2em; }
+.first-steps a:hover strong { color: var(--action-hover); }
+article blockquote { margin: .85rem 0 1rem; padding: 1rem 1.2rem; background: var(--card-blue); border-radius: 8px; line-height: 1.55; }
+@container (max-width: 36rem) { .first-steps { grid-template-columns: 1fr; gap: 1rem; } }

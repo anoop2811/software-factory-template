@@ -1,6 +1,12 @@
 # Software Factory Template
 
-Give Codex, Claude Code and OpenCode shared project rules, separate implementation from review, and check changes with the tests your team already uses. You can start with one local command.
+**Switch agents. Keep your rules.** Software AI Factory is an open-source CLI that sets up shared roles and checks for Codex, Claude Code and OpenCode in a Git project.
+
+Suppose an agent makes a failing test pass by changing the expected answer. With the implementer role and an active hook, Factory can block that edit on a matching test file. You can run your existing tests, record the result and inspect the diff before merging. Shell edits can bypass an editor hook, so human review still matters.
+
+- [Decide whether Factory fits](https://softwareaifactory.sh/docs/#compare) alongside your coding tool, instructions and CI.
+- [Walk through a first change](https://softwareaifactory.sh/docs/#practice) from a customer complaint to a reviewable fix.
+- [Try a hands-on exercise](https://softwareaifactory.sh/docs/#lab) in a temporary repository without an agent or API key.
 
 **Try it without changing your project.** With the [global CLI](#install-with-homebrew) installed, run this in a Git repository that has a README. Substitute any small, non-ignored text file.
 

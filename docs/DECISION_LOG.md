@@ -10213,3 +10213,15 @@ Preserve the Git index, work in progress and tracked permissions. Keep refusing
 group-writable paths. Publish measured results under their own release.
 Hold the website, installer cutover and Latest for the promotion decision.
 Review the Homebrew tap separately. See specs/005-developer-setup.md:36.
+
+## Decision 226 (2026-12-26 UTC) — teach the first change before the command list
+
+Lead with what stays in the repository when people use different coding
+agents. Use a shipping threshold to show why moving a test can hide a bug.
+Distinguish a conditional edit hook from the project's behavior test and
+the reviewer's judgment. Keep platform qualification in the evidence section.
+
+Give newcomers a practice guide and a disposable manual exercise with the
+released CLI. Explain what writes files, what needs a model, what can be
+bypassed and when existing tools suffice. Keep setup routes and command
+references available to returning readers. No change to runtime defaults.

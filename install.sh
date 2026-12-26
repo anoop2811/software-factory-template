@@ -2,8 +2,8 @@
 set -eu
 
 # Pin the qualified publisher release for ordinary init and upgrade.
-# Version selection and public cutover: docs/DECISION_LOG.md:10011, docs/DECISION_LOG.md:10017.
-FACTORY_DEFAULT_REF=v0.4.0
+# Version selection and public cutover: docs/DECISION_LOG.md:10206, docs/DECISION_LOG.md:10209.
+FACTORY_DEFAULT_REF=v0.4.2
 
 # Candidate selection is reserved before the legacy parser (which re-splits its
 # arguments). Preserve literal argv and authenticate before the first execution.

@@ -10183,3 +10183,33 @@ For mixed teams authenticate both images, bind public files to the origin
 and private assets to the host. Keep old launcher bytes and admission intact.
 A legacy launcher pinned to another platform needs a team upgrade first.
 See specs/005-developer-setup.md for the developer contract.
+
+## Decision 224 (2026-12-24 UTC) — prepare v0.4.1 for developer onboarding
+
+Select v0.4.1 for ordinary installer and controller init and upgrade together.
+Keep the minimum at v0.2.0. A trusted global controller can restore an
+initialized clone with `factory setup` using the project's exact release.
+Changing the controller default must never upgrade a teammate's checkout.
+
+Hold the public cutover until human review and CI pass on the release revision.
+Publish that revision with Latest held at v0.4.0. Require all four native
+qualification jobs, a signed v0.4.0 upgrade and rollback, and a clean clone
+setup and repeat with the published v0.4.1 assets before promotion and merge.
+Retain the last published results with their original version until measured.
+The tap update has separate review. See specs/005-developer-setup.md:21.
+
+## Decision 225 (2026-12-26 UTC) — qualify v0.4.2 before promoting clone setup
+
+Supersede Decision 224 for promotion. The signed v0.4.1 release rejected
+owner-only Git clones during additional macOS testing. Preserve that release
+and keep v0.4.0 as Latest while preparing the ADR-0158 fix in v0.4.2.
+Move the installer and Go controller together. Keep the minimum at v0.2.0.
+A developer can update the global CLI without changing the project pin.
+
+Require review and green CI on the candidate revision before publishing
+without Latest. Check all four native targets, signed upgrades and rollback
+from v0.4.0 and v0.4.1, and repeated setup on ordinary and owner-only clones.
+Preserve the Git index, work in progress and tracked permissions. Keep refusing
+group-writable paths. Publish measured results under their own release.
+Hold the website, installer cutover and Latest for the promotion decision.
+Review the Homebrew tap separately. See specs/005-developer-setup.md:36.

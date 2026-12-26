@@ -21,15 +21,15 @@ Read the selected text and its line references before sharing it with an agent. 
 | Check what protects the team | [See which hooks and CI checks run](https://softwareaifactory.sh/docs/#safeguards) or [inspect repeated failures and evals](https://softwareaifactory.sh/docs/#measure) |
 | Maintain an installed project | [Troubleshoot](https://softwareaifactory.sh/docs/#trouble), [preview an upgrade](#updating-the-cli-and-your-project) or [find a command](https://softwareaifactory.sh/docs/#commands) |
 
-**New in v0.4.0** · Run [`./factory ui`](#factory-console) to see which checks failed, which roles ran again and what your agents reported using. [Explore a recorded session](https://softwareaifactory.sh/#console).
+**New in v0.4.2** · [Restore a cloned project](https://softwareaifactory.sh/docs/#clone) with `factory setup` even when Git makes files accessible only to you. Keep your team’s pinned version, file permissions, hooks and CI. [Release guide](https://github.com/anoop2811/software-factory-template/blob/v0.4.2/docs/releases/v0.4.2.md)
 
 ## Quick start
 
-Both setup methods use Git and an authenticated GitHub CLI (`gh`). The packaged CLI needs no Go compiler or Python. Fresh v0.4.0 setup installs the OpenCode hook without running npm.
+Both setup methods use Git and an authenticated GitHub CLI (`gh`). The packaged CLI needs no Go compiler or Python. Fresh v0.4.2 setup installs the OpenCode hook without running npm.
 
 ### Install with Homebrew
 
-Install the prebuilt CLI once per machine. v0.4.0 supports macOS 15+ and Ubuntu 24.04+ on arm64 and amd64.
+Install the prebuilt CLI once per machine. v0.4.2 supports macOS 15+ and Ubuntu 24.04+ on arm64 and amd64.
 Review the [formula](https://github.com/anoop2811/homebrew-tap/blob/main/Formula/factory.rb) first. Homebrew executes Ruby code from this third-party tap and installs `gh` as a dependency.
 Use the full name to distinguish this CLI from the [unrelated Factory.app cask](https://formulae.brew.sh/cask/factory).
 If Homebrew requests [trust](https://docs.brew.sh/Tap-Trust), limit it to the formula with `brew trust --formula anoop2811/tap/factory`.
@@ -38,12 +38,23 @@ If Homebrew requests [trust](https://docs.brew.sh/Tap-Trust), limit it to the fo
 brew install anoop2811/tap/factory && factory help
 ```
 
-### Set up a project
+### Restore a cloned project
 
-**Cloned a project that already has `./factory`?** Git leaves out its machine-specific runtime.
-The [development CLI](docs/CLI.md#restore-a-cloned-project) adds `factory setup` to restore it.
-Check `factory help` first. The released v0.4.0 CLI does not include this command.
-Do not reinitialize the project or use disposable CI preparation on your working copy.
+If your team committed `./factory` and `.factory-version`, Git left out the
+machine-specific runtime. From the project root, use a trusted global
+v0.4.2 CLI. Check `factory init --help` for `Default: v0.4.2`. The command
+first shipped in v0.4.1, which rejects owner-only clones. If the tap is
+behind, wait or [restore without Homebrew](https://github.com/anoop2811/software-factory-template/blob/v0.4.2/docs/CLI.md#restore-without-homebrew).
+
+```sh
+gh auth status && factory setup
+```
+
+Once you trust the project, run `./factory doctor`. A v0.4.0 project needs
+the original OS and CPU. See [platforms and recovery](https://github.com/anoop2811/software-factory-template/blob/v0.4.2/docs/CLI.md#restore-a-cloned-project)
+if setup stops. Keep `ci prepare --ephemeral` for disposable CI.
+
+### Set up a project
 
 Already have an installed `./factory`? [Preview an upgrade](#updating-the-cli-and-your-project) instead of running `init` again.
 For a new setup, check `gh auth status` and run `gh auth login` if needed.
@@ -55,11 +66,11 @@ or [keep Factory local](https://softwareaifactory.sh/docs/#private) first. Initi
 adds a workflow and can change shared files, including CODEOWNERS and Makefile.
 
 ```sh
-factory init --ref v0.4.0 --pack go && ./factory doctor
+factory init --ref v0.4.2 --pack go && ./factory doctor
 ```
 
 Choose `--pack go,typescript` for both packs or `--pack none` for the core alone.
-The CLI [checks GitHub attestations and SHA-256 digests](https://github.com/anoop2811/software-factory-template/blob/2081ca779227f5f8466e0d7f85c85bb7c67a346f/internal/releasecmd/acquire.go#L197-L219) for the release assets.
+The CLI [checks GitHub attestations and SHA-256 digests](https://github.com/anoop2811/software-factory-template/blob/8f55b2738363cafa72c03e2f149203bb1b4c18f2/internal/releasecmd/acquire.go#L197-L219) for the release assets.
 It asks for your settings and confirmation, then installs the project-local `./factory` and tests the gates. Use `./factory`
 inside the project so everyone runs the version selected for that repository.
 
@@ -72,20 +83,20 @@ inside the project so everyone runs the version selected for that repository.
 This example uses the Go pack. For both packs, replace `--pack go` with
 `--pack go,typescript` below. Use `--pack none` for the core alone.
 With `gh` installed and signed in, paste this block into an interactive terminal at your project root.
-It checks the downloaded installer against the SHA-256 of the v0.4.0 script.
+It checks the downloaded installer against the SHA-256 of the v0.4.2 script.
 Read the script in `less` and press `q` to return. If `less` is unavailable,
 the script prints to the terminal. The temporary file is removed on exit.
 
 - `init` authenticates the release assets and sets up the project.
-- `fetch` only clones the v0.4.0 Git template or reuses the existing cache unchanged. It skips release asset verification.
+- `fetch` only clones the v0.4.2 Git template or reuses the existing cache unchanged. It skips release asset verification.
 - Press Enter to cancel. Only the two choices above proceed. Other input or end of input cancels with status 130.
 
 ```sh
 (
   installer=$(mktemp) || exit 1
   trap 'rm -f -- "$installer"' EXIT
-  curl --proto '=https' -fsSL https://raw.githubusercontent.com/anoop2811/software-factory-template/2081ca779227f5f8466e0d7f85c85bb7c67a346f/install.sh -o "$installer" || exit 1
-  expected=6f5e064b4a89f1b0af86189f1dddd59d924c021b539a0bc084b504e5871a7db0
+  curl --proto '=https' -fsSL https://raw.githubusercontent.com/anoop2811/software-factory-template/8f55b2738363cafa72c03e2f149203bb1b4c18f2/install.sh -o "$installer" || exit 1
+  expected=89df06dec0be2330499f9e5e181b89f89bf63909c0bc23ccc31555ae6a1b7804
   if command -v sha256sum >/dev/null 2>&1; then
     actual=$(sha256sum < "$installer") || exit 1
   else
@@ -100,8 +111,8 @@ the script prints to the terminal. The temporary file is removed on exit.
   printf 'Choose init or fetch, or press Enter to cancel > '
   IFS= read -r action || action=
   case "$action" in
-    init) sh "$installer" init --ref v0.4.0 --pack go && ./factory doctor ;;
-    fetch) sh "$installer" --ref v0.4.0 ;;
+    init) sh "$installer" init --ref v0.4.2 --pack go && ./factory doctor ;;
+    fetch) sh "$installer" --ref v0.4.2 ;;
     *) echo 'Cancelled.' >&2; exit 130 ;;
   esac
 )
@@ -113,17 +124,17 @@ the script prints to the terminal. The temporary file is removed on exit.
 The project-local `./factory` has its own default upgrade target. Use an exact stable `--ref` to select a different release.
 If you installed the original `software-ai-factory` formula, follow the [Homebrew rename instructions](https://github.com/anoop2811/homebrew-tap#update-the-cli-and-projects-separately).
 
-For a project on v0.2.0, v0.2.1 or v0.3.0, preview the move to v0.4.0 from the project root.
+For a project on v0.2.x, v0.3.0, v0.4.0 or v0.4.1, preview the move to v0.4.2 from the project root.
 
 ```sh
-./factory upgrade --ref v0.4.0 --dry-run --json
+./factory upgrade --ref v0.4.2 --dry-run --json
 ```
 
-Review the proposal and follow the [Go upgrade guide](https://github.com/anoop2811/software-factory-template/blob/v0.4.0/docs/UPGRADING.md#ordinary-go-upgrades) before confirming. For v0.1.6, use the migration steps below.
+Review the proposal and follow the [Go upgrade guide](https://github.com/anoop2811/software-factory-template/blob/v0.4.2/docs/UPGRADING.md#ordinary-go-upgrades) before confirming. For v0.1.6, use the migration steps below.
 
 ## Upgrade from v0.1.6 to the Go factory
 
-[v0.4.0](https://github.com/anoop2811/software-factory-template/releases/tag/v0.4.0) ships the Go factory for Ubuntu 24.04+ and macOS 15+ on amd64 and arm64. The installer uses the default built into its own revision. Use the exact tag for both steps so the preview and confirmation select the same release. On the original v0.1.6 installation, a bare local `./factory upgrade` defaults to `main` unless overridden. Use the authenticated installer below for this migration. Keep `--ref v0.4.0` on the preview so an older shell installer cannot select the legacy updater, which omits the preview flags.
+[v0.4.2](https://github.com/anoop2811/software-factory-template/releases/tag/v0.4.2) ships the Go factory for Ubuntu 24.04+ and macOS 15+ on amd64 and arm64. The installer uses the default built into its own revision. Use the exact tag for both steps so the preview and confirmation select the same release. On the original v0.1.6 installation, a bare local `./factory upgrade` defaults to `main` unless overridden. Use the authenticated installer below for this migration. Keep `--ref v0.4.2` on the preview so an older shell installer cannot select the legacy updater, which omits the preview flags.
 
 Run all three blocks in the same shell. If you open a new shell, define
 the helper again before continuing. It checks the installer's
@@ -132,11 +143,11 @@ temporary file on exit. The pinned installer then downloads the selected
 release from GitHub and checks the bootstrap against its GitHub attestation.
 
 ```sh
-factory_installer_040() (
+factory_installer_042() (
   installer=$(mktemp) || exit 1
   trap 'rm -f -- "$installer"' EXIT
-  curl --proto '=https' -fsSL https://raw.githubusercontent.com/anoop2811/software-factory-template/2081ca779227f5f8466e0d7f85c85bb7c67a346f/install.sh -o "$installer" || exit 1
-  expected=6f5e064b4a89f1b0af86189f1dddd59d924c021b539a0bc084b504e5871a7db0
+  curl --proto '=https' -fsSL https://raw.githubusercontent.com/anoop2811/software-factory-template/8f55b2738363cafa72c03e2f149203bb1b4c18f2/install.sh -o "$installer" || exit 1
+  expected=89df06dec0be2330499f9e5e181b89f89bf63909c0bc23ccc31555ae6a1b7804
   if command -v sha256sum >/dev/null 2>&1; then
     actual=$(sha256sum < "$installer") || exit 1
   else
@@ -150,14 +161,14 @@ factory_installer_040() (
 Preview from the project root.
 
 ```sh
-factory_installer_040 upgrade --ref v0.4.0 --dry-run --json
+factory_installer_042 upgrade --ref v0.4.2 --dry-run --json
 ```
 
 Review the proposal, resolve blockers and stop other factory work.
 Replace `PROPOSAL_DIGEST` with the complete `proposal_digest` from the preview.
 
 ```sh
-factory_installer_040 upgrade --ref v0.4.0 --confirm PROPOSAL_DIGEST --quiescent
+factory_installer_042 upgrade --ref v0.4.2 --confirm PROPOSAL_DIGEST --quiescent
 ```
 
 ```sh
@@ -165,7 +176,7 @@ factory_installer_040 upgrade --ref v0.4.0 --confirm PROPOSAL_DIGEST --quiescent
 ./factory doctor
 ```
 
-For a published prerelease, replace `--ref v0.4.0` with `--go-candidate TAG` in
+For a published prerelease, replace `--ref v0.4.2` with `--go-candidate TAG` in
 both commands, using its exact published tag. The
 preview authenticates assets and reports conflicts without changing your project.
 Confirmation rechecks the proposal before activation. Unchanged owned obsolete
@@ -188,7 +199,7 @@ initialization command to use next.
 Installing the packaged Go factory requires no Go compiler or Python;
 product tools and retained validation gates keep their own requirements.
 
-Fresh v0.4.0 projects receive the updated scaffold README when the target has no README. The factory preserves a project’s existing README, including a copy created by v0.2.0 before publication. For the shipped command behavior, use the [maintained CLI reference](https://github.com/anoop2811/software-factory-template/blob/main/docs/CLI.md) and [upgrade guide](https://github.com/anoop2811/software-factory-template/blob/main/docs/UPGRADING.md).
+Fresh v0.4.2 projects receive the updated scaffold README when the target has no README. The factory preserves a project’s existing README, including a copy created by v0.2.0 before publication. For the shipped command behavior, use the [maintained CLI reference](https://github.com/anoop2811/software-factory-template/blob/main/docs/CLI.md) and [upgrade guide](https://github.com/anoop2811/software-factory-template/blob/main/docs/UPGRADING.md).
 
 ## Getting started
 
@@ -202,12 +213,13 @@ Fresh v0.4.0 projects receive the updated scaffold README when the target has no
 
 ## Factory commands
 
-The table covers the 20 top-level commands in the released v0.4.0 CLI. The three `ci` subcommands are listed individually. Start with `./factory help`. Commands marked **Go only** were absent from the v0.1.6 dispatcher. Use an exact published release for `TAG`; the CI helpers accept `--go-candidate v0.4.0` for the stable release, too. The [CLI reference](https://github.com/anoop2811/software-factory-template/blob/main/docs/CLI.md) explains flags, prerequisites and side effects.
+The table covers the 21 top-level commands in the released v0.4.2 CLI. The three `ci` subcommands are listed individually. Use `factory help` before setup and `./factory help` once the project runtime is ready. Commands marked **Go only** were absent from the v0.1.6 dispatcher. Use an exact published release for `TAG`; the CI helpers accept `--go-candidate v0.4.2` for the stable release, too. The [CLI reference](https://github.com/anoop2811/software-factory-template/blob/main/docs/CLI.md) explains flags, prerequisites and side effects.
 
 | Command | Purpose | Example |
 |---|---|---|
 | `help` | List the public commands. | `./factory help` |
 | `init` | Initialize a project with its selected authenticated Go release. Current initialization creates ordinary installed CI for the selected language packs and preserves application workflows. Override with stable `--ref TAG`, prerelease `--go-candidate TAG` or clean committed `--local --source DIR`; see [initialization](https://github.com/anoop2811/software-factory-template/blob/main/docs/migration/INIT.md). | `./factory init ../new-project --pack go` |
+| `setup` **Go only** | **Global CLI only.** Restore the pinned runtime from the clone root. [Clone guide](#restore-a-cloned-project) | `factory setup` |
 | `doctor` | Diagnose armed, inert and stale gates and adapter integrity. | `./factory doctor` |
 | `upgrade` | Authenticate a stable Go update and preview changes; override with `--ref TAG`, then apply with fresh confirmation. See [ordinary upgrades](https://github.com/anoop2811/software-factory-template/blob/main/docs/UPGRADING.md#ordinary-go-upgrades). | `./factory upgrade --dry-run --json` |
 | `ci prepare` **Go only** | Restore the exact release's private runtime in a fresh disposable checkout using a separately trusted native executable. See [CI preparation and its integration boundary](https://github.com/anoop2811/software-factory-template/blob/main/docs/migration/CI_PREPARATION.md). | `/path/to/trusted/factory ci prepare --go-candidate TAG --origin-target darwin/arm64 --ephemeral` |
@@ -224,7 +236,7 @@ The table covers the 20 top-level commands in the released v0.4.0 CLI. The three
 | `ui` **Go only** | Inspect managed tasks, attempts, check results and local daily usage in the [Factory Console](#factory-console). | `./factory ui` |
 | `metrics` | Read local activity/enforcement metrics; JSON or local HTML output is available. | `./factory metrics --json` |
 | `report` | Read gate/block history and a labelled estimate; `--clear` resets the block log. | `./factory report` |
-| `context` **Go only** | Preview cited context, validate catalogs, list role-scoped skills or generate entries from Markdown. [Context guide](https://github.com/anoop2811/software-factory-template/blob/v0.4.0/docs/CLI.md#preview-project-context) | `./factory context preview --file README.md --json` |
+| `context` **Go only** | Preview cited context, validate catalogs, list role-scoped skills or generate entries from Markdown. [Context guide](https://github.com/anoop2811/software-factory-template/blob/v0.4.2/docs/CLI.md#preview-project-context) | `./factory context preview --file README.md --json` |
 | `budget` **Go only** | `plan`, `run` or `report` managed model invocations; only explicit `run` launches a model. | `./factory budget plan --harness codex --session work --task issue-1` |
 | `loop` **Go only** | `plan`, `run`, `resume` or inspect `status` for manual checks or bounded agent work. | `./factory loop plan --harness codex --session work --task issue-1` |
 | `migrate-config` | Preview conversion of legacy flat configuration to YAML; applying preserves a backup. | `./factory migrate-config --dry-run` |
@@ -243,7 +255,7 @@ The packaging/staging utilities are maintainer tools; regular users keep the one
 
 ### Factory Console
 
-From an installed v0.4.0 project, run `./factory ui` and open its private URL on
+From an installed v0.4.2 project, run `./factory ui` and open its private URL on
 the same machine. The board is read-only and shows factory-managed work.
 Ordinary chats in other terminals stay outside this view.
 Start with **Needs you** to inspect recent check results, exit codes and
@@ -263,7 +275,7 @@ Use `./factory ui --no-history` to skip SQLite for one console session or
 
 A prompt that says "never edit test files" is a request an agent may or may not honor. A shell hook that exits 2 on the edit is a fact. Put the control in a hook, not in the prompt — that principle is due to Birgitte Böckeler (Thoughtworks), and this template applies it to commit discipline, push gates, role separation, and citation integrity.
 
-The second idea is the Verification Contract: only claim what you've observed. Its three claim levels are WROTE, RAN and OBSERVED. When adding a gate, exercise a deliberate failure and a healthy control. The v0.4.0 installed self-test covers fourteen such pairs. See [docs/CONCEPTS.md](https://github.com/anoop2811/software-factory-template/blob/main/docs/CONCEPTS.md).
+The second idea is the Verification Contract: only claim what you've observed. Its three claim levels are WROTE, RAN and OBSERVED. When adding a gate, exercise a deliberate failure and a healthy control. The v0.4.2 installed self-test covers fourteen such pairs. See [docs/CONCEPTS.md](https://github.com/anoop2811/software-factory-template/blob/main/docs/CONCEPTS.md).
 
 Workflow recipes describe which role handles each step and where findings get checked. The repository ships review and evaluation recipes. Each harness supplies its own orchestration. See [workflows](https://github.com/anoop2811/software-factory-template/blob/main/docs/WORKFLOWS.md).
 

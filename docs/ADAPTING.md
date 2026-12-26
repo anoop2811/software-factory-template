@@ -8,6 +8,7 @@ Choose the smallest change that helps with the work in front of you. The first t
 |---|---|---|
 | Understand an unfamiliar change | [Preview the requirement and code](https://softwareaifactory.sh/docs/#try) | No Factory files written by preview |
 | Record local checks in your usual checkout | [Personal check history](https://softwareaifactory.sh/docs/#personal) | Two excluded paths, still visible with `git status --ignored` |
+| Join a team that already uses Factory | [Restore the pinned runtime](https://softwareaifactory.sh/docs/#clone) with `factory setup` | Only ignored runtime files are restored |
 | Use the full setup privately | [Separate clone without a remote](https://softwareaifactory.sh/docs/#private) | The original sees only the patch you choose to apply. Git in the clone sees its own files |
 | Start a project or share roles and checks | [New project](https://softwareaifactory.sh/docs/#setup) or [existing team](https://softwareaifactory.sh/docs/#adopt) | Review generated files and changes to workflows, ownership, build targets and agent settings |
 
@@ -18,7 +19,7 @@ Ignore rules do not hide tracked edits. Files committed and later deleted remain
 Only run this in a checkout where you want full initialization. Check `gh auth status` and use the [checksum-checked installer](https://github.com/anoop2811/software-factory-template#install-without-homebrew) or the global CLI.
 
 ```sh
-factory init --ref v0.4.0 --pack go
+factory init --ref v0.4.2 --pack go
 ```
 
 The installer authenticates the packaged Go release. The initializer collects

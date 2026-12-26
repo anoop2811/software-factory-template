@@ -2,21 +2,22 @@
 
 ## Which command should I use?
 
-The [v0.4.0 release](https://github.com/anoop2811/software-factory-template/releases/tag/v0.4.0) has two ways to invoke the same CLI.
+The [v0.4.2 release](https://github.com/anoop2811/software-factory-template/releases/tag/v0.4.2) has two ways to invoke the same CLI.
 
 - **Before project setup**, use the machine-wide `factory` command. Run `factory context preview --file README.md` from a Git project to inspect a file without adding Factory files or calling a model. Choose a non-ignored text file that exists.
 - **After project setup**, use `./factory` from the repository root. It selects the installed project runtime. Run `./factory doctor` to see what is active before relying on a check.
 
 If you want a record of test runs without adding workflows, see [personal checks](https://softwareaifactory.sh/docs/#personal). If you need the full setup outside your working repository, use a [separate clone](https://softwareaifactory.sh/docs/#private). The `--local` flag selects a source build. It has no effect on Git visibility.
 
-The v0.4.0 scaffold includes the updated README. An existing project keeps its own README during an upgrade. If yours still describes v0.2.0 as pending, use this reference and the [upgrade guide](UPGRADING.md).
+The v0.4.2 scaffold includes the updated README. An existing project keeps its own README during an upgrade. If yours still describes v0.2.0 as pending, use this reference and the [upgrade guide](UPGRADING.md).
 
 ## Which runtime am I using?
 
-A v0.4.0 installation runs a packaged Go binary. Read the `version` field in `.factory/installation.current` at the project root. A v0.1.6 installation still runs Bash until you preview and confirm a migration. Follow the [upgrade guide](UPGRADING.md) from that project. Contributors running the source checkout use the same `./factory` entrypoint with a local Go toolchain and module cache.
+A v0.4.2 installation runs a packaged Go binary. Read the `version` field in `.factory/installation.current` at the project root. A v0.1.6 installation still runs Bash until you preview and confirm a migration. Follow the [upgrade guide](UPGRADING.md) from that project. Contributors running the source checkout use the same `./factory` entrypoint with a local Go toolchain and module cache.
 
 A fresh Git clone can contain the launcher without the ignored runtime it calls.
 The global CLI does not populate that runtime simply by being installed.
+Run [`factory setup`](#restore-a-cloned-project) to restore the project runtime.
 Use [global preview](https://softwareaifactory.sh/docs/#try) for a first look.
 Reserve [ephemeral preparation](migration/CI_PREPARATION.md) for disposable CI checkouts.
 
@@ -26,14 +27,18 @@ Choose a [setup path](ADAPTING.md), [plan a feature](https://softwareaifactory.s
 are labels you choose. For example, `--session work --task issue-42` groups
 runs without importing an issue from a tracker.
 
-The [command map](#command-map) describes the released v0.4.0 CLI. **Go only**
+The [command map](#command-map) describes the released v0.4.2 CLI. **Go only**
 identifies commands absent from the v0.1.6 dispatcher. See the [Factory Console](#factory-console) for a read-only view of local work.
 
 ## Restore a cloned project
 
-**Development builds only.** Check that `factory help` lists `setup`. The global CLI
-shipped in v0.4.0 predates this command. Use a trusted installation outside the clone.
-Run these commands from the root of an initialized project.
+Use a trusted global **v0.4.2** CLI installed outside the clone. Run `factory help`
+and look for `setup`. It first shipped in v0.4.1. If you installed via
+Homebrew, check the [tap](https://github.com/anoop2811/homebrew-tap) for
+v0.4.2 before running `brew upgrade anoop2811/tap/factory`.
+Check `factory init --help` for `Default: v0.4.2`. If the tap is behind,
+wait or [restore without Homebrew](#restore-without-homebrew).
+Run the global command from the root of the initialized project.
 
 ```sh
 gh auth status
@@ -53,10 +58,10 @@ Keep using `./factory` for project work.
 - **Different platforms.** New portable launchers support a different developer
   OS or CPU. Setup authenticates both release images and runs only native code.
   A v0.4.0 project needs the original OS and CPU until the team upgrades its launcher.
-- **Private clones.** The development CLI preserves stricter checkout permissions
+- **Private clones.** The v0.4.2 CLI preserves stricter checkout permissions
   such as `umask 077`. The v0.4.1 global CLI requires the original file modes.
-  If that CLI rejects an owner-only clone, keep its permissions and use a newer
-  trusted CLI with this change. The project can stay pinned. Group-writable
+  If that CLI rejects an owner-only clone, keep its permissions and update only
+  your global CLI to v0.4.2. The project can stay pinned. Group-writable
   paths, missing owner permissions and changed scripts still fail setup.
 - **Team upgrades.** Upgrade from the platform that owns the tracked files.
   Use a checkout with the original release permissions for that upgrade.
@@ -66,11 +71,50 @@ Keep using `./factory` for project work.
   edits to shared Factory files with the team. For interrupted publication,
   use a separate fresh clone. Keep `ci prepare --ephemeral` for disposable CI.
 
+### Restore without Homebrew
+
+If the tap is behind, you can use the [signed bootstrap executable](https://github.com/anoop2811/software-factory-template/releases/tag/v0.4.2)
+once, outside the checkout. The website installer sets up projects and does
+not install a global CLI. From the clone root, use an authenticated GitHub
+CLI with attestation support. This example checks the release tag, source
+commit and signing workflow before granting execute permission.
+
+```sh
+(
+  set -eu
+  umask 077
+  repo=anoop2811/software-factory-template
+  tag=v0.4.2
+  case "$(uname -s)-$(uname -m)" in
+    Darwin-arm64) target=darwin-arm64 ;;
+    Darwin-x86_64) target=darwin-amd64 ;;
+    Linux-aarch64|Linux-arm64) target=linux-arm64 ;;
+    Linux-x86_64) target=linux-amd64 ;;
+    *) echo 'Unsupported platform' >&2; exit 1 ;;
+  esac
+  scratch=$(mktemp -d) || exit 1
+  trap 'rm -rf -- "$scratch"' EXIT
+  asset="factory-bootstrap-$tag-$target"
+  revision=$(gh api "repos/$repo/commits/refs/tags/$tag" --jq .sha) || exit 1
+  [ "${#revision}" = 40 ] || exit 1
+  gh release download "$tag" -R "$repo" --pattern "$asset" --dir "$scratch" || exit 1
+  gh attestation verify "$scratch/$asset" -R "$repo" \
+    --source-ref "refs/tags/$tag" --source-digest "$revision" \
+    --signer-workflow "$repo/.github/workflows/runtime-release.yml" \
+    --deny-self-hosted-runners || exit 1
+  chmod 700 "$scratch/$asset"
+  "$scratch/$asset" setup
+)
+```
+
+If any step fails, stop and inspect the error. Keep the existing checkout
+and its permissions intact. The downloaded executable is temporary.
+
 <a id="preview-project-context-in-a-development-build"></a>
 
 ## Preview project context
 
-With v0.4.0 installed, run `./factory context preview --file docs/refunds.md`
+With v0.4.2 installed, run `./factory context preview --file docs/refunds.md`
 at the project root. From a direct subdirectory such as `tests/`, run
 `../factory context preview --file docs/refunds.md`. Both commands select the same
 project file. From any depth, use `"$(git rev-parse --show-toplevel)/factory"` as
@@ -151,7 +195,7 @@ The [rejected examples](../schemas/context/v1/examples/invalid) show a selector
 that combines two kinds and a range pin that omits the line numbers.
 
 Next, run the factory against the worktree that contains the declared paths.
-From the v0.4.0 factory source checkout, try the schema example:
+From the v0.4.2 factory source checkout, try the schema example:
 
 ```sh
 ./factory context validate --catalog schemas/context/v1/examples/valid/catalog-payments.json
@@ -456,7 +500,7 @@ shows how to reuse one reviewer request across all three harnesses.
 
 ## Factory Console
 
-From the root of a v0.4.0 project, start the [Console](../specs/004-factory-console.md).
+From the root of a v0.4.2 project, start the [Console](../specs/004-factory-console.md).
 If your project still runs v0.3.0, [upgrade the local CLI](UPGRADING.md#ordinary-go-upgrades)
 first. Updating Homebrew alone leaves that copy unchanged.
 
@@ -580,10 +624,11 @@ sync rebuilds from eligible ledger entries. Cleanup happens only during sync.
 | Command | When to use it | Example and effects |
 |---|---|---|
 | `help` | Discover the public commands | `./factory help` prints the selected runtime's command list. No model call. |
-| `init` | Set up a new project | Go `./factory init ../new-project --pack go,typescript` uses the selected installed release, or v0.4.0 from this source revision. To choose another release, pass `--ref TAG` for a stable tag or `--go-candidate TAG` for a prerelease. `--local --source /path/to/clean-factory` builds committed local source. Prompts for settings and consent, installs the selected runtime and proves gates. Fresh setup installs the OpenCode hook without npm. No model call. See [initialization](migration/INIT.md). |
+| `init` | Set up a new project | Go `./factory init ../new-project --pack go,typescript` uses the selected installed release, or v0.4.2 from this source revision. To choose another release, pass `--ref TAG` for a stable tag or `--go-candidate TAG` for a prerelease. `--local --source /path/to/clean-factory` builds committed local source. Prompts for settings and consent, installs the selected runtime and proves gates. Fresh setup installs the OpenCode hook without npm. No model call. See [initialization](migration/INIT.md). |
+| `setup` **Go only** | [Restore a cloned project](#restore-a-cloned-project) | Use the global CLI at the clone root. Run `factory setup` to authenticate and restore the project’s pinned private runtime. |
 | `ui` **Go only** | Inspect local agent activity | `./factory ui` starts the read-only [Factory Console](#factory-console). Keep the printed URL private. Use `--no-history` to skip SQLite for this session. No model call. |
 | `doctor` | Diagnose installed factory health | `./factory doctor` reports armed, inert and stale gates and runs isolated break/fix probes. It does not repair configuration. No model call. |
-| `upgrade` | Update the factory installation | Go `./factory upgrade --dry-run --json` previews the stable release declared by the running controller (v0.4.0 in this release). Override with an exact stable `--ref TAG` or `FACTORY_REF`; use `--go-candidate TAG` for an explicit candidate. `upgrade --local --source DIR` builds committed source and needs `--before-source DIR` for Go predecessors. Apply with `--confirm PROPOSAL_DIGEST --quiescent` after reviewing a fresh preview. See [ordinary Go upgrades](UPGRADING.md#ordinary-go-upgrades). The direct source upgrade adapter uses this same Go controller. |
+| `upgrade` | Update the factory installation | Go `./factory upgrade --dry-run --json` previews the stable release declared by the running controller (v0.4.2 in this release). Override with an exact stable `--ref TAG` or `FACTORY_REF`; use `--go-candidate TAG` for an explicit candidate. `upgrade --local --source DIR` builds committed source and needs `--before-source DIR` for Go predecessors. Apply with `--confirm PROPOSAL_DIGEST --quiescent` after reviewing a fresh preview. See [ordinary Go upgrades](UPGRADING.md#ordinary-go-upgrades). The direct source upgrade adapter uses this same Go controller. |
 | `ci prepare` **Go only** | Prepare a disposable checkout's missing private runtime | Invoke a separately trusted native binary: `/path/to/trusted/factory ci prepare --go-candidate TAG --origin-target darwin/arm64 --ephemeral`, or use the [authenticated installer entrypoint](migration/CI_PREPARATION.md#bootstrap-without-an-existing-native-executable). Authenticates exact origin/host release images and reprojects clean tracked factory assets for this job. No model call. This is not an upgrade or repair command. |
 | `ci review-client` **Go only** | Acquire a standalone review executable in disposable scratch | `/path/to/trusted/factory ci review-client --go-candidate TAG --expected-revision COMMIT --output /absolute/new/client-directory`. Requires an exact release and matching full source commit; writes one private executable and emits a JSON identity receipt. The trusted installer exposes the same operation. No project mutation, compiler, Python or model call. See [bootstrap scope and prerequisites](migration/CI_PREPARATION.md#standalone-review-client). |
 | `ci workflow` **Go only** | Render a workflow for an installed factory | `./factory ci workflow --go-candidate TAG --origin-target darwin/arm64 --installer-revision COMMIT` prints GitHub Actions YAML. All selectors are explicit; `COMMIT` is a reviewed lowercase forty-character installer commit SHA. No project inspection, acquisition, file publication or model call. Review application setup and existing workflows before installation; see [workflow generation](migration/CI_PREPARATION.md#render-a-workflow-for-review). |
@@ -602,7 +647,7 @@ sync rebuilds from eligible ledger entries. Cleanup happens only during sync.
 | `loop` **Go only** | Run a manual check or a bounded implementation/review/repair loop | `./factory loop plan --harness codex --session work --task issue-1`; actions are `plan`, `run`, `resume` and `status`. Manual mode runs the configured check once; bounded mode requires explicit enablement and shares budget accounting. See [loops](LOOPS.md). |
 | `migrate-config` | Convert old flat configuration safely | `./factory migrate-config --dry-run` previews conversion of `factory.config` to `factory.yaml`. Remove `--dry-run` only after reviewing; conversion preserves an adjacent backup and refuses conflicting state. It does not activate a Go installation. See [configuration migration](migration/CONFIG_MIGRATION.md). |
 
-The three `ci` subcommands use the flag name `--go-candidate` for both stable and prerelease tags. Use `v0.4.0` for `TAG` to select this release. Generated workflows pin the installer revision and record the installation’s actual origin target.
+The three `ci` subcommands use the flag name `--go-candidate` for both stable and prerelease tags. Use `v0.4.2` for `TAG` to select this release. Generated workflows pin the installer revision and record the installation’s actual origin target.
 
 **Go-pack prerequisite check.** The initializer can write a two-part `go_min_version` such as `1.26`. The released `prereq` command requires a three-part minimum and reports “cannot be compared” even for a newer installed Go. Set `go_min_version` in `factory.yaml` to the full minimum patch your project supports, then run `./factory prereq` again.
 
@@ -625,7 +670,7 @@ Use `--harness claude` or `--harness opencode` for those adapters. `doctor` exec
 gate probes, and `check`/manual loops execute your configured project commands;
 review those commands as you would any build/test tooling.
 
-Authenticated v0.4.0 initialization also writes
+Authenticated v0.4.2 initialization also writes
 `.github/workflows/factory.yml` with installed-runtime preparation and the selected
 language-pack setup. Its ordinary PR evaluation is mock-only. Existing application
 workflows are preserved; an occupied `factory.yml` refuses initialization before
@@ -692,7 +737,7 @@ go build -o factory-go ./cmd/factory
 ```
 
 Keep the tracked `factory` launcher intact. Ordinary source-built Go init selects
-an authenticated release rather than copying the checkout's scaffold. The default is v0.4.0. Use `--ref TAG` to pin a stable release,
+an authenticated release rather than copying the checkout's scaffold. The default is v0.4.2. Use `--ref TAG` to pin a stable release,
 `--go-candidate TAG` to select a prerelease, or `--local` to build committed source. Other
 source commands can still require assets beside the invoked executable. A detached
 development binary does not acquire installed identity.

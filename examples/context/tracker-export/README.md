@@ -11,7 +11,7 @@ request you can inspect before giving an agent any context.
 | Linear Issue | [Linear profile](linear.json) and [snapshot](linear-snapshot.json) | Issue → its Project → the Project’s Initiative, when linked |
 
 Run the following from the factory source checkout using the Go toolchain specified in
-`go.mod`. The example exporter uses only the Go standard library. Building the v0.4.0
+`go.mod`. The example exporter uses only the Go standard library. Building the v0.4.2
 factory CLI from source requires the repository's Go dependencies. The export and preview require no
 tracker account, network connection or model calls.
 

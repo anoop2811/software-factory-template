@@ -1,5 +1,20 @@
 # Go replacement release readiness
 
+## v0.4.2 developer setup
+
+The [clone guide](../releases/v0.4.2.md) covers owner-only checkouts.
+Before promotion, require all four native qualification jobs, signed upgrades
+and rollback from v0.4.0 and v0.4.1, and repeated setup under `umask 022`
+and `077`. Compare the index, project edits and tracked permissions. Confirm
+that group-writable paths still fail. See the [release record](https://github.com/anoop2811/software-factory-template/releases/tag/v0.4.2)
+for results.
+
+## v0.4.1 developer setup
+
+The [v0.4.1 qualification](https://github.com/anoop2811/software-factory-template/actions/runs/51858782684)
+passed all 20 scenarios. Additional clone checks on macOS arm64 found that
+owner-only permissions blocked setup. See [ADR-0158](../adr/0158-developer-checkout-permissions.md).
+
 ## v0.4.0 Factory Console
 
 The [release guide](../releases/v0.4.0.md) covers local history, fresh setup

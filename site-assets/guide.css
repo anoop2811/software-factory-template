@@ -172,3 +172,5 @@ dd { margin: 0; }
 .first-steps a:hover strong { color: var(--action-hover); }
 article blockquote { margin: .85rem 0 1rem; padding: 1rem 1.2rem; background: var(--card-blue); border-radius: 8px; line-height: 1.55; }
 @container (max-width: 36rem) { .first-steps { grid-template-columns: 1fr; gap: 1rem; } }
+/* Confine WebKit's native select to the mobile theme button. The label owns its focus ring. */
+@media (max-width: 510px) { .theme-picker { overflow: clip; } }

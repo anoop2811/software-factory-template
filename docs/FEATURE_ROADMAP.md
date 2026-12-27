@@ -38,7 +38,7 @@ original scope and completion percentages.
 | 9 | v0.7.0 | F8 Workflow versioning and replay | UX9 Execution timeline | Inspect a failed step, compare inputs and preview what a retry would rerun and cost. |
 | 10 | v0.8.0 | F3 Independent acceptance scenarios | Customer outcome checks | Validate behavior against scenarios maintained separately from the implementation. |
 | 11 | v0.8.0 | F5 Controlled output publication | Publication preview | Review the destination, revision, content and permission before authorizing a separate publisher. |
-| 12 | v0.8.0 | F21 Visual workflow designer | Visual workflow editor | Edit a versioned recipe, validate it and inspect the proposed change before saving. |
+| 12 | v0.8.0 | F21 Visual workflow designer | UX12 Visual workflow editor | Edit a versioned recipe, validate it and inspect the proposed change before saving. |
 
 ### P2 · Learn from repeated work
 
@@ -111,21 +111,21 @@ sets the delivery order above. The following table tracks the original acceptanc
 boundaries. Percentages track completed scope. Useful foundations
 may exist at 0%. A new proposal does not reopen a completed milestone.
 
-| Related work | Concept | Scope | User-selectable options | Cost-conscious default | Completion |
-|---|---|---|---|---|---|
-| Maintenance | Go runtime conversion | Original source conversion inventory | Packaged CLI and project launcher | Prebuilt binaries | 100% — [original conversion scope](../specs/001-go-runtime-conversion.md) |
-| F11, O1–O3 | Budgeting and observability | Run plan, enforced invocation limits, truthful usage metadata and reports | Task/session limits; estimate warning or stop; JSON export | No model calls for reporting; unknown usage stays unknown | 100% — shipped in v0.2.0, deterministic acceptance (Decision 46) |
-| F2, F3, F8, F13 | Loop engineering | Bounded implement/test/review/repair, progress detection and checkpoints | Manual, bounded repair, explicitly unattended | Manual first; limited opt-in attempts | 100% — shipped in v0.2.0, deterministic acceptance (Decision 47) |
-| F6, F7, F9, F18 | Context engineering and Skills | [Task-specific context and on-demand procedures](../specs/003-task-context-and-skills.md) | Explicit files, local retrieval, optional summaries | Local selection and bounded context | 100% — [shipped in v0.3.0](https://github.com/anoop2811/software-factory-template/releases/tag/v0.3.0), including [installed adopter checks](DECISION_LOG.md#decision-203-2026-12-18-utc-exercise-task-context-from-installed-adopter-projects), a [three-harness handoff](../examples/context/multi-team/README.md) and the [offline paired evaluation](../eval/experiments/context-pair/README.md). Live comparison unmeasured. |
-| UX1–UX15 | Factory Console | Read-only task board, diagnostics and daily history | Session or harness view, local history controls | Local board and usage data | 100% — [shipped scope](releases/v0.4.0.md) |
-| F10 | Memory engineering | Scoped records, provenance, freshness, supersession and handoffs using [Spec 003 for retrieval](../specs/003-task-context-and-skills.md#memory-handoff) | Off, session, project, explicitly shared team | Local files and lexical search | 0% |
-| F1, F4, F5, E1–E6 | Harness engineering | Capability probes, isolation and evidence tied to tested code | Existing gates, isolated execution, stricter boundaries | Shared scripts and native controls | 0% |
-| F6, F8, F12, F13, F15, F21 | Graph engineering | Executable resumable recipes, typed handoffs and deterministic aggregation. [First proposed pilot](#work-order-pilot) | Serial, bounded parallel, task-specific graphs | One active role; preserve role separation | 0% |
-| F16, F18 | RAG / repository retrieval | Cited fresh code, specs, ADRs and approved external documents | Keyword/symbol, hybrid embeddings, external sources | Local search; incremental optional indexing | 0% |
-| F17, E4 | MCP and tool engineering | Integration catalog, permissions, capabilities and bounded outputs. [Planned tool integrations](#mcp-and-tool-follow-ups) | Off, selected read-only, permitted writes | Selected tools and supported lazy discovery | 0% |
-| F11, F14 | Eval-driven model and harness selection | Compare quality, retries, latency and reported cost on realistic tasks | Manual, configuration-triggered, scheduled | Small manual suites; reviewed recommendations | 0% |
-| F12, F19 | Continuous agentic maintenance | Issue reproduction, docs/dependencies and release preparation | Manual, weekly, selected events | Off; bounded runs and duplicate suppression | 0% |
-| Research | Knowledge graphs / GraphRAG | Cross-service and cross-document relationship retrieval | Off, deterministic dependency graph, GraphRAG | Off until measured retrieval value justifies cost | 0% |
+| Concept | Scope | User-selectable options | Cost-conscious default | Original scope completed |
+|---|---|---|---|---|
+| Go runtime conversion | Original source conversion inventory | Packaged CLI and project launcher | Prebuilt binaries | 100% — [original conversion scope](../specs/001-go-runtime-conversion.md) |
+| Budgeting and observability | Run plan, enforced invocation limits, truthful usage metadata and reports | Task/session limits; estimate warning or stop; JSON export | No model calls for reporting; unknown usage stays unknown | 100% — shipped in v0.2.0, deterministic acceptance (Decision 46) |
+| Loop engineering | Bounded implement/test/review/repair, progress detection and checkpoints | Manual, bounded repair, explicitly unattended | Manual first; limited opt-in attempts | 100% — shipped in v0.2.0, deterministic acceptance (Decision 47) |
+| Context engineering and Skills | [Task-specific context and on-demand procedures](../specs/003-task-context-and-skills.md) | Explicit files, local retrieval, optional summaries | Local selection and bounded context | 100% — [shipped in v0.3.0](https://github.com/anoop2811/software-factory-template/releases/tag/v0.3.0), including [installed adopter checks](DECISION_LOG.md#decision-203-2026-12-18-utc-exercise-task-context-from-installed-adopter-projects), a [three-harness handoff](../examples/context/multi-team/README.md) and the [offline paired evaluation](../eval/experiments/context-pair/README.md). Live comparison unmeasured. |
+| Factory Console | Read-only task board, diagnostics and daily history | Session or harness view, local history controls | Local board and usage data | 100% — [shipped scope](releases/v0.4.0.md) |
+| Memory engineering | Scoped records, provenance, freshness, supersession and handoffs using [Spec 003 for retrieval](../specs/003-task-context-and-skills.md#memory-handoff) | Off, session, project, explicitly shared team | Local files and lexical search | 0% |
+| Harness engineering | Capability probes, isolation and evidence tied to tested code | Existing gates, isolated execution, stricter boundaries | Shared scripts and native controls | 0% |
+| Graph engineering | Executable resumable recipes, typed handoffs and deterministic aggregation. [First proposed pilot](#work-order-pilot) | Serial, bounded parallel, task-specific graphs | One active role; preserve role separation | 0% |
+| RAG / repository retrieval | Cited fresh code, specs, ADRs and approved external documents | Keyword/symbol, hybrid embeddings, external sources | Local search; incremental optional indexing | 0% |
+| MCP and tool engineering | Integration catalog, permissions, capabilities and bounded outputs. [Planned tool integrations](#mcp-and-tool-follow-ups) | Off, selected read-only, permitted writes | Selected tools and supported lazy discovery | 0% |
+| Eval-driven model and harness selection | Compare quality, retries, latency and reported cost on realistic tasks | Manual, configuration-triggered, scheduled | Small manual suites; reviewed recommendations | 0% |
+| Continuous agentic maintenance | Issue reproduction, docs/dependencies and release preparation | Manual, weekly, selected events | Off; bounded runs and duplicate suppression | 0% |
+| Knowledge graphs / GraphRAG | Cross-service and cross-document relationship retrieval | Off, deterministic dependency graph, GraphRAG | Off until measured retrieval value justifies cost | 0% |
 
 The [Go runtime conversion](../specs/001-go-runtime-conversion.md) shipped in
 v0.2.0. Completion of that source inventory is separate from the acceptance of

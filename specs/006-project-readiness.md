@@ -1,6 +1,6 @@
 # Assess a project before adopting Factory
 
-**Spec 006 · Draft for review · F16, UX1 and UX2 · Codex · 2026-12-27 · Tier 1**
+**Spec 006 · Draft for review · F16, UX1 and UX2 · Codex · 2026-12-27 · Tier 1 (permanent human review)**
 
 ## 1. Overview
 
@@ -110,8 +110,9 @@ the first acceptance fixture is merged.
 
 ## 11. Decision Record
 
-- Decision 227 in docs/DECISION_LOG.md:10243 and docs/FEATURE_ROADMAP.md:25
-  establish scope and ordering.
+- [Decision 227](../docs/DECISION_LOG.md#decision-227-2026-12-27-utc--prioritize-developer-tasks-and-their-user-experience)
+  and the [delivery order](../docs/FEATURE_ROADMAP.md#delivery-order) establish
+  scope and ordering. See docs/DECISION_LOG.md:10243 and docs/FEATURE_ROADMAP.md:25.
 - The existing Console contract in specs/004-factory-console.md:42 and
   specs/004-factory-console.md:57 governs privacy and access.
 

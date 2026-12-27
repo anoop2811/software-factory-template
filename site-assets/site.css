@@ -230,6 +230,7 @@ h3 { font-size: 1.36rem; line-height: 1.12; font-weight: 680; letter-spacing: -.
 #runtime .grid3 { grid-template-columns: repeat(2, minmax(0,1fr)); gap: 0 5%; }
 #runtime .cell { padding-block: 1.6rem; border-top: 1px solid var(--rule); }
 #runtime h3 { color: var(--link); }
+/* The docs article shares this fragment ID but uses the guide layout. */
 section#roadmap .cell { padding-top: 1.2rem; }
 .install-commands { border-block-end: 1px solid var(--rule); }
 .install-commands details { border-top: 1px solid var(--rule); }

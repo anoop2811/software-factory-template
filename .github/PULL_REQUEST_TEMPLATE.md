@@ -11,6 +11,7 @@ change that touches no governance path, write "none — non-governance change". 
 
 ## Checklist
 
+- [ ] For a roadmap feature, include its ID, acceptance evidence, user guide and website updates, and the roadmap status. Label unreleased behavior clearly.
 - [ ] Ran `make check` locally, or the body says "written but NOT verified"
 - [ ] Commit messages follow the Verification Contract — any "verified"/"fixed"/"works" claim cites the command and its output
 - [ ] Adds or changes a hook? A break/fix fixture proves it fails on the defect and passes without, and the hook is registered in `scripts/hooks/hook-existence-check.sh`

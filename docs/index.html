@@ -6,13 +6,15 @@
 <meta name="color-scheme" content="light dark">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <title>Developer guide · Software AI Factory</title>
-<meta name="description" content="Start a project, adopt Factory with existing CI or work privately. Choose agent roles, control retries, test changes and review the evidence in the Factory Console.">
+<meta name="description" content="What is a software factory? Learn how teams check AI-generated changes, walk through a real test and decide what to automate in your own project.">
 <link rel="canonical" href="https://softwareaifactory.sh/docs/">
 <link rel="icon" href="../favicon.svg" type="image/svg+xml">
 <script src="../site-assets/theme.js"></script>
 <link rel="stylesheet" href="../site-assets/site.css">
 <link rel="stylesheet" href="../site-assets/guide.css">
 <script defer src="../site-assets/guide.js"></script>
+<link rel="stylesheet" href="../site-assets/workflow.css">
+<script defer src="../site-assets/workflow.js"></script>
 </head>
 <body>
 <a class="skip" href="#reading">Skip to guide</a>
@@ -51,7 +53,12 @@
   <aside>
     <nav id="topics" aria-label="Guides">
       <a href="#start">Overview</a>
-      <a href="#try">Try without setup</a>
+      <a href="#principles">Why use a factory?</a>
+      <a href="#compare">What our tool adds</a>
+      <a href="#rules">Set a project rule</a>
+      <a href="#practice">Your first change</a>
+      <a href="#lab">Hands-on exercise</a>
+      <a href="#try">Preview a file</a>
       <a href="#commands">Commands by task</a>
       <h2>Choose a setup</h2>
       <a href="#setup">Start a new project</a>
@@ -89,9 +96,16 @@
       <div class="rows"></div>
     </div>
     <article id="start" data-terms="overview start here">
-      <h1>What are you <em>working on?</em></h1>
-      <p>Use Codex, Claude Code or OpenCode with your own tests. Choose from <a href="#harnesses">five agent roles</a> to split the work. See which checks failed and what to do next in the <a href="#console">Factory Console (<code>factory ui</code>)</a>.</p>
-      <p class="first-look"><a href="#try">Try it without changing your repo</a> <span>One command. No agent or CI setup.</span></p>
+      <h1>What is a <em>software factory?</em></h1>
+      <p>AI agents can write a fix and change its tests in the same session. A software factory gives your team a repeatable way to define the expected result, check the work and decide whether to ship it.</p>
+      <p><a href="#principles">See how engineering teams do this</a> and how to start with your own tests.</p>
+      <div class="first-steps">
+        <a href="#practice"><strong>New to coding agents?</strong>Walk through one change, from a customer complaint to a pull request.</a>
+        <a href="#rules"><strong>Already have tests?</strong>Try a rule that lets an agent fix the code while keeping the test intact.</a>
+      </div>
+      <h2>Where Software AI Factory fits</h2>
+      <p>Our open-source command-line tool sets up shared roles and checks for Codex, Claude Code and OpenCode in a Git project. <a href="#compare">Decide whether you need it</a>.</p>
+      <p>Just exploring? <a href="#try">Preview a file</a> without writing anything to the repository.</p>
       <div class="routes">
         <a href="#setup">
           <svg viewBox="0 0 56 56" aria-hidden="true"><path fill="var(--card-blue)" d="M5 13h17l5 6h22v26H5z"/><path d="M5 25h46l-4 20H5l4-20"/><path d="M25 29v12m-6-6h12"/></svg>
@@ -114,6 +128,164 @@
         <dt>Review a PR</dt><dd><a href="#review">Check the evidence</a> and decide whether to request a second opinion.</dd>
       </dl>
       <p class="next">Already using Factory? <a href="#safeguards">Check your safeguards</a> · <a href="#upgrade">Upgrade</a> · <a href="#measure">Read your metrics</a> · <a href="#commands">Find a command</a></p>
+    </article>
+
+    <article id="principles" data-terms="what is a software factory one principles general industry trends automation delivery process beginner">
+      <h1>Why use a <em>software factory?</em></h1>
+      <p>A software factory gives everyone the same steps for turning a request into a change they can test, review and release. You can start with a test, a script and a reviewer. You don’t need AI to use this approach.</p>
+      <h2>Why does this matter more with AI?</h2>
+      <p>When a tool suggests a line of code, you can read it before accepting it. A coding agent can edit several files, run tests and prepare a pull request while you do something else. The next person needs a way to tell what happened without replaying the entire conversation.</p>
+      <p>Imagine a store that promises free shipping at $50. Follow one order through the checks to see why a single character in the code matters.</p>
+      <figure class="walk">
+        <figcaption>From request to review</figcaption>
+        <ol class="walk-steps" role="list">
+          <li><svg aria-hidden="true"><use href="../site-assets/workflow.svg#rule"/></svg><strong>Set the rule</strong>Free shipping at $50</li>
+          <li><svg aria-hidden="true"><use href="../site-assets/workflow.svg#edit"/></svg><strong>Write the code</strong>Apply the threshold</li>
+          <li><svg aria-hidden="true"><use href="../site-assets/workflow.svg#check"/><use class="result-fail" href="../site-assets/workflow.svg#fail"/><use class="result-pass" href="../site-assets/workflow.svg#pass"/></svg><strong>Run the tests</strong>Check $49 and $50</li>
+          <li><svg aria-hidden="true"><use href="../site-assets/workflow.svg#review"/></svg><strong>Human review</strong>Inspect the change</li>
+        </ol>
+        <div class="walk-back"><span>Failed? Retry</span></div>
+        <p class="walk-note">If either check fails, correct the code and run both tests again. A person reviews the result before deciding whether to merge.</p>
+      </figure>
+      <p><a href="#rules">Apply this to your project</a> · Choose a test, decide who can change it and try both edits.</p>
+      <h2>What are engineering teams doing?</h2>
+      <p><a href="https://stripe.dev/blog/minions-stripes-one-shot-end-to-end-coding-agents-part-2">Stripe describes a workflow</a> where an agent chooses how to implement a change, scripts run predictable checks, and humans review the pull request. In <a href="https://openai.com/index/harness-engineering/">OpenAI’s engineering account</a>, a team encoded architectural rules in checks that tell an agent when it has crossed a boundary.</p>
+      <p>Both teams made decisions in advance about what an agent could do and how to check its work. You can apply that idea to one bug in a small project.</p>
+      <h2>How do I start with what I have?</h2>
+      <dl class="choices">
+        <dt>Define the result</dt><dd>Write one example the customer would recognize. A $50 order ships free. A $49 order still incurs a charge.</dd>
+        <dt>Keep the test honest</dt><dd>Reproduce the failure first. Ask someone to review any change to the expected answer separately from the fix.</dd>
+        <dt>Repeat the check</dt><dd>Put the test command in the project so anyone can run it. Run it again after the edit. If the rule is unclear, stop and ask its owner.</dd>
+        <dt>Show the evidence</dt><dd>Share the changed lines, the command, both results and anything you didn’t test. A reviewer can now judge the fix without the chat history.</dd>
+      </dl>
+      <h2>Isn’t that what CI does?</h2>
+      <p>Continuous integration (CI) runs checks on changes you submit. A factory also covers what happens before that point. Who defines the expected result? What information does the agent receive? When should it stop trying? Who approves a change to the test itself?</p>
+      <h2>When would another tool help?</h2>
+      <p>If your team already handles these steps consistently, keep your process. If every developer has to rebuild the rules for their coding tool, <a href="#compare">see what Software AI Factory provides</a>. It can set up shared roles and checks and record the outcomes of managed runs.</p>
+      <p class="next">Next <a href="#practice">walk through a first change</a> or <a href="#lab">try the $50 example locally</a>.</p>
+    </article>
+
+    <article id="compare" data-terms="why use factory TDD BMAD test driven development alternatives compare differences benefits value advantages tradeoffs tools instructions prompts hooks framework">
+      <h1>What does <em>Factory add?</em></h1>
+      <p>Use Factory when you want the same way to assign, check and review work across coding tools. It’s an open-source command-line tool (CLI) you run in a Git project. You bring the agent, the business rules and the tests.</p>
+      <h2>Why not just ask an agent to use TDD?</h2>
+      <p>For a bug fix, that may be enough. With test-driven development (TDD), you write a failing test, make it pass, then improve the code. In the shipping example, you can do all three without Factory.</p>
+      <p>Now suppose you approve the $50 test and hand the fix to another agent. You want it to edit <code>shipping.go</code> but leave <code>shipping_test.go</code> alone. A configured hook can refuse the second edit when the implementer tries it through a supported tool. <a href="#rules">Try both paths in your repository</a>.</p>
+      <h2>What if we already use BMAD?</h2>
+      <p><a href="https://docs.bmad-method.org/build/build-a-change/">BMAD already supports implementation, testing and review</a>. Keep your story and acceptance criteria. Consider Factory if you want a shared edit rule across coding tools or <a href="#limits">limits on managed agent runs</a>. If your setup already covers those needs, keep it.</p>
+      <p>In the <a href="#lab">manual exercise</a>, Factory runs the command you choose and records its outcome. It doesn’t enforce TDD, launch an agent or protect a test.</p>
+      <h2>What can I keep?</h2>
+      <dl class="choices">
+        <dt>Your coding tool</dt><dd>Keep Codex, Claude Code or OpenCode. A full setup prepares <a href="#harnesses">five roles</a> for all three. Each tool still has its own permissions and hook support.</dd>
+        <dt>Your planning tools</dt><dd>Keep writing requirements in your usual tool. <a href="#context">Preview a local spec or ticket export</a> with the relevant code. Confirm the current rule with its owner. Factory does not sync a live ticket when you give a task its ID.</dd>
+        <dt>Your instructions</dt><dd>Explain why a rule exists in writing. For rules with a clear pass or fail, add a <a href="#safeguards">check that can act on it</a>. For example, block an implementer from changing a matching test through a supported editor action.</dd>
+        <dt>Your test suite</dt><dd>Choose a command you already trust. <a href="#personal">Record a local result</a> without changing CI. A release-based <code>init</code> adds shared files and a GitHub Actions workflow, so start locally if those changes need approval.</dd>
+        <dt>Your review process</dt><dd>Use the <a href="#console">local Console</a> to see which check failed and what ran again. Share the relevant command, result and diff in your pull request. The team makes the merge decision.</dd>
+      </dl>
+      <h2>Why use this instead of writing my own hooks?</h2>
+      <p>If all you need is one check, a small script may be enough. Factory becomes useful when you also need to distribute roles, detect configuration drift and test that the checks themselves still work.</p>
+      <p>For example, in an installed project you trust, <code>./factory selftest</code> runs broken and healthy examples against the shipped checks. <code>./factory doctor</code> can flag missing or inconsistent setup. Neither proves that your editor has loaded its hooks or that your business rule is right.</p>
+      <h2>When should I skip it?</h2>
+      <p>Stay with your current setup if you already share roles across tools, test your safeguards and can trace each change to its test result. If you want a hosted agent that takes a ticket and opens a pull request on its own, Factory still leaves that handoff to you.</p>
+      <h2>What should I try first?</h2>
+      <p>Pick a recent bug. Can a teammate reproduce it and tell which test caught it? Try <a href="#rules">a rule on your own test</a> or <a href="#lab">a disposable practice run</a>. Add <a href="#limits">limits on managed agent runs</a> only if repeated attempts are a problem. A limit on attempts is different from a hard spending cap.</p>
+      <p class="next">Next <a href="#practice">learn the workflow</a> or <a href="#start">choose a setup</a>.</p>
+    </article>
+
+    <article id="rules" data-terms="set a project rule configure rules policy test edit denial protect tests implementer test_file_patterns loop_check_command own use case">
+      <h1>Set a rule for <em>your project</em></h1>
+      <p>Moving a test from $50 to $51 can hide a shipping bug. How do you let an agent fix the code while keeping the agreed answer intact?</p>
+      <dl class="choices">
+        <dt>Business rule</dt><dd>“Orders of $50 or more ship free.” Your test defines what the customer should see.</dd>
+        <dt>Editing rule</dt><dd>“The implementer leaves tests alone.” A Factory hook can check the role and file path before an edit.</dd>
+      </dl>
+      <h2>1. Start with a test you trust</h2>
+      <p>Pick a bug from your backlog. Write down one case that should pass and a nearby case that should behave differently. Turn both into assertions in your usual test suite. Ask whoever owns the rule to check the expected answers.</p>
+      <blockquote>For shipping, charge at $49 and waive the fee at $50. For a permissions bug, let the author edit a draft and deny the same edit to a reader.</blockquote>
+      <p>Run your normal test command and confirm the bug causes the failure. If you only need a regression test, fix the code and run it again. The next steps add a restriction on editing that test.</p>
+      <h2>2. Decide which files the implementer must leave alone</h2>
+      <p>For this step, use a trusted project with a <a href="#setup">full installation</a>. If you have existing CI, <a href="#adopt">review the setup changes on a branch</a>. The local history exercise alone installs no hooks.</p>
+      <p>Open <code>factory.yaml</code> at the repository root. Find <code>test_file_patterns</code>. The Go setup already covers files ending in <code>_test.go</code>. Here’s how to recognize the setting. If your test already matches, skip to step 3.</p>
+      <pre><code>test_file_patterns: "_test[.]go([^[:alnum:]_]|$)"</code></pre>
+      <p>Keep your existing patterns. For a custom name such as <code>draft.spec.ts</code>, append <code>[.]spec[.]ts$</code> inside the same quotes, separated by a space. The hook uses regular expressions. An empty value disables the check.</p>
+      <h2>3. Try both edits without changing a file</h2>
+      <p>From the repository root, pass two example paths to the installed hook. Substitute your test and implementation paths. The hook checks the names and may log the decision. It doesn’t edit either file.</p>
+      <pre><code>FACTORY_AGENT_ROLE=implementer ./scripts/hooks/test-edit-denial.sh shipping_test.go || echo "Exit $?"
+FACTORY_AGENT_ROLE=implementer ./scripts/hooks/test-edit-denial.sh shipping.go &amp;&amp; echo "Allowed"</code></pre>
+      <p>Expect <strong>DENIED</strong> and <strong>Exit 2</strong> for the test, then <strong>Allowed</strong> for the code. If either result differs, check the path and pattern before relying on the hook.</p>
+      <h2>4. Hand off the fix</h2>
+      <p>Use the <a href="#harnesses">implementer role</a> in your coding tool. Replace the example below with your failing case, the file to fix and your usual test command.</p>
+      <blockquote>Fix the $50 boundary in shipping.go. Keep the approved tests unchanged. Run go test ./... and show me the result and the diff. Stop if you think the expected behavior is wrong.</blockquote>
+      <p>The probe tests the hook directly. Your client must load it, pass the implementer role and send a supported edit. A shell command can bypass it. Review the diff and rerun the tests before merging. If the requirement changed, agree on the new test separately.</p>
+      <h2>Do I need a loop or a check.sh file?</h2>
+      <p>No. Run your tests directly. If you want a record in the <a href="#console">Console</a>, put your existing command in <code>loop_check_command</code> in <code>factory.yaml</code>. For a Go project that might be <code>loop_check_command: "go test ./..."</code>. This setting selects what a loop runs. It doesn’t restrict edits.</p>
+      <p class="next">Next <a href="#lab">compare a direct test with a recorded run</a> or <a href="#safeguards">see what hooks and CI can catch</a>.</p>
+    </article>
+
+    <article id="practice" data-terms="best practices beginner introduction basics your first change steps how prompt engineering workflow tdd tutorial getting started">
+      <h1>Your first change <em>with an agent</em></h1>
+      <p>A coding agent is an AI tool that can read files, edit code and run commands. You decide what success means. Below, each step starts with a practice you can use on its own. “With Factory” shows how our tool helps.</p>
+      <p class="first-look"><a href="#lab">Try the example in a temporary project</a> <span>No model or API key required.</span></p>
+      <h2>1. Agree on one observable result</h2>
+      <p>“Fix shipping” leaves too much open. Ask the person who owns the policy what happens at the threshold. For this example, a $49 order pays for shipping and a $50 order ships free. Leave international rates and discounts alone.</p>
+      <p><strong>With Factory</strong> · <a href="#context">Preview the policy and the relevant code</a> before handing them over. If they disagree, ask which is current. Factory can show you the text, but it cannot settle the policy.</p>
+      <h2>2. Show the bug before fixing it</h2>
+      <p>A test checks the result you expect. Run one at $50. It should fail because the customer is charged. A missing dependency or a broken test runner is a different problem. Keep a passing case at $49 so a fix that makes every order free will fail.</p>
+      <p><strong>With Factory</strong> · Ask the <a href="#harnesses">spec-writer</a> to write those tests, or write them yourself. Review the assertions before you hand off the code change.</p>
+      <h2>3. Give the implementer a stopping point</h2>
+      <p>Try this instruction in your coding tool after you’ve reviewed the tests.</p>
+      <blockquote>Fix the shipping threshold. Keep the $49 and $50 tests unchanged. Run both. Show me the diff and the test output. Stop if you need to change the policy.</blockquote>
+      <p><strong>With Factory</strong> · A <a href="#rules">hook</a> is a small program that checks an action. An active edit hook can block changes to matching tests when the agent has the implementer role. Check that your client loads the hook. A terminal command can bypass it.</p>
+      <p>If you want only one paid attempt, <a href="#limits">plan a managed run</a>. The limit counts agent launches. A single launch can make multiple model calls. You can also make the edit by hand.</p>
+      <h2>4. Run the same check and read the diff</h2>
+      <p>Moving the test to $51 can make it pass while customers still pay at $50. Read the diff (the lines added and removed). Check that the original test stayed in place and only the intended code changed.</p>
+      <p><strong>With Factory</strong> · <a href="#check">Record the check</a> before and after. The <a href="#console">Console</a> shows the recorded outcomes. If a check failed, inspect the command and its output before deciding whether to retry.</p>
+      <h2>5. Leave a reviewable handoff</h2>
+      <p>Tell the next person what changed, how you checked it and what remains unknown. Here’s an example from the <a href="#lab">shipping exercise</a>.</p>
+      <blockquote>The threshold now includes $50. I ran <code>sh check.sh</code> before and after. The $50 case went from paid to free, and $49 stayed paid. I haven’t tested checkout in a browser.</blockquote>
+      <p><strong>With Factory</strong> · Ask a <a href="#review">reviewer</a> to look for missed cases. Keep the automated checks your team runs on each pull request, often called continuous integration (CI). A person still decides whether to merge.</p>
+      <p class="next">Next <a href="#lab">Run the shipping example</a> or <a href="#start">choose a setup for your own project</a>.</p>
+    </article>
+
+    <article id="lab" data-terms="hands on tutorial exercise demo example practice shipping manual test lab beginner temporary project">
+      <h1>Catch a <em>$50 bug</em></h1>
+      <p>First, run a test yourself. Then ask Factory to run the same test and save the result. After the fix, you can look up both outcomes without scrolling through terminal history.</p>
+      <p><strong>Already have tests?</strong> Use your existing command. <a href="#personal">Record a result in your checkout</a> or <a href="#rules">protect a test from edits</a>. This exercise uses a tiny shell script so you don’t need a test framework. It installs no hooks.</p>
+      <p>You need Git, a shell such as Bash or Zsh, and the <a href="#try">global Factory CLI</a>. Open a new terminal outside any other repository. Keep it open for all four steps. This exercise creates a temporary Git repository, a local commit and Factory run records. Nothing is pushed.</p>
+      <h2>1. Create a disposable project</h2>
+      <pre><code>lab=$(mktemp -d) &amp;&amp; cd "$lab" &amp;&amp; git init -q &amp;&amp; pwd</code></pre>
+      <p>Continue only if you see a new temporary directory. The example uses whole dollars. The program currently offers free shipping <em>above</em> $50. The test requires it <em>at</em> $50 too.</p>
+      <pre><code>printf '%s\n' 'if [ "$1" -gt 50 ]; then echo free; else echo paid; fi' &gt; shipping.sh
+cat &gt; check.sh &lt;&lt;'CHECK'
+test "$(sh shipping.sh 49)" = paid &amp;&amp;
+test "$(sh shipping.sh 50)" = free
+CHECK
+printf '%s\n' 'loop_check_command: "sh check.sh"' &gt; factory.yaml
+git add shipping.sh check.sh factory.yaml
+git -c user.name=Demo -c user.email=demo@example.org commit -qm "Add shipping example"</code></pre>
+      <p>Stop if the commit fails. The two assertions in <code>check.sh</code> define the business rule. The line in <code>factory.yaml</code> tells Factory how to run those assertions.</p>
+      <h2>2. Run the test both ways</h2>
+      <p>Start with the customer’s result, then run the test directly.</p>
+      <pre><code>sh shipping.sh 50
+sh check.sh &amp;&amp; echo PASS || echo FAIL</code></pre>
+      <p>Expect <code>paid</code> and <code>FAIL</code>. You’ve reproduced the bug. You could fix it now and rerun the same test without Factory.</p>
+      <p>To save the failing result, give the change a session name (<code>shipping</code>) and the first run a task name (<code>before</code>). The plan previews the command. The manual run executes it once and records the outcome.</p>
+      <p>In the preview, look for <code>Check: sh check.sh</code>. In manual mode, <code>codex</code> is a label. You don’t need Codex installed.</p>
+      <pre><code>factory loop plan --harness codex --session shipping --task before</code></pre>
+      <pre><code>factory loop run --mode manual --harness codex --session shipping --task before</code></pre>
+      <p>Expect <code>manual_failed</code>. The failed command is intentional. If you see a setup error instead, <a href="#trouble">resolve it</a> before editing.</p>
+      <h2>3. Fix the code and keep the test</h2>
+      <p>Replace “greater than” (<code>-gt</code>) with “greater than or equal to” (<code>-ge</code>). Keep the tests. The direct test should now print <code>PASS</code>. Record this run as <code>after</code> so the first result stays available.</p>
+      <pre><code>printf '%s\n' 'if [ "$1" -ge 50 ]; then echo free; else echo paid; fi' &gt; shipping.sh
+sh check.sh &amp;&amp; echo PASS || echo FAIL
+factory loop run --mode manual --harness codex --session shipping --task after</code></pre>
+      <h2>4. Look up both results</h2>
+      <pre><code>factory loop status --session shipping --task before
+factory loop status --session shipping --task after
+git diff -- shipping.sh check.sh</code></pre>
+      <p>Look for <code>manual_failed</code> followed by <code>manual_passed</code>. Both say <code>stopped</code> because each manual run ends after one check. The status alone can’t tell you if someone weakened a test. Check the diff. Only <code>shipping.sh</code> should have changed. You’ve tested two amounts. You haven’t tested an entire checkout.</p>
+      <p>To explore the recorded results, run <code>factory ui --no-history</code> and open the private URL it prints to compare the two tasks. Stop the Console with Ctrl+C. Run <code>pwd</code>, leave the temporary directory and remove only that example folder when you’re done.</p>
+      <p class="next">Next <a href="#personal">record your own test locally</a> or <a href="#rules">set an editing rule for your project</a>.</p>
     </article>
 
     <article id="try" data-terms="try preview first look read only no setup no init no files zero changes global">
@@ -232,8 +404,8 @@ git ls-files -- factory.yaml .factory factory</code></pre>
       <p>Confirm both paths match your local rules before creating files. Stop if either is missing.</p>
       <pre><code>git check-ignore -v -- factory.yaml .factory/</code></pre>
       <h2>3. Pick one trusted command</h2>
-      <p>Create <code>factory.yaml</code> in the project root with this single line. This example checks unstaged changes for whitespace errors and conflict markers. For a real test, replace the quoted command with one you already run, such as <code>go test ./...</code>.</p>
-      <pre><code>loop_check_command: "git diff --check"</code></pre>
+      <p>Create <code>factory.yaml</code> in the project root with this single line. Use the command you already run to check the behavior you care about. For example, use <code>go test ./...</code> in a Go module or <code>npm test</code> in a project with a test script. No wrapper script is required.</p>
+      <pre><code>loop_check_command: "go test ./..."</code></pre>
       <p>Preview the command. If it is the one you intended, run it once. In manual mode the harness name identifies the task. Factory starts no coding agent. Your own command may still write files or contact services.</p>
       <pre><code>factory loop plan --harness codex --session local --task baseline</code></pre>
       <pre><code>factory loop run --mode manual --harness codex --session local --task baseline</code></pre>
@@ -310,6 +482,7 @@ git diff HEAD -- src/search.ts</code></pre>
       <p>An agent makes a failing test pass by deleting its assertion. Where could you catch that? It depends on when the check runs.</p>
       <h2>During an edit</h2>
       <p>With the client hook active, an explicit <code>implementer</code> role and a path matching <code>test_file_patterns</code>, the hook can refuse the edit before it happens. An ordinary shell edit can bypass that path. Always review the test diff.</p>
+      <p><a href="#rules">Configure a test pattern and try an allowed and a denied edit</a>.</p>
       <h2>Before a push</h2>
       <p>In an installed project, run the full pre-push checks yourself. Read the project commands first because they execute code.</p>
       <pre><code>./factory check</code></pre>
@@ -331,6 +504,16 @@ git diff HEAD -- src/search.ts</code></pre>
     <article id="harnesses" data-terms="codex claude opencode agents agent types roles sync implementer reviewer spec-writer refactorer wiki-maintainer subagents">
       <h1>Choose an <em>agent role</em></h1>
       <p>Codex, Claude Code and OpenCode are the tools you run. A role tells the agent which part of the work it owns. You can use the same tool for several roles.</p>
+      <figure class="walk handoff">
+        <figcaption>One way to split a search fix</figcaption>
+        <ol class="walk-steps" role="list">
+          <li><svg aria-hidden="true"><use href="../site-assets/workflow.svg#rule"/></svg><strong>Spec writer</strong>Test an empty result</li>
+          <li><svg aria-hidden="true"><use href="../site-assets/workflow.svg#edit"/></svg><strong>Implementer</strong>Fix the search</li>
+          <li><svg aria-hidden="true"><use href="../site-assets/workflow.svg#check"/></svg><strong>Reviewer</strong>Check the diff</li>
+          <li><svg aria-hidden="true"><use href="../site-assets/workflow.svg#review"/></svg><strong>You</strong>Decide on the merge</li>
+        </ol>
+        <p>You choose when to hand off the work. Factory doesn’t start these roles in sequence. Bring in the refactorer for cleanup or the wiki maintainer for documentation when you need them.</p>
+      </figure>
       <h2>Who should take the next step?</h2>
       <p>If the bug already has a failing test, start with the implementer. If you wrote the fix yourself, you might only need a reviewer.</p>
       <dl>

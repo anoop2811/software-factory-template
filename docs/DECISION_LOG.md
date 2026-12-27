@@ -10213,3 +10213,29 @@ Preserve the Git index, work in progress and tracked permissions. Keep refusing
 group-writable paths. Publish measured results under their own release.
 Hold the website, installer cutover and Latest for the promotion decision.
 Review the Homebrew tap separately. See specs/005-developer-setup.md:36.
+
+## Decision 226 (2026-12-26 UTC) — teach the first change before the command list
+
+Explain the software factory practice before introducing the product.
+Show how teams let agents do more work while keeping acceptance criteria,
+checks and human review explicit. Cite first-party examples as independent
+accounts. Use a shipping threshold to show why moving a test can hide a bug.
+Distinguish a conditional edit hook from the project's behavior test and
+the reviewer's judgment. Keep platform qualification in the evidence section.
+
+Give newcomers a practice guide and a disposable manual exercise with the
+released CLI. Explain what writes files, what needs a model, what can be
+bypassed and when existing tools suffice. Keep setup routes and command
+references available to returning readers. No change to runtime defaults.
+
+Use a diagram to show a failed check returning to implementation before
+human review. Keep it an illustrative example, separate from live Console
+data. Provide a static reading path, reduced-motion behavior and manual
+controls. Render diagrams with local HTML, CSS and SVG without a new service.
+
+Keep the animated walkthrough in the guide. Link the homepage comparison
+directly to a recipe for applying a rule in a real project. Distinguish the
+behavior a test defines, the command that runs it and the role allowed to
+edit it. Show how to probe the installed hook separately from recording a
+manual check. Readers who already use TDD or BMAD can evaluate the additional
+control without replacing their development process.

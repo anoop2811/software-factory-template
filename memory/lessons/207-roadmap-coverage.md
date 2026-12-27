@@ -7,5 +7,5 @@ range before checking individual pairings. A mention in historical progress
 does not assign a feature.
 
 Observed 2026-12-27 on [PR 231](https://github.com/anoop2811/software-factory-template/pull/231#issuecomment-8128648302).
-The independent range check rejected commit 2ec110d and passed after assigning
+The independent range check rejected [2ec110d](https://github.com/anoop2811/software-factory-template/commit/2ec110dbdab6eaeeab756f2db5c8b0e2589a2476) and passed after assigning
 UX12 to F21. The pairing belongs in [the roadmap](../../docs/FEATURE_ROADMAP.md#delivery-order).

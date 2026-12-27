@@ -32,9 +32,11 @@ Exercise these behaviors outside-in with Ginkgo and Gomega against a compiled CL
 
 1. An empty Git root without a commit yields a valid report and suggests
    defining one observable behavior. No setup prompt, agent or file is created.
-2. A checkout with Go and TypeScript manifests, a test and a workflow reports
-   each observation separately. It suggests inspecting the existing test
-   command. No result claims tests pass, CI ran or a specific client is active.
+2. Exercise root Go (`go.mod`), Node (`package.json`), TypeScript (`tsconfig.json`)
+   and Java (`pom.xml`) indicators separately and together, with and without
+   tests and a GitHub Actions workflow. Assert each observation independently.
+   Suggest inspecting existing tests where present. A manifest alone cannot
+   establish a framework, a passing suite, a CI run or an active client.
 3. A checkout with matching Factory markers suggests the installed-project path.
    A partial installation prompts inspection before setup. Test Codex, Claude
    Code and OpenCode configurations independently, including mixed presence.
@@ -46,8 +48,17 @@ Exercise these behaviors outside-in with Ginkgo and Gomega against a compiled CL
    matters and return to the same item. Test narrow, light and dark layouts.
 6. On a dirty repository, repeated CLI inspection and Console refresh preserve
    staged, unstaged, ignored and untracked files, index, refs and timestamps of
-   last modification. Fail the test on attempted network access beyond the
-   private UI server, execution of project code or creation of Factory state.
+   last modification. Both paths reject project code execution and leave no
+   new files or Factory state. Fail on any network attempt by the assessment
+   service or CLI. Only the UI transport may listen and serve its own browser
+   on loopback. No external requests are permitted.
+7. Start, refresh and stop `factory ui --assess` with and without prior usage
+   history. Never start the history writer, open the SQLite store, create
+   sidecars or modify existing records. Check the board still behaves normally
+   on a separate, ordinary `factory ui` launch.
+8. Exercise help, bad flags, a non-repository, interruption and partial reports.
+   Compare schema version, findings and ordered actions across JSON, text and UI.
+   Confirm the existing Console's access protections also apply in this mode.
 
 ## 5. Functional Requirements
 
@@ -68,7 +79,7 @@ of Factory is never itself a failure. Do not assign a readiness percentage.
 
 ## 6. Non-Functional Requirements
 
-Require no credentials, network service, provider, runtime installation in the
+Require no credentials, external service, provider, runtime installation in the
 checkout or SQLite writes. Never invoke repository code, hooks, dependency
 managers, tests or model clients. Do not follow links or traverse submodules.
 Bound file counts, sizes and elapsed time. Document and test limits, exclusions
@@ -88,8 +99,9 @@ neither the report nor a task record by default.
 
 Proposed Cobra entry points are `factory assess [--json]` and
 `factory ui --assess` at a Git root. Help reads no project data. Exit 0 for
-a report including partial observations, 2 for invalid arguments and 1 when
-no report can be produced. JSON uses schema version 1 and keeps diagnostics
+a completed report including partial observations or a clean UI shutdown,
+2 for invalid arguments and 1 for startup or assessment failure, including
+a missing Git root. JSON uses schema version 1 and keeps diagnostics
 on stderr. The CLI and UI use one Go service. Use a separate read-only
 Console mode to avoid starting the normal history writer. Preserve the
 loopback, capability, host, caching and origin protections of Spec 004.
@@ -123,7 +135,7 @@ Drafting or approving this spec earns no implementation credit.
 
 | Cumulative | Acceptance boundary |
 |---|---|
-| 25% | CLI assessment of an empty and established checkout with tests and CI, including safety fixtures |
+| 25% | Empty and established checkouts, Go, Node, TypeScript and Java indicators, tests, CI and CLI safety fixtures |
 | 50% | Installed and mixed-client cases, incomplete evidence, stable ordering and JSON parity |
 | 75% | UX1 project health overview with the same evidence and private read-only access |
 | 100% | UX2 action inbox, accessible navigation, end-to-end parity, user guide and website examples |

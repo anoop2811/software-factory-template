@@ -230,7 +230,8 @@ h3 { font-size: 1.36rem; line-height: 1.12; font-weight: 680; letter-spacing: -.
 #runtime .grid3 { grid-template-columns: repeat(2, minmax(0,1fr)); gap: 0 5%; }
 #runtime .cell { padding-block: 1.6rem; border-top: 1px solid var(--rule); }
 #runtime h3 { color: var(--link); }
-#roadmap .cell { padding-top: 1.2rem; }
+/* The docs article shares this fragment ID but uses the guide layout. */
+section#roadmap .cell { padding-top: 1.2rem; }
 .install-commands { border-block-end: 1px solid var(--rule); }
 .install-commands details { border-top: 1px solid var(--rule); }
 .install-commands summary { display: flex; align-items: center; gap: .9rem; padding-block: 1.1rem; cursor: pointer; font-size: 1.2rem; font-weight: 650; letter-spacing: -.025em; }
@@ -246,9 +247,9 @@ h3 { font-size: 1.36rem; line-height: 1.12; font-weight: 680; letter-spacing: -.
 .docs-strip a { display: grid; text-decoration: none; }
 .dt { font: 600 .82rem var(--mono); text-decoration: underline; text-underline-offset: .2em; }
 .dd { color: var(--muted); font-size: .85rem; margin-top: .3rem; }
-#roadmap { background: var(--roadmap); border-top: 1px solid var(--rule); }
-#roadmap h2 em, #roadmap .table-note a { color: var(--action-hover); }
-#roadmap .cell { border-top: 1px solid var(--roadmap-rule); }
+section#roadmap { background: var(--roadmap); border-top: 1px solid var(--rule); }
+section#roadmap h2 em, section#roadmap .table-note a { color: var(--action-hover); }
+section#roadmap .cell { border-top: 1px solid var(--roadmap-rule); }
 footer { background: var(--deep-ink); color: var(--on-panel); padding-block: 1.8rem; font-size: .88rem; }
 footer .wrap { display: flex; align-items: baseline; gap: .5rem 1.2rem; justify-content: space-between; flex-wrap: wrap; }
 .fdomain { color: white; font-weight: 780; }

@@ -10239,3 +10239,20 @@ behavior a test defines, the command that runs it and the role allowed to
 edit it. Show how to probe the installed hook separately from recording a
 manual check. Readers who already use TDD or BMAD can evaluate the additional
 control without replacing their development process.
+
+## Decision 227 (2026-12-27 UTC) — prioritize developer tasks and their user experience
+
+Follow the maintainer's December 27 planning request. Sequence the 21 F items
+by the problem a developer can solve. Pair all 15 UX items with their feature.
+Keep E1–E6 together immediately afterwards, then adoption, evidence and
+governance. Keep earlier shipped scope and research topics visible separately.
+A scheduled release is a target. Only evidence changes completion or availability.
+
+Start with a draft for F16, UX1 and UX2. A developer should be able to
+inspect a project before adopting Factory, see the most important unknowns
+and choose a safe next step. Preserve the installed doctor and Console behavior.
+Never enable a sensitive operation ahead of its required safeguards.
+
+For each capability, update the user guide, website and roadmap together.
+Show what a user can do on the published release and label proposals explicitly.
+Keep this check in the PR template. No runtime or permission changes here.

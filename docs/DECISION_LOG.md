@@ -10297,3 +10297,15 @@ supervision, cleanup and independent checkouts. This narrowly supersedes
 [ADR 0151](adr/0151-reliable-ci-qualification.md#consistent-fixture-boundaries)
 for this fixture. Keep foreign-image setup, production timeouts, job and
 suite limits, worker counts and behavioral checks unchanged.
+
+Decision 229 follow-up. The updated source and release CI checks passed
+on both platforms. The same first-image deadline then expired on both
+macOS upgrade workers during runtime compilation on the
+[first run](https://github.com/anoop2811/software-factory-template/actions/runs/52252254410/job/161587784511)
+and [retry](https://github.com/anoop2811/software-factory-template/actions/runs/52252254410/job/161625770788).
+
+Apply the 150-second macOS allowance at the shared native test-image
+builder when it must compile the producer as well as build the image.
+This replaces the checkout-only exception above. Reused producers retain
+90 seconds. Linux, explicit cross-build allowances and all behavioral
+deadlines are unchanged. Record elapsed time and budget even on setup failure.

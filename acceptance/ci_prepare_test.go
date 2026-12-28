@@ -94,13 +94,7 @@ func ciPrepareProjectCustomized(customize func(string, []byte, map[string]string
 	repositorySource, err := filepath.Abs("..")
 	Expect(err).NotTo(HaveOccurred())
 	imageGit(filepath.Join(image.work, "exact-source"), "fetch", "--quiet", "--no-tags", repositorySource, "b71ecc32e07ecd87eb330ba8e497c86612f92acd", "76952eaa63aebd1ecd282f5ab51dd7c3627cb497")
-	// Both macOS workers can build and publish a checkout image concurrently.
-	// Keep one deadline for both stages. per docs/DECISION_LOG.md:10280
-	allowance := fixtureCommandTimeout
-	if runtime.GOOS == "darwin" {
-		allowance = 150 * time.Second
-	}
-	bundle := fixtureNativeInstallationImageWithin(allowance, filepath.Join(image.work, "exact-source"), image.revision, handoffVersion, runtime.GOOS+"/"+runtime.GOARCH, filepath.Join(image.work, "packaged-ci-image"))
+	bundle := localUpgradeBundle(filepath.Join(image.work, "exact-source"), image.revision, handoffVersion, filepath.Join(image.work, "packaged-ci-image"))
 	data, err := os.ReadFile(bundle.Archive)
 	Expect(err).NotTo(HaveOccurred())
 	entries, _ := imageDecodeArchive(data)

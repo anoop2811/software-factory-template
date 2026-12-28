@@ -130,7 +130,22 @@ func (f *defaultInitFixtures) setupCommand(ctx context.Context, cooperative bool
 // per docs/adr/0148-transactional-installed-ci-migration.md:643
 func (f *defaultInitFixtures) packageImage(version, target, outputDirectory string, selectedCompiler ...string) packaging.Result {
 	GinkgoHelper()
-	return f.packageImageWithin(fixtureCommandTimeout, version, target, outputDirectory, selectedCompiler...)
+	// On the first native image, the same deadline covers building the
+	// packager and compiling and publishing the selected runtime.
+	// per docs/DECISION_LOG.md:10301
+	allowance := fixtureCommandTimeout
+	cold := f.packager == ""
+	if cold && runtime.GOOS == "darwin" && target == runtime.GOOS+"/"+runtime.GOARCH {
+		allowance = 150 * time.Second
+	}
+	started := time.Now()
+	defer func() {
+		AddReportEntry("fixture.native-image-setup", map[string]any{
+			"build_producer": cold, "target": target, "allowance_seconds": allowance.Seconds(),
+			"elapsed_seconds": time.Since(started).Seconds(),
+		}, ReportEntryVisibilityNever)
+	}()
+	return f.packageImageWithin(allowance, version, target, outputDirectory, selectedCompiler...)
 }
 
 // Keep the producer build and its child under one deadline, including cross-compilation.
@@ -180,19 +195,13 @@ func (f *defaultInitFixtures) packageImageWithin(allowance time.Duration, versio
 // per docs/adr/0151-reliable-ci-qualification.md:104
 func fixtureNativeInstallationImage(source, revision, version, target, output string, selectedCompiler ...string) packaging.Result {
 	GinkgoHelper()
-	return fixtureNativeInstallationImageWithin(fixtureCommandTimeout, source, revision, version, target, output, selectedCompiler...)
-}
-
-// per docs/DECISION_LOG.md:10280
-func fixtureNativeInstallationImageWithin(allowance time.Duration, source, revision, version, target, output string, selectedCompiler ...string) packaging.Result {
-	GinkgoHelper()
 	work, err := os.MkdirTemp("", "factory-native-image-producer-")
 	Expect(err).NotTo(HaveOccurred())
 	DeferCleanup(cleanupFixtureDirectory, work)
 	producer := defaultInitFixtures{invoker: handoffReleaseImage{work: work}, source: source, revision: revision}
 	started := time.Now()
-	result := producer.packageImageWithin(allowance, version, target, output, selectedCompiler...)
-	AddReportEntry("fixture.native-image-producer", map[string]any{"producer": producer.packager, "source": source, "revision": revision, "version": version, "target": target, "archive": result.Archive, "sha256": result.SHA256, "elapsed_seconds": time.Since(started).Seconds(), "allowance_seconds": allowance.Seconds(), "selected_compiler": selectedCompiler}, ReportEntryVisibilityNever)
+	result := producer.packageImage(version, target, output, selectedCompiler...)
+	AddReportEntry("fixture.native-image-producer", map[string]any{"producer": producer.packager, "source": source, "revision": revision, "version": version, "target": target, "archive": result.Archive, "sha256": result.SHA256, "elapsed_seconds": time.Since(started).Seconds(), "selected_compiler": selectedCompiler}, ReportEntryVisibilityNever)
 	return result
 }
 

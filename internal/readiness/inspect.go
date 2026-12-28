@@ -8,6 +8,7 @@ import (
 	"io"
 	"os"
 	"regexp"
+	"strings"
 	"time"
 
 	"golang.org/x/sys/unix"
@@ -54,15 +55,26 @@ func Inspect(ctx context.Context) (Report, error) {
 
 func collect(scan context.Context, dir *os.File) Report {
 	var findings []Finding
-	for _, indicator := range []struct{ id, name string }{
-		{"go", "go.mod"}, {"node", "package.json"}, {"typescript", "tsconfig.json"}, {"java", "pom.xml"},
+	for _, item := range []struct{ id, category, label, path string }{
+		{"go", "Project", "go.mod", "go.mod"},
+		{"node", "Project", "package.json", "package.json"},
+		{"typescript", "Project", "tsconfig.json", "tsconfig.json"},
+		{"java", "Project", "pom.xml", "pom.xml"},
+		{"factory-launcher", "Factory", "Factory launcher", "factory"},
+		{"factory-config", "Factory", "Factory configuration", "factory.yaml"},
+		{"factory-version", "Factory", "Factory version pin", ".factory-version"},
+		{"factory-record", "Factory", "Local installation record", ".factory/installation.current"},
+		{"factory-legacy", "Factory", "Legacy Factory configuration", "factory.config"},
+		{"codex", "Clients", "Codex settings", ".codex/config.toml"},
+		{"claude-code", "Clients", "Claude Code settings", ".claude/settings.json"},
+		{"opencode", "Clients", "OpenCode settings", "opencode.json"},
 	} {
-		findings = append(findings, Finding{indicator.id, "Project", indicator.name, marker(scan, dir, indicator.name)})
+		findings = append(findings, Finding{item.id, item.category, item.label, item.path, marker(scan, dir, item.path)})
 	}
 	ci := workflows(scan, dir)
 	tests := search{ctx: scan, remaining: testEntries, tests: true}
-	findings = append(findings, Finding{"tests", "Tests", "Test files", tests.find(dir, 0)},
-		Finding{"github-actions", "CI", "GitHub Actions workflows", ci})
+	findings = append(findings, Finding{"tests", "Tests", "Test files", "Conventional test filenames", tests.find(dir, 0)},
+		Finding{"github-actions", "CI", "GitHub Actions workflows", ".github/workflows", ci})
 	return summarize(findings)
 }
 
@@ -108,6 +120,14 @@ func ordinaryCheckout(ctx context.Context, dir *os.File) bool {
 }
 
 func marker(ctx context.Context, dir *os.File, name string) Observation {
+	if parent, leaf, nested := strings.Cut(name, "/"); nested {
+		sub, observation := projectChild(ctx, dir, parent)
+		if sub == nil {
+			return observation
+		}
+		defer sub.Close()
+		return marker(ctx, sub, leaf)
+	}
 	stat, err := metadata(ctx, dir, name)
 	if err != nil {
 		return unavailable(err)
@@ -148,18 +168,30 @@ func probeFailure(err error, reason string) Observation {
 	return unknown(reason)
 }
 
+// Direct probes and workflow discovery must respect the same checkout boundary.
+func projectChild(ctx context.Context, dir *os.File, name string) (*os.File, Observation) {
+	next, err := child(ctx, dir, name)
+	if err != nil {
+		return nil, unavailable(err)
+	}
+	nested, err := nestedCheckout(ctx, next)
+	if err != nil || nested {
+		_ = next.Close()
+		if err != nil {
+			return nil, probeFailure(err, "inaccessible directory")
+		}
+		return nil, unknown("nested Git checkout")
+	}
+	return next, present()
+}
+
 func workflows(ctx context.Context, dir *os.File) Observation {
 	for _, name := range []string{".github", "workflows"} {
-		next, err := child(ctx, dir, name)
-		if err != nil {
-			return unavailable(err)
+		next, observation := projectChild(ctx, dir, name)
+		if next == nil {
+			return observation
 		}
 		defer next.Close()
-		if nested, err := nestedCheckout(ctx, next); err != nil {
-			return probeFailure(err, "inaccessible directory")
-		} else if nested {
-			return absent()
-		}
 		dir = next
 	}
 	s := search{ctx: ctx, remaining: workflowEntries}

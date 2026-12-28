@@ -2,6 +2,7 @@ package acceptance_test
 
 import (
 	"context"
+	"encoding/json"
 	"os/exec"
 	"path/filepath"
 	"syscall"
@@ -18,6 +19,7 @@ var _ = Describe("Project readiness assessment network boundary", func() {
 		bin, repo := fixture()
 		orchestrationGit(repo, "init", "-q")
 		writeFixture(filepath.Join(repo, ".github/workflows/check.yml"), nil, 0600)
+		writeFixture(filepath.Join(repo, ".codex/config.toml"), nil, 0600)
 		const policy = "(version 1)(allow default)(deny network* (with send-signal SIGKILL))"
 		ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 		defer cancel()
@@ -26,10 +28,22 @@ var _ = Describe("Project readiness assessment network boundary", func() {
 		Expect(ctx.Err()).NotTo(HaveOccurred())
 		Expect(probe.ProcessState).NotTo(BeNil(), "the macOS network-denial test requires sandbox-exec")
 		Expect(probe.ProcessState.Sys().(syscall.WaitStatus).Signal()).To(Equal(syscall.SIGKILL))
-		cmd := exec.CommandContext(ctx, "/usr/bin/sandbox-exec", "-p", policy, filepath.Join(bin, "factory"), "assess") // #nosec G204 -- test-owned binary and fixed sandbox policy.
-		cmd.Dir = repo
-		output, err := cmd.CombinedOutput()
-		Expect(err).NotTo(HaveOccurred(), string(output))
-		Expect(string(output)).To(ContainSubstring("GitHub Actions workflows — found"))
+		for _, machine := range []bool{false, true} {
+			args := []string{"-p", policy, filepath.Join(bin, "factory"), "assess"}
+			if machine {
+				args = append(args, "--json")
+			}
+			cmd := exec.CommandContext(ctx, "/usr/bin/sandbox-exec", args...) // #nosec G204 -- compiled fixture and fixed sandbox policy.
+			cmd.Dir = repo
+			output, err := cmd.CombinedOutput()
+			Expect(err).NotTo(HaveOccurred(), string(output))
+			if machine {
+				var report assessmentResult
+				Expect(json.Unmarshal(output, &report)).To(Succeed())
+				Expect(report.Version).To(Equal(1))
+			} else {
+				Expect(string(output)).To(ContainSubstring("GitHub Actions workflows — found"))
+			}
+		}
 	})
 })

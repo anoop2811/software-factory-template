@@ -10309,3 +10309,30 @@ builder when it must compile the producer as well as build the image.
 This replaces the checkout-only exception above. Reused producers retain
 90 seconds. Linux, explicit cross-build allowances and all behavioral
 deadlines are unchanged. Record elapsed time and budget even on setup failure.
+
+## Decision 230 (2026-12-28 UTC) — separate project setup evidence from runtime health
+
+Use the same bounded metadata scan for text and schema 1 JSON. Probe the
+launcher, version pin, current and legacy configuration, local installation
+record and three project client settings independently. A launcher, pin and
+current config together suggest a shared checkout. With a local record,
+point to the doctor guide. Without it, review clone setup first. A subset
+or legacy config calls for inspection before setup. Never infer trust, a
+valid runtime, loaded hooks or active clients from filenames. Client files
+alone do not establish Factory adoption. See specs/006-project-readiness.md:40
+and specs/006-project-readiness.md:91.
+
+Rank unknown evidence first, then setup guidance, then test or CI reuse.
+Prefer one test action when both a test and a workflow are present. Offer
+an example behavior only when there is no other action. Keep the same
+ordered findings, coverage, action explanations, impact and guide links
+in both formats. Actions only ask the developer to inspect evidence.
+The scan never follows a link, opens a candidate file or enters nested Git
+checkouts. See specs/006-project-readiness.md:100. No Console changes here.
+
+Decision 230 clarification. An excluded nested checkout makes a direct
+path probe unknown. It cannot establish that the local record is absent.
+Preserve definite conflicts even when another marker is unknown. Never
+recommend a clone or installation path from inconclusive Factory evidence.
+Include a reason on every finding and test both output modes under the
+macOS network guard. See specs/006-project-readiness.md:43.

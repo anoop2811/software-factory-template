@@ -40,11 +40,11 @@ var _ = ginkgo.Describe("Inspection limits", func() {
 		expired, stop := context.WithDeadline(context.Background(), time.Now().Add(-time.Second))
 		defer stop()
 		r := collect(expired, nil)
-		Expect(r.Findings).To(HaveLen(6))
+		Expect(r.Findings).To(HaveLen(14))
 		for _, f := range r.Findings {
 			Expect(f.Observation).To(Equal(unknown("time limit")))
 		}
-		Expect(r.Next.ID).To(Equal("inspect-gaps"))
+		Expect(r.Actions[0].ID).To(Equal("inspect-gaps"))
 		s := search{ctx: expired, remaining: testEntries, tests: true}
 		Expect(s.find(nil, 0)).To(Equal(unknown("time limit")))
 		Expect(s.inspect(nil, "nested", 0)).To(Equal(unknown("time limit")))

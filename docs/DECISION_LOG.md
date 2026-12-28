@@ -10256,3 +10256,17 @@ Never enable a sensitive operation ahead of its required safeguards.
 For each capability, update the user guide, website and roadmap together.
 Show what a user can do on the published release and label proposals explicitly.
 Keep this check in the PR template. No runtime or permission changes here.
+
+## Decision 228 (2026-12-28 UTC) — inspect project evidence before setup
+
+Begin F16 with a text report from the trusted global CLI. Use directory
+descriptors and metadata only, with no Git subprocess, file bodies, project
+runtime, network, model, or history store. Require an ordinary checkout
+with a local Git directory for this first slice. Refuse linked worktrees
+without reading a pointer outside the checkout. Report static indicators,
+never a readiness score or a test result. Keep a missing observation distinct
+from a search that could not finish.
+
+The scope and limits are in specs/006-project-readiness.md:65 and
+specs/006-project-readiness.md:119. Client setup, JSON and the Console follow
+in separate changes. The published v0.4.2 CLI is unchanged.

@@ -11,6 +11,39 @@ If you want a record of test runs without adding workflows, see [personal checks
 
 The v0.4.2 scaffold includes the updated README. An existing project keeps its own README during an upgrade. If yours still describes v0.2.0 as pending, use this reference and the [upgrade guide](UPGRADING.md).
 
+## Inspect a project before setup (unreleased)
+
+**Development builds only.** The v0.4.2 CLI does not have this command.
+From the root of an ordinary Git checkout, use a trusted development binary
+on your PATH. You can do this immediately after `git init`, before a commit.
+
+```sh
+factory assess
+```
+
+- **Starting from scratch?** Pick one behavior and write down the input and
+  expected result. For example, a $50 order should qualify for free shipping.
+- **Found tests and a workflow?** Pick a test and look for the command that
+  runs it in CI. Reuse that command when you [adopt Factory](https://softwareaifactory.sh/docs/#adopt).
+  A matching filename says nothing about whether a test runs or passes.
+- **Unknown?** Check the reported reason before adding files. “None found in
+  scope” means the search completed for those names. Other layouts and CI
+  providers may still be in use.
+
+The report looks for root `go.mod`, `package.json`, `tsconfig.json` and
+`pom.xml`, conventional test names and direct YAML files in `.github/workflows`.
+It uses metadata, including names of untracked and ignored entries, without
+printing private paths or reading file contents. It runs no project commands,
+writes no history and makes no model or network calls.
+
+The scan skips dependencies, generated directories and nested Git checkouts.
+It stops at 20,000 test-search entries, 12 directory levels, 512 workflow
+entries or a two-second budget checked between filesystem operations.
+See the [exact patterns, exclusions and 1 MiB limit](../specs/006-project-readiness.md#10-open-questions).
+Linked worktrees and Git roots without a local `.git` directory are unsupported.
+Exit 0 includes incomplete observations. Exit 1 means assessment failed or
+was interrupted. Exit 2 means incorrect usage. JSON and Console support are planned.
+
 ## Which runtime am I using?
 
 A v0.4.2 installation runs a packaged Go binary. Read the `version` field in `.factory/installation.current` at the project root. A v0.1.6 installation still runs Bash until you preview and confirm a migration. Follow the [upgrade guide](UPGRADING.md) from that project. Contributors running the source checkout use the same `./factory` entrypoint with a local Go toolchain and module cache.

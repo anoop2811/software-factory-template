@@ -1,6 +1,6 @@
 # Assess a project before adopting Factory
 
-**Spec 006 · Draft for review · F16, UX1 and UX2 · Codex · 2026-12-27 · Tier 1 (permanent human review)**
+**Spec 006 · Approved for implementation · F16, UX1 and UX2 · Codex · 2026-12-27 · Tier 1 (permanent human review)**
 
 ## 1. Overview
 
@@ -116,9 +116,21 @@ only. A later write action needs a separate authorization design.
 
 ## 10. Open Questions
 
-No blocking product questions for draft review. During design review, settle
-the initial inspection limits and publish the supported evidence paths before
-the first acceptance fixture is merged.
+The first CLI slice accepts ordinary Git roots with a local `.git` directory,
+regular `HEAD` and local `objects` and `refs` directories. Linked worktrees
+and other Git layouts need separate support. Use metadata only. Inspect the
+four root names in criterion 2 and direct `.github/workflows/*.yml` or
+`*.yaml` entries. Search for `*_test.go`, `*.test.*` or `*.spec.*` with
+js/jsx/ts/tsx extensions, and Java names ending in Test, Tests, IT or ITCase
+before `.java`. Skip nested Git checkouts and directories named `.git`,
+`.factory`, `node_modules`, `vendor`, `target`, `build`, `dist` or `coverage`.
+
+Allow 512 workflow entries and 20,000 entries across the test search down
+to 12 directory levels. Stop each search on the first confirmed match.
+Use a shared two-second deadline checked between filesystem operations.
+A link, special file, read error, exhausted limit or matching file larger
+than 1 MiB makes an otherwise inconclusive search unknown. Keep confirmed
+matches. Caller cancellation aborts the report. See Decision 228.
 
 ## 11. Decision Record
 

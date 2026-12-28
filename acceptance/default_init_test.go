@@ -130,7 +130,22 @@ func (f *defaultInitFixtures) setupCommand(ctx context.Context, cooperative bool
 // per docs/adr/0148-transactional-installed-ci-migration.md:643
 func (f *defaultInitFixtures) packageImage(version, target, outputDirectory string, selectedCompiler ...string) packaging.Result {
 	GinkgoHelper()
-	return f.packageImageWithin(fixtureCommandTimeout, version, target, outputDirectory, selectedCompiler...)
+	// On the first native image, the same deadline covers building the
+	// packager and compiling and publishing the selected runtime.
+	// per docs/DECISION_LOG.md:10301
+	allowance := fixtureCommandTimeout
+	cold := f.packager == ""
+	if cold && runtime.GOOS == "darwin" && target == runtime.GOOS+"/"+runtime.GOARCH {
+		allowance = 150 * time.Second
+	}
+	started := time.Now()
+	defer func() {
+		AddReportEntry("fixture.native-image-setup", map[string]any{
+			"build_producer": cold, "target": target, "allowance_seconds": allowance.Seconds(),
+			"elapsed_seconds": time.Since(started).Seconds(),
+		}, ReportEntryVisibilityNever)
+	}()
+	return f.packageImageWithin(allowance, version, target, outputDirectory, selectedCompiler...)
 }
 
 // Keep the producer build and its child under one deadline, including cross-compilation.

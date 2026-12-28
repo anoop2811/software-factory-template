@@ -1,6 +1,6 @@
 # Developer capability roadmap
 
-**Next up: assess an existing project before changing it.** Start with
+**In progress · Assess a project before changing it.** Follow
 [F16, UX1 and UX2](../specs/006-project-readiness.md) in the proposed v0.5.0
 scope. The [user guide](https://softwareaifactory.sh/docs/#roadmap) separates
 what you can do today from what we plan to build.
@@ -22,7 +22,7 @@ original scope and completion percentages.
 
 | Order | Target | Feature | User experience | First useful result |
 |---|---|---|---|---|
-| 1 | v0.5.0 | F16 Engineering readiness assessment | UX1 Project health overview · UX2 Prioritized action inbox | **Draft.** Inspect existing tests, CI and agent setup without initialization. Explain the evidence, gaps and next step. |
+| 1 | v0.5.0 | F16 Engineering readiness assessment | UX1 Project health overview · UX2 Prioritized action inbox | **[25% · 1 of 4 milestones](../specs/006-project-readiness.md#12-success-metrics) · unreleased.** [CLI preview](CLI.md#inspect-a-project-before-setup-unreleased) reports manifest, test and CI indicators and suggests one next step. Client setup, JSON and both Console views remain planned. |
 | 2 | v0.5.0 | F1 Policy inspection and simulation | UX3 Interactive policy explorer | Select a client, role, file and action. Distinguish a predicted denial from a control observed in the client. |
 | 3 | v0.5.0 | F7 Verification evidence bundle | UX4 Inline failure investigation · UX5 Visual change comparison | Trace a requirement to the checked revision, diff, test outcome and remaining unknowns. Redact private data. |
 | 4 | v0.6.0 | F2 Human approval gates | UX6 Approval center · UX15 Local notification center | Pause before a consequential action. Show impact, request a decision and invalidate approval when the proposed change differs. |

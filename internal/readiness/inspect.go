@@ -134,13 +134,18 @@ func candidate(ctx context.Context, dir *os.File, name string, stat unix.Stat_t)
 }
 
 func unavailable(err error) Observation {
-	if errors.Is(err, context.DeadlineExceeded) {
-		return unknown("time limit")
-	}
 	if errors.Is(err, unix.ENOENT) {
 		return absent()
 	}
-	return unknown("linked or inaccessible path")
+	return probeFailure(err, "linked or inaccessible path")
+}
+
+// Interrupted probes must retain the stopping reason even mid-descent.
+func probeFailure(err error, reason string) Observation {
+	if errors.Is(err, context.DeadlineExceeded) || errors.Is(err, context.Canceled) {
+		return unknown("time limit")
+	}
+	return unknown(reason)
 }
 
 func workflows(ctx context.Context, dir *os.File) Observation {
@@ -151,7 +156,7 @@ func workflows(ctx context.Context, dir *os.File) Observation {
 		}
 		defer next.Close()
 		if nested, err := nestedCheckout(ctx, next); err != nil {
-			return unknown("inaccessible directory")
+			return probeFailure(err, "inaccessible directory")
 		} else if nested {
 			return absent()
 		}
@@ -231,7 +236,7 @@ func (s *search) inspect(dir *os.File, name string, depth int) Observation {
 	}
 	stat, err := metadata(ctx, dir, name)
 	if err != nil {
-		return unknown("inaccessible entry")
+		return probeFailure(err, "inaccessible entry")
 	}
 	switch stat.Mode & unix.S_IFMT {
 	case unix.S_IFREG:
@@ -252,12 +257,12 @@ func (s *search) inspect(dir *os.File, name string, depth int) Observation {
 		}
 		next, err := child(ctx, dir, name)
 		if err != nil {
-			return unknown("inaccessible directory")
+			return probeFailure(err, "inaccessible directory")
 		}
 		defer next.Close()
 		nested, err := nestedCheckout(ctx, next)
 		if err != nil {
-			return unknown("inaccessible directory")
+			return probeFailure(err, "inaccessible directory")
 		}
 		if nested {
 			return absent()

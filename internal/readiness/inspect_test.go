@@ -47,6 +47,7 @@ var _ = ginkgo.Describe("Inspection limits", func() {
 		Expect(r.Next.ID).To(Equal("inspect-gaps"))
 		s := search{ctx: expired, remaining: testEntries, tests: true}
 		Expect(s.find(nil, 0)).To(Equal(unknown("time limit")))
+		Expect(s.inspect(nil, "nested", 0)).To(Equal(unknown("time limit")))
 		Expect(workflows(expired, nil)).To(Equal(unknown("time limit")))
 		Expect(marker(expired, nil, "go.mod")).To(Equal(unknown("time limit")))
 		_, err := metadata(expired, nil, ".git")

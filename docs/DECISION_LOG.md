@@ -10336,3 +10336,9 @@ Preserve definite conflicts even when another marker is unknown. Never
 recommend a clone or installation path from inconclusive Factory evidence.
 Include a reason on every finding and test both output modes under the
 macOS network guard. See specs/006-project-readiness.md:43.
+
+[Review follow-up](https://github.com/anoop2811/software-factory-template/pull/233#issuecomment-8157798977).
+Give the network control and each report format an independent, cancellable
+process deadline. Parse stdout alone. Distinguish reviewing guidance from
+the effects of later setup, upgrade and doctor commands. Keep the first
+suggestion explicit and test its position in both formats.

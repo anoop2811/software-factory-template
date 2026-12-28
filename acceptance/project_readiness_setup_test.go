@@ -69,12 +69,24 @@ var _ = Describe("Project readiness assessment setup and JSON", func() {
 		Expect(report.Coverage).To(Equal(coverage))
 		Expect(text.stdout).To(ContainSubstring("Coverage: " + coverage))
 		var actions []string
-		for _, a := range report.Actions {
+		for i, a := range report.Actions {
+			heading := "Also worth checking"
+			if i == 0 {
+				heading = "Next step"
+			}
+			switch a.ID {
+			case "inspect-clone":
+				Expect(a.Impact).To(ContainSubstring("writes local runtime files"))
+			case "inspect-installation":
+				Expect(a.Impact).To(ContainSubstring("can run project code"))
+			case "inspect-setup":
+				Expect(a.Impact).To(ContainSubstring("can change shared files"))
+			}
 			Expect(a.Description).NotTo(BeEmpty())
 			Expect(a.Guide).To(HavePrefix("https://softwareaifactory.sh/docs/#"))
 			Expect(a.Impact).To(ContainSubstring("No project edits"))
 			var found bool
-			_, rest, found = strings.Cut(rest, a.Description+"\n"+a.Impact+"\n"+a.Guide+"\n")
+			_, rest, found = strings.Cut(rest, heading+"\n"+a.Description+"\n"+a.Impact+"\n"+a.Guide+"\n")
 			Expect(found).To(BeTrue(), a.ID)
 			actions = append(actions, a.ID)
 		}
@@ -179,7 +191,7 @@ var _ = Describe("Project readiness assessment setup and JSON", func() {
 	})
 	It("keeps help and diagnostics separate from machine output", func() {
 		repo = GinkgoT().TempDir()
-		Expect(run("--help").stdout).To(ContainSubstring("--json"))
+		Expect(run("--help").stdout).To(ContainSubstring("factory assess [--json | --help]"))
 		for _, args := range [][]string{{"--json", "--json"}, {"--json", "PRIVATE"}, {"--json=PRIVATE"}, {"--json", "__complete"}} {
 			result := run(args...)
 			Expect(result.status).To(Equal(2))

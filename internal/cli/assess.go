@@ -15,7 +15,7 @@ import (
 // The parent Cobra command owns dispatch. Admit only documented arguments,
 // including on completion/debug paths. specs/006-project-readiness.md:100
 func runAssess(ctx context.Context, args []string, out, diagnostic io.Writer) int {
-	const usage = "Usage: factory assess [--json] | factory assess --help\n"
+	const usage = "Usage: factory assess [--json | --help]\n"
 	machine := len(args) == 1 && args[0] == "--json"
 	switch {
 	case len(args) == 1 && (args[0] == "--help" || args[0] == "-h"):

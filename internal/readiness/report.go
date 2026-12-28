@@ -42,9 +42,18 @@ type Action struct {
 }
 
 func (r *Report) suggest(id, description, guide string) {
+	impact := "No project edits, code execution or model calls are needed for this inspection."
+	switch id {
+	case "inspect-setup":
+		impact += " Initializing or upgrading later can change shared files."
+	case "inspect-clone":
+		impact += " Restoring a runtime later uses the network and writes local runtime files."
+	case "inspect-installation":
+		impact += " Running doctor later can run project code."
+	}
 	r.Actions = append(r.Actions, Action{
 		ID: id, Description: description, Guide: "https://softwareaifactory.sh/docs/#" + guide,
-		Impact: "No project edits, code execution or model calls needed for this step.",
+		Impact: impact,
 	})
 }
 

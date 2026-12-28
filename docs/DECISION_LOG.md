@@ -10276,3 +10276,24 @@ Require Git-root admission before the timed evidence search. A caller can
 interrupt either stage. A scan deadline leaves unexamined indicators unknown.
 When several paths are inconclusive, use a consistent reason independent of
 directory order. See the [inspection contract](../specs/006-project-readiness.md#inspection-scope-and-limits).
+
+## Decision 229 (2026-12-28 UTC) — account for readiness coverage and bound CI image setup
+
+[Linux](https://github.com/anoop2811/software-factory-template/actions/runs/52240770269/job/161551700196)
+and [macOS](https://github.com/anoop2811/software-factory-template/actions/runs/52240770269/job/161551700260)
+discovered 3,619 and 3,620 acceptance cases against the previous 3,605.
+Pin the 14 common readiness cases and the macOS network guard separately
+in the base partition. Check their origin files as well as the existing
+disjoint union across all 16 partitions. Deriving expectations from the
+same discovery result could conceal a deleted case.
+
+In the [macOS release CI job](https://github.com/anoop2811/software-factory-template/actions/runs/52240770269/job/161551700276),
+both workers reached bundle publication and exhausted the 90-second
+fixture allowance within a second of each other. Neither had started
+the checkout behavior under test. Allow up to 150 seconds for the native
+checkout image on macOS only. Keep compilation and packaging under one
+deadline, record the allowance alongside elapsed time, and preserve process
+supervision, cleanup and independent checkouts. This narrowly supersedes
+[ADR 0151](adr/0151-reliable-ci-qualification.md#consistent-fixture-boundaries)
+for this fixture. Keep foreign-image setup, production timeouts, job and
+suite limits, worker counts and behavioral checks unchanged.

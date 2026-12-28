@@ -180,13 +180,19 @@ func (f *defaultInitFixtures) packageImageWithin(allowance time.Duration, versio
 // per docs/adr/0151-reliable-ci-qualification.md:104
 func fixtureNativeInstallationImage(source, revision, version, target, output string, selectedCompiler ...string) packaging.Result {
 	GinkgoHelper()
+	return fixtureNativeInstallationImageWithin(fixtureCommandTimeout, source, revision, version, target, output, selectedCompiler...)
+}
+
+// per docs/DECISION_LOG.md:10280
+func fixtureNativeInstallationImageWithin(allowance time.Duration, source, revision, version, target, output string, selectedCompiler ...string) packaging.Result {
+	GinkgoHelper()
 	work, err := os.MkdirTemp("", "factory-native-image-producer-")
 	Expect(err).NotTo(HaveOccurred())
 	DeferCleanup(cleanupFixtureDirectory, work)
 	producer := defaultInitFixtures{invoker: handoffReleaseImage{work: work}, source: source, revision: revision}
 	started := time.Now()
-	result := producer.packageImage(version, target, output, selectedCompiler...)
-	AddReportEntry("fixture.native-image-producer", map[string]any{"producer": producer.packager, "source": source, "revision": revision, "version": version, "target": target, "archive": result.Archive, "sha256": result.SHA256, "elapsed_seconds": time.Since(started).Seconds(), "selected_compiler": selectedCompiler}, ReportEntryVisibilityNever)
+	result := producer.packageImageWithin(allowance, version, target, output, selectedCompiler...)
+	AddReportEntry("fixture.native-image-producer", map[string]any{"producer": producer.packager, "source": source, "revision": revision, "version": version, "target": target, "archive": result.Archive, "sha256": result.SHA256, "elapsed_seconds": time.Since(started).Seconds(), "allowance_seconds": allowance.Seconds(), "selected_compiler": selectedCompiler}, ReportEntryVisibilityNever)
 	return result
 }
 

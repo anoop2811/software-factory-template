@@ -32,19 +32,27 @@ func Inspect(ctx context.Context) (Report, error) {
 	if err := ctx.Err(); err != nil {
 		return Report{}, err
 	}
-	scan, cancel := context.WithTimeout(ctx, 2*time.Second)
-	defer cancel()
 	dir, err := os.Open(".")
 	if err != nil {
 		return Report{}, errRoot
 	}
 	defer dir.Close()
-	if !ordinaryCheckout(scan, dir) {
-		if scan.Err() != nil {
-			return Report{}, scan.Err()
+	if !ordinaryCheckout(ctx, dir) {
+		if ctx.Err() != nil {
+			return Report{}, ctx.Err()
 		}
 		return Report{}, errRoot
 	}
+	scan, cancel := context.WithTimeout(ctx, 2*time.Second)
+	defer cancel()
+	report := collect(scan, dir)
+	if err := ctx.Err(); err != nil {
+		return Report{}, err
+	}
+	return report, nil
+}
+
+func collect(scan context.Context, dir *os.File) Report {
 	var findings []Finding
 	for _, indicator := range []struct{ id, name string }{
 		{"go", "go.mod"}, {"node", "package.json"}, {"typescript", "tsconfig.json"}, {"java", "pom.xml"},
@@ -55,10 +63,7 @@ func Inspect(ctx context.Context) (Report, error) {
 	tests := search{ctx: scan, remaining: testEntries, tests: true}
 	findings = append(findings, Finding{"tests", "Tests", "Test files", tests.find(dir, 0)},
 		Finding{"github-actions", "CI", "GitHub Actions workflows", ci})
-	if err := ctx.Err(); err != nil {
-		return Report{}, err
-	}
-	return summarize(findings), nil
+	return summarize(findings)
 }
 
 // Descend a single component at a time. Never resolve a repository-provided
@@ -103,9 +108,6 @@ func ordinaryCheckout(ctx context.Context, dir *os.File) bool {
 }
 
 func marker(ctx context.Context, dir *os.File, name string) Observation {
-	if ctx.Err() != nil {
-		return unknown("time limit")
-	}
 	stat, err := metadata(ctx, dir, name)
 	if err != nil {
 		return unavailable(err)
@@ -141,9 +143,6 @@ func unavailable(err error) Observation {
 
 func workflows(ctx context.Context, dir *os.File) Observation {
 	for _, name := range []string{".github", "workflows"} {
-		if ctx.Err() != nil {
-			return unknown("time limit")
-		}
 		next, err := child(ctx, dir, name)
 		if err != nil {
 			return unavailable(err)
@@ -181,6 +180,14 @@ type search struct {
 	tests     bool
 }
 
+// Tie-break on the fixed reason labels, never the order returned by the filesystem.
+func mergeUnknown(current, next Observation) Observation {
+	if next.Status == Unknown && (current.Status != Unknown || next.Reason < current.Reason) {
+		return next
+	}
+	return current
+}
+
 // Readdirnames batches bound memory even in a single very wide directory.
 func (s *search) find(dir *os.File, depth int) Observation {
 	result := absent()
@@ -204,9 +211,7 @@ func (s *search) find(dir *os.File, depth int) Observation {
 			if o.Status == Present {
 				return o
 			}
-			if o.Status == Unknown {
-				result = o
-			}
+			result = mergeUnknown(result, o)
 		}
 		if errors.Is(err, io.EOF) {
 			return result

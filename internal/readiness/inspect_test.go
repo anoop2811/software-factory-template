@@ -30,9 +30,21 @@ var _ = ginkgo.Describe("Inspection limits", func() {
 			Expect(s.find(dir, 0)).To(Equal(want))
 		}
 	})
+	ginkgo.It("keeps the same reason when siblings are listed in opposite orders", func() {
+		a, b := unknown("depth limit"), unknown("unreadable file")
+		Expect(mergeUnknown(a, b)).To(Equal(mergeUnknown(b, a)))
+		Expect(mergeUnknown(absent(), b)).To(Equal(b))
+		Expect(mergeUnknown(a, absent())).To(Equal(a))
+	})
 	ginkgo.It("stops probes on budget expiry and discards the report on caller cancellation", func() {
 		expired, stop := context.WithDeadline(context.Background(), time.Now().Add(-time.Second))
 		defer stop()
+		r := collect(expired, nil)
+		Expect(r.Findings).To(HaveLen(6))
+		for _, f := range r.Findings {
+			Expect(f.Observation).To(Equal(unknown("time limit")))
+		}
+		Expect(r.Next.ID).To(Equal("inspect-gaps"))
 		s := search{ctx: expired, remaining: testEntries, tests: true}
 		Expect(s.find(nil, 0)).To(Equal(unknown("time limit")))
 		Expect(workflows(expired, nil)).To(Equal(unknown("time limit")))

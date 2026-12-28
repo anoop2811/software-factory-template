@@ -127,10 +127,11 @@ before `.java`. Skip nested Git checkouts and directories named `.git`,
 
 Allow 512 workflow entries and 20,000 entries across the test search down
 to 12 directory levels. Stop each search on the first confirmed match.
-Use a shared two-second deadline checked between filesystem operations.
-A link, special file, read error, exhausted limit or matching file larger
-than 1 MiB makes an otherwise inconclusive search unknown. Keep confirmed
-matches. Caller cancellation aborts the report. See Decision 228.
+After validating the Git root, share a two-second budget across all searches.
+Check it between filesystem operations. A link, special file, directory or
+metadata error, missing read permission, exhausted limit or matching file
+over 1 MiB makes an inconclusive search unknown. Keep confirmed matches.
+Caller cancellation aborts either stage. See Decision 228.
 
 ## 11. Decision Record
 

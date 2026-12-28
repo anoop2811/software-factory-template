@@ -10342,3 +10342,12 @@ Give the network control and each report format an independent, cancellable
 process deadline. Parse stdout alone. Distinguish reviewing guidance from
 the effects of later setup, upgrade and doctor commands. Keep the first
 suggestion explicit and test its position in both formats.
+
+## Decision 231 (2026-12-28 UTC) — publish a complete Git child ID before signalling
+
+The [macOS metrics cancellation case](https://github.com/anoop2811/software-factory-template/actions/runs/52343424808/job/161897960682)
+read an empty file before the writer published its PID. Reuse the report
+fixture's same-directory rename for both Git children. This applies
+docs/adr/0148-transactional-installed-ci-migration.md:376 to the sibling test.
+Keep the wait bounds, signals, exit status, child cleanup and no-publication
+checks unchanged. No runtime behavior changes.

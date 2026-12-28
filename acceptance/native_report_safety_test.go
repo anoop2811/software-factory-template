@@ -149,13 +149,10 @@ var _ = Describe("Native Go report safety", func() {
 	})
 	DescribeTable("cancels an observed Git discovery child", func(signal syscall.Signal) {
 		root, cwd, environment := reportFixture()
-		bin := filepath.Join(cwd, "bin")
-		marker := filepath.Join(cwd, "git-pid")
-		// per docs/adr/0148-transactional-installed-ci-migration.md:376
-		writeFixture(filepath.Join(bin, "git"), []byte("#!/bin/bash\nset -eu\nprintf '%s' \"$$\" > \"$REPORT_PID_MARKER.pending\"\n/bin/mv \"$REPORT_PID_MARKER.pending\" \"$REPORT_PID_MARKER\"\nexec /bin/sleep 30\n"), 0700)
+		marker, environment := blockingGitFixture(cwd, environment)
 		ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 		command := exec.CommandContext(ctx, filepath.Join(root, "factory"), "report") // #nosec G204 -- compiled fixture.
-		command.Dir, command.Env = cwd, append(environment, "PATH="+bin, "REPORT_PID_MARKER="+marker)
+		command.Dir, command.Env = cwd, environment
 		var stderr bytes.Buffer
 		command.Stderr = &stderr
 		Expect(command.Start()).To(Succeed())
@@ -185,3 +182,18 @@ var _ = Describe("Native Go report safety", func() {
 		pid = 0
 	}, Entry("SIGINT", syscall.SIGINT), Entry("SIGTERM", syscall.SIGTERM))
 })
+
+// Publish only the complete PID. File creation can precede the first write.
+// per docs/adr/0148-transactional-installed-ci-migration.md:376
+func blockingGitFixture(cwd string, environment []string) (string, []string) {
+	GinkgoHelper()
+	bin := filepath.Join(cwd, "blocked-git")
+	marker := filepath.Join(cwd, "git-pid")
+	writeFixture(filepath.Join(bin, "git"), []byte(`#!/bin/bash
+set -eu
+printf '%s' "$$" > "$TEST_GIT_PID.pending"
+/bin/mv "$TEST_GIT_PID.pending" "$TEST_GIT_PID"
+exec /bin/sleep 30
+`), 0700)
+	return marker, append(environment, "PATH="+bin, "TEST_GIT_PID="+marker)
+}

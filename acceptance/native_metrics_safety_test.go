@@ -266,12 +266,10 @@ var _ = Describe("Native Go metrics publication safety", func() {
 	})
 	DescribeTable("cancels an observed Git child before publication", func(signal syscall.Signal) {
 		root, cwd, environment := metricsFixture()
-		bin := filepath.Join(cwd, "blocked-git")
-		marker := filepath.Join(cwd, "git-pid")
-		writeFixture(filepath.Join(bin, "git"), []byte("#!/bin/bash\nprintf '%s' \"$$\" > \"$METRICS_PID_MARKER\"\nexec /bin/sleep 30\n"), 0700)
+		marker, environment := blockingGitFixture(cwd, environment)
 		ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 		command := exec.CommandContext(ctx, filepath.Join(root, "factory"), "metrics", "--html", "--no-open") // #nosec G204 -- compiled fixture.
-		command.Dir, command.Env = cwd, append(environment, "PATH="+bin, "METRICS_PID_MARKER="+marker)
+		command.Dir, command.Env = cwd, environment
 		var stderr bytes.Buffer
 		command.Stderr = &stderr
 		Expect(command.Start()).To(Succeed())

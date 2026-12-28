@@ -116,6 +116,8 @@ only. A later write action needs a separate authorization design.
 
 ## 10. Open Questions
 
+### Inspection scope and limits
+
 The first CLI slice accepts ordinary Git roots with a local `.git` directory,
 regular `HEAD` and local `objects` and `refs` directories. Linked worktrees
 and other Git layouts need separate support. Use metadata only. Inspect the
@@ -125,13 +127,15 @@ js/jsx/ts/tsx extensions, and Java names ending in Test, Tests, IT or ITCase
 before `.java`. Skip nested Git checkouts and directories named `.git`,
 `.factory`, `node_modules`, `vendor`, `target`, `build`, `dist` or `coverage`.
 
-Allow 512 workflow entries and 20,000 entries across the test search down
+Allow 512 direct entries inside the workflows directory. Count all names,
+including non-YAML files. Allow 20,000 entries across the test search down
 to 12 directory levels. Stop each search on the first confirmed match.
 After validating the Git root, share a two-second budget across all searches.
 Check it between filesystem operations. A link, special file, directory or
 metadata error, missing read permission, exhausted limit or matching file
 over 1 MiB makes an inconclusive search unknown. Keep confirmed matches.
-Caller cancellation aborts either stage. See Decision 228.
+A deadline or entry limit that stops the search takes priority over individual
+path errors. Caller cancellation aborts either stage. See Decision 228.
 
 ## 11. Decision Record
 

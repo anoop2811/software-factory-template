@@ -24,7 +24,7 @@ var _ = Describe("Project readiness assessment network boundary", func() {
 		probe := exec.CommandContext(ctx, "/usr/bin/sandbox-exec", "-p", policy, "/usr/bin/nc", "-z", "-w", "1", "127.0.0.1", "1")
 		Expect(probe.Run()).To(HaveOccurred())
 		Expect(ctx.Err()).NotTo(HaveOccurred())
-		Expect(probe.ProcessState).NotTo(BeNil())
+		Expect(probe.ProcessState).NotTo(BeNil(), "the macOS network-denial test requires sandbox-exec")
 		Expect(probe.ProcessState.Sys().(syscall.WaitStatus).Signal()).To(Equal(syscall.SIGKILL))
 		cmd := exec.CommandContext(ctx, "/usr/bin/sandbox-exec", "-p", policy, filepath.Join(bin, "factory"), "assess") // #nosec G204 -- test-owned binary and fixed sandbox policy.
 		cmd.Dir = repo

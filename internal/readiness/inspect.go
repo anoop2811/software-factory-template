@@ -27,14 +27,14 @@ var (
 )
 
 // Inspect returns partial observations on scan limits, but no report on interruption.
-// specs/006-project-readiness.md:119
+// specs/006-project-readiness.md:121
 func Inspect(ctx context.Context) (Report, error) {
 	if err := ctx.Err(); err != nil {
 		return Report{}, err
 	}
 	dir, err := os.Open(".")
 	if err != nil {
-		return Report{}, errRoot
+		return Report{}, errors.New("cannot open the current directory for inspection")
 	}
 	defer dir.Close()
 	if !ordinaryCheckout(ctx, dir) {
@@ -125,6 +125,8 @@ func candidate(ctx context.Context, dir *os.File, name string, stat unix.Stat_t)
 	if ctx.Err() != nil {
 		return unknown("time limit")
 	}
+	// Treat mode 000 as unreadable even for a privileged caller. The access
+	// check also covers permissions for the current user and filesystem ACLs.
 	if stat.Mode&0444 == 0 || unix.Faccessat(int(dir.Fd()), name, unix.R_OK, unix.AT_SYMLINK_NOFOLLOW) != nil {
 		return unknown("unreadable file")
 	}
@@ -208,7 +210,7 @@ func (s *search) find(dir *os.File, depth int) Observation {
 			}
 			s.remaining--
 			o := s.inspect(dir, name, depth)
-			if o.Status == Present {
+			if o.Status == Present || o.Reason == "entry limit" || o.Reason == "time limit" {
 				return o
 			}
 			result = mergeUnknown(result, o)

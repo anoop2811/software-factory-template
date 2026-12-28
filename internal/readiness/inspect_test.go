@@ -16,7 +16,7 @@ func TestReadiness(t *testing.T) {
 	ginkgo.RunSpecs(t, "Read-only project inspection")
 }
 
-// specs/006-project-readiness.md:128
+// specs/006-project-readiness.md:130
 var _ = ginkgo.Describe("Inspection limits", func() {
 	ginkgo.It("uses one entry budget across nested directories including skipped names", func() {
 		Expect(testEntries).To(Equal(20_000))

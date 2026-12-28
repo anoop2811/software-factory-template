@@ -37,10 +37,12 @@ printing private paths or reading file contents. It runs no project commands,
 writes no history and makes no model or network calls.
 
 The scan skips dependencies, generated directories and nested Git checkouts.
-After Git-root validation, it stops at 20,000 test-search entries, 12 directory levels, 512 workflow
-entries or a two-second budget checked between filesystem operations.
-Read access is checked by permission only. File contents can still be invalid.
-See the [exact patterns, exclusions and 1 MiB limit](../specs/006-project-readiness.md#10-open-questions).
+Once the Git root is confirmed, the search covers up to 20,000 test-search
+entries, 12 directory levels and 512 entries inside the workflows directory.
+It checks a shared two-second budget between filesystem operations.
+Factory checks whether you have permission to read a matching file. It never
+opens that file to check the contents.
+See the [exact patterns, exclusions and 1 MiB limit](../specs/006-project-readiness.md#inspection-scope-and-limits).
 Linked worktrees and Git roots without a local `.git` directory are unsupported.
 Exit 0 includes incomplete observations. Exit 1 means assessment failed or
 was interrupted. Exit 2 means incorrect usage. JSON and Console support are planned.

@@ -10268,11 +10268,11 @@ never a readiness score or a test result. Keep a missing observation distinct
 from a search that could not finish.
 
 The scope and limits are in specs/006-project-readiness.md:65 and
-specs/006-project-readiness.md:119. Client setup, JSON and the Console follow
+specs/006-project-readiness.md:121. Client setup, JSON and the Console follow
 in separate changes. The published v0.4.2 CLI is unchanged.
 
 Decision 228 clarification after [review of the first milestone](https://github.com/anoop2811/software-factory-template/pull/232#issuecomment-8141463745).
 Require Git-root admission before the timed evidence search. A caller can
 interrupt either stage. A scan deadline leaves unexamined indicators unknown.
 When several paths are inconclusive, use a consistent reason independent of
-directory order. See the [inspection contract](../specs/006-project-readiness.md#10-open-questions).
+directory order. See the [inspection contract](../specs/006-project-readiness.md#inspection-scope-and-limits).

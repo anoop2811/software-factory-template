@@ -10382,3 +10382,9 @@ Reject hidden completion with the overview before Cobra can create a debug
 file. Recheck the Git root on every scan, so losing it never serves new
 evidence. Label any previous result and allow a retry after restoration.
 Use the report category as a fallback heading for future groups.
+
+Decision 232 source qualification. In the private compiler fixture, include
+regular HTML, JS, CSS and notice files directly under the Console web
+directory alongside the current Go sources. This keeps both views buildable
+without a second list of asset names. Keep the baseline and the runtime
+asset allowlist unchanged. See docs/adr/0126-go-source-launcher-and-direct-init-upgrade.md:56.

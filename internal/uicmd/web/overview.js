@@ -49,7 +49,7 @@ function renderFindings() {
   const sections = new Map();
   for (const f of report.findings) {
     if (filter !== 'all' && f.status !== filter) continue;
-    const name = groups[f.category];
+    const name = Object.hasOwn(groups,f.category) ? groups[f.category] : f.category || 'Other evidence';
     if (!sections.has(name)) {
       const section = node('section');
       section.append(node('h2',name));

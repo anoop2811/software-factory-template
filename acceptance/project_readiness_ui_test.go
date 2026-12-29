@@ -28,6 +28,7 @@ var _ = Describe("Project readiness assessment Console", func() {
 		help := invoke(bin, repo, "factory", "", "ui", "--assess", "--help")
 		Expect(help.status).To(BeZero())
 		Expect(help.stdout).To(ContainSubstring("--assess"))
+		Expect(invoke(bin, repo, "factory", "", "ui", "--assess=true", "--help").status).To(BeZero())
 		for _, args := range [][]string{{"--assess", "--history"}, {"--no-history", "--assess"}, {"--assess", "--assess"}, {"--assess=false"}, {"--assess", "PRIVATE"}, {"__complete", "--assess", ""}, {"--assess", "__completeNoDesc", "PRIVATE"}} {
 			out := invoke(bin, repo, "factory", "", append([]string{"ui"}, args...)...)
 			Expect(out.status).To(Equal(2), "%v", args)
@@ -43,7 +44,7 @@ var _ = Describe("Project readiness assessment Console", func() {
 		Expect(out.stdout).To(BeEmpty())
 		Expect(installationSnapshot(repo)).To(Equal(before))
 	})
-	DescribeTable("serves matching, refreshable evidence without touching the checkout", func(ctx SpecContext, history bool) {
+	DescribeTable("serves matching, refreshable evidence without touching the checkout", func(ctx SpecContext, history bool, flag string) {
 		bin, repo := fixture()
 		orchestrationGit(repo, "init", "-q")
 		put := func(name string, data []byte) { writeFixture(filepath.Join(repo, name), data, 0600) }
@@ -63,7 +64,7 @@ var _ = Describe("Project readiness assessment Console", func() {
 			writeFixture(filepath.Join(repo, "git"), []byte("#!/bin/sh\n: > EXECUTED\nexit 1\n"), 0700)
 		}
 		before, times := installationSnapshot(repo), assessmentTimes(repo)
-		session, base := startReadinessConsole(ctx, bin, repo, true)
+		session, base := startReadinessConsole(ctx, bin, repo, flag)
 		client := &http.Client{Timeout: 5 * time.Second, Transport: &http.Transport{DisableKeepAlives: true}}
 		get := func(method, path, host, origin, site string, status int) string {
 			GinkgoHelper()
@@ -108,6 +109,10 @@ var _ = Describe("Project readiness assessment Console", func() {
 		compare()
 		Expect(installationSnapshot(repo)).To(Equal(before))
 		Expect(assessmentTimes(repo)).To(Equal(times))
+		gitDir := filepath.Join(repo, ".git")
+		Expect(os.Rename(gitDir, gitDir+"-saved")).To(Succeed())
+		get("GET", path, "", "", "", 503)
+		Expect(os.Rename(gitDir+"-saved", gitDir)).To(Succeed())
 		put("PRIVATE_test.go", nil)
 		Expect(os.Symlink("PRIVATE", filepath.Join(repo, "opencode.json"))).To(Succeed())
 		before, times = installationSnapshot(repo), assessmentTimes(repo)
@@ -117,18 +122,19 @@ var _ = Describe("Project readiness assessment Console", func() {
 		Eventually(session, 5*time.Second).Should(gexec.Exit(0))
 		Expect(installationSnapshot(repo)).To(Equal(before))
 		Expect(assessmentTimes(repo)).To(Equal(times))
+		Expect(filepath.Join(repo, "EXECUTED")).NotTo(BeAnExistingFile())
 		if history {
 			checkBoard(ctx, bin, repo)
 		}
-	}, Entry("without Factory state", false), Entry("with existing history and dirty files", true))
+	}, Entry("without Factory state", false, "--assess"), Entry("with existing history and dirty files", true, "--assess=true"))
 })
 
-func startReadinessConsole(ctx context.Context, bin, repo string, assess bool) (*gexec.Session, *url.URL) {
+func startReadinessConsole(ctx context.Context, bin, repo, flag string) (*gexec.Session, *url.URL) {
 	GinkgoHelper()
 	program := filepath.Join(bin, "factory")
 	args := []string{"ui"}
-	if assess {
-		args = append(args, "--assess")
+	if flag != "" {
+		args = append(args, flag)
 		if runtime.GOOS == "darwin" {
 			args = append(overviewSandbox(ctx, repo), append([]string{program}, args...)...)
 			program = "/usr/bin/sandbox-exec"
@@ -179,7 +185,7 @@ func overviewSandbox(ctx context.Context, repo string) []string {
 // Load a genuine database through the ordinary board before and after assessment.
 func checkBoard(ctx context.Context, bin, repo string) {
 	GinkgoHelper()
-	proc, base := startReadinessConsole(ctx, bin, repo, false)
+	proc, base := startReadinessConsole(ctx, bin, repo, "")
 	client := &http.Client{Timeout: 5 * time.Second, Transport: &http.Transport{DisableKeepAlives: true}}
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, base.String()+"snapshot", nil)
 	Expect(err).NotTo(HaveOccurred())

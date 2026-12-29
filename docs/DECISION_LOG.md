@@ -10375,3 +10375,10 @@ sessions with real history. On macOS, deny both outbound connections and
 reads of the activity files, with controls proving the guard fires. Preserve
 keyboard focus as well as expansion during delayed refreshes, and make
 startup errors interruptible when stderr is full.
+
+Decision 232 review. Accept the explicit true spelling of the overview
+flag and keep false, duplicate and mixed invocations from starting history.
+Reject hidden completion with the overview before Cobra can create a debug
+file. Recheck the Git root on every scan, so losing it never serves new
+evidence. Label any previous result and allow a retry after restoration.
+Use the report category as a fallback heading for future groups.

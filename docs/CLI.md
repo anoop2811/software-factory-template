@@ -72,7 +72,8 @@ to yourself. Anyone who can reach the local listener with it can see the report.
    CI service can have a working pipeline without a GitHub Actions file.
 3. Select a row or press Tab and Enter to see the evidence and why it matters.
    Press Enter again to collapse it. **Rescan** refreshes the report on demand.
-   A failed refresh labels the previous results so you know they may be stale.
+   Each scan checks the Git root again. If it becomes unavailable, the page
+   labels the previous results as stale. Restore the checkout and rescan.
 4. Stop with Ctrl+C. For managed runs and usage, start the regular
    [Console board](#factory-console) separately.
 

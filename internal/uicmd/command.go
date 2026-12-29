@@ -52,7 +52,11 @@ func Run(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 	// Guard before Cobra can handle hidden completion or accept --assess=false
 	// and accidentally launch the history writer. docs/DECISION_LOG.md:10355
 	for _, arg := range args {
-		if arg == "__complete" || arg == "__completeNoDesc" || (strings.HasPrefix(arg, "--assess") && !overviewArgs(args)) {
+		if arg == "__complete" || arg == "__completeNoDesc" {
+			_ = output.WriteEvent(ctx, stderr, []byte("factory ui: shell completion is unavailable for this command\n"))
+			return status
+		}
+		if strings.HasPrefix(arg, "--assess") && !overviewArgs(args) {
 			_ = output.WriteEvent(ctx, stderr, []byte("factory ui: use factory ui --assess alone for the project overview\n"))
 			return status
 		}
@@ -90,14 +94,15 @@ func Run(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 }
 
 func overviewArgs(args []string) bool {
+	enabled := func(s string) bool { return s == "--assess" || s == "--assess=true" }
 	if len(args) == 1 {
-		return args[0] == "--assess"
+		return enabled(args[0])
 	}
 	if len(args) != 2 {
 		return false
 	}
 	help := func(s string) bool { return s == "--help" || s == "-h" }
-	return args[0] == "--assess" && help(args[1]) || args[1] == "--assess" && help(args[0])
+	return enabled(args[0]) && help(args[1]) || enabled(args[1]) && help(args[0])
 }
 
 func serve(ctx context.Context, out io.Writer, days int, assess bool) error {

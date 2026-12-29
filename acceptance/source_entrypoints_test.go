@@ -53,21 +53,19 @@ func newSourceEntrypointFixture() sourceEntrypointFixture {
 	// Current source proof uses current readers/helpers and their native closure.
 	// per docs/adr/0137-go-source-shared-helpers.md:77
 	sourceHelperLibraryAssets(root)
-	// Include the embedded web assets in the private source compiler fixture.
-	// specs/004-factory-console.md:44
-	for _, asset := range []string{"index.html", "console.css", "console.js", "NOTICE.txt"} {
-		path := filepath.Join("internal", "uicmd", "web", asset)
-		data, err := os.ReadFile(filepath.Join(repository, path))
-		Expect(err).NotTo(HaveOccurred())
-		writeFixture(filepath.Join(root, path), data, 0644)
-	}
+	// Copy the Console's static build inputs without duplicating its filenames.
+	// specs/006-project-readiness.md:46
+	web := filepath.Join(repository, "internal", "uicmd", "web")
 	for _, directory := range []string{"cmd", "internal"} {
 		origin := filepath.Join(repository, directory)
 		Expect(filepath.WalkDir(origin, func(path string, entry fs.DirEntry, walkErr error) error {
 			if walkErr != nil {
 				return walkErr
 			}
-			if entry.IsDir() || !strings.HasSuffix(path, ".go") || strings.HasSuffix(path, "_test.go") {
+			source := strings.HasSuffix(path, ".go") && !strings.HasSuffix(path, "_test.go")
+			asset := filepath.Dir(path) == web && (entry.Name() == "NOTICE.txt" ||
+				strings.HasSuffix(path, ".css") || strings.HasSuffix(path, ".html") || strings.HasSuffix(path, ".js"))
+			if !entry.Type().IsRegular() || (!source && !asset) {
 				return nil
 			}
 			relative, err := filepath.Rel(repository, path)

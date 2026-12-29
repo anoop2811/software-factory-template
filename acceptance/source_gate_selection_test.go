@@ -1122,7 +1122,8 @@ exit 3
 		// Pin the cross-platform cases independently of the Darwin-only network guard.
 		// per docs/DECISION_LOG.md:10280
 		// per docs/DECISION_LOG.md:10313
-		readinessOrigins := map[string]int{"project_readiness_test.go": 14, "project_readiness_setup_test.go": 6}
+		// per docs/DECISION_LOG.md:10355
+		readinessOrigins := map[string]int{"project_readiness_test.go": 14, "project_readiness_setup_test.go": 6, "project_readiness_ui_test.go": 3}
 		if runtime.GOOS == "darwin" {
 			readinessOrigins["project_readiness_darwin_test.go"] = 1
 		}

@@ -1,0 +1,76 @@
+.wrap {max-width:1160px}
+.bar {padding-block:10px}
+.brand {font-size:1.1rem;letter-spacing:-.025em;font-weight:650}
+.privacy,.heading,#rescan,#next,.state,summary,#filters button {display:flex;align-items:center;gap:8px}
+.privacy {margin-right:10px}
+.privacy svg {width:14px}
+.heading {justify-content:space-between;padding-block:30px 22px}
+h1 {font-size:1.75rem}
+#status {font-size:.85rem;color:var(--muted);margin-top:6px}
+#rescan,#copy {justify-content:center;padding:9px 15px;font-size:.87rem;font-weight:600}
+#rescan {color:light-dark(white,#171532);background:var(--brand);border-color:transparent}
+#rescan:hover {background:light-dark(#3935a8,#c5c4ff)}
+#rescan[aria-disabled=true] {cursor:wait;opacity:.72}
+#warning {margin:0 0 18px}
+#report {display:grid;grid-template-columns:minmax(0,1fr) minmax(310px,33%);align-items:start;gap:32px}
+aside {grid-column:2;grid-row:1;position:sticky;top:20px}
+.advice {background:var(--selected);border-radius:14px;padding:24px}
+#next {font-size:.93rem;color:var(--brand)}
+#action {font-size:1.27rem;margin:18px 0 8px;text-wrap:balance}
+.advice p,.scope p {line-height:1.55}
+#impact {border-top:1px solid color-mix(in srgb,var(--brand) 19%,transparent);margin:16px 0;padding-top:14px;color:var(--muted);font-size:.84rem}
+#copy {color:var(--brand);border-color:transparent}
+#copy:hover {border-color:var(--brand)}
+#feedback {font-size:.8rem;margin-left:8px}
+#guide {display:block;margin-top:8px;user-select:all}
+.scope {margin:10px 5px}
+.scope summary {font-weight:600;justify-content:space-between}
+.scope p {font-size:.86rem;color:var(--muted);margin-bottom:10px}
+#evidence {min-width:0;grid-column:1;grid-row:1}
+#filters {display:flex;gap:5px;flex-wrap:wrap;margin-bottom:14px}
+#filters button {font-size:.86rem;color:var(--muted);border-color:transparent;background:none;padding:7px 10px;gap:6px}
+#filters button:disabled {cursor:default;opacity:1}
+#filters button span {font-size:.79rem;font-weight:600}
+#filters button:hover:enabled {background:var(--paper)}
+#filters button[aria-pressed=true] {background:var(--paper);color:var(--brand);border-color:var(--edge);font-weight:650}
+#groups {background:var(--paper);border:1px solid var(--rule);border-radius:13px}
+#groups h2 {background:var(--soft);font-weight:640;font-size:.9rem;padding:10px 18px;letter-spacing:0}
+#groups section:first-child h2 {border-radius:12px 12px 0 0}
+#groups section+section {border-top:1px solid var(--rule)}
+#groups details {border-top:1px solid var(--rule)}
+summary {cursor:pointer;padding:11px 18px;min-height:44px;list-style:none;gap:15px}
+summary::-webkit-details-marker {display:none}
+summary::after {content:"";width:7px;height:7px;flex:none;border:solid var(--muted);border-width:0 1.6px 1.6px 0;transform:rotate(-45deg);margin-right:3px}
+details[open] summary::after {transform:rotate(45deg)}
+summary:focus-visible {outline-offset:-3px}
+summary:hover,details[open] summary {color:var(--brand)}
+.scope summary {padding-inline:2px}
+.state {margin-left:auto;color:var(--muted);font-size:.82rem;white-space:nowrap;gap:7px}
+.state::before {content:"";width:6px;height:6px;border:1px solid currentColor;border-radius:50%}
+.present {color:var(--green)}
+.unknown,summary small {color:var(--amber)}
+.present::before,.unknown::before {background:currentColor}
+summary small {display:block;font-size:.8rem;margin-top:3px}
+#groups details div {padding:0 18px 16px;color:var(--muted);font-size:.86rem;max-width:74ch}
+#groups code {color:var(--ink);background:var(--soft);padding:3px 5px;border-radius:4px}
+#groups p {margin-top:8px}
+@media(max-width:820px) {
+  #report {display:block}
+  aside {position:static}
+  .advice {padding:18px}
+  #action {margin-top:10px}
+  #impact {padding-top:9px;margin:10px 0}
+  #filters {margin:12px 0}
+  #filters button,#copy,#rescan {min-height:44px}
+  .heading {padding-block:20px 16px}
+  h1 {font-size:1.38rem}
+}
+@media(max-width:540px) {
+  .privacy {display:none}
+  .bar {min-height:54px;padding-block:6px}
+  #filters {display:grid;grid-template-columns:repeat(2,1fr)}
+  #filters button {justify-content:space-between;border-color:var(--rule)}
+  summary {gap:8px;padding:12px}
+  #groups h2 {padding-inline:12px}
+  #rescan {padding-inline:10px}
+}

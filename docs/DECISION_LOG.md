@@ -10351,3 +10351,40 @@ fixture's same-directory rename for both Git children. This applies
 docs/adr/0148-transactional-installed-ci-migration.md:376 to the sibling test.
 Keep the wait bounds, signals, exit status, child cleanup and no-publication
 checks unchanged. No runtime behavior changes.
+
+## Decision 232 (2026-12-29 UTC) — inspect project evidence in a private Console
+
+Serve `factory ui --assess` as a separate mode on the existing loopback
+server. Check the Git root before listening. Require the explicit standalone
+flag, reject history options, and keep completion requests out of the inner
+command. Reuse the capability URL, host and origin checks, no-store policy
+and single-reader limit. Never start the history recorder or read activity
+stores for this mode. See specs/006-project-readiness.md:55 and
+specs/004-factory-console.md:44.
+
+Each user-requested scan returns the same in-memory report as
+`factory assess --json`. Keep the report order and show its first action,
+the limits of that advice and expandable findings. Indicate an incomplete
+scan separately from a failed refresh. Only explicit refreshes rescan.
+Guide addresses are text for copying, so the page needs no external
+requests. Keep other actions for the separate inbox milestone.
+See specs/006-project-readiness.md:46 and specs/006-project-readiness.md:157.
+
+Decision 232 clarification. Test the new mode between two ordinary Console
+sessions with real history. On macOS, deny both outbound connections and
+reads of the activity files, with controls proving the guard fires. Preserve
+keyboard focus as well as expansion during delayed refreshes, and make
+startup errors interruptible when stderr is full.
+
+Decision 232 review. Accept the explicit true spelling of the overview
+flag and keep false, duplicate and mixed invocations from starting history.
+Reject hidden completion with the overview before Cobra can create a debug
+file. Recheck the Git root on every scan, so losing it never serves new
+evidence. Label any previous result and allow a retry after restoration.
+Use the report category as a fallback heading for future groups.
+
+Decision 232 source qualification. In the private compiler fixture, include
+regular HTML, JS, CSS and notice files directly under the Console web
+directory alongside the current Go sources. This keeps both views buildable
+without a second list of asset names. Keep the baseline and the runtime
+asset allowlist unchanged. See docs/adr/0126-go-source-launcher-and-direct-init-upgrade.md:56.

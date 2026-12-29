@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Project overview · Factory Console</title>
+  <link rel="stylesheet" href="console.css">
+  <link rel="stylesheet" href="overview.css">
+  <script defer src="overview.js"></script>
+</head>
+<body>
+  <header><div class="wrap bar">
+    <div class="brand">
+      <svg viewBox="0 0 32 32" fill="currentColor" aria-hidden="true">
+        <path d="M2 9 16 2l14 7-14 7z"/><path opacity=".75" d="m2 13 14 7 14-7v5l-14 7-14-7z"/><path opacity=".48" d="m2 22 14 7 14-7v3l-14 7-14-7z"/>
+      </svg>
+      Factory Console
+    </div>
+    <div class="sync">
+      <span class="privacy"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>Local only</span>
+      <button id="theme" aria-label="Switch theme">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path fill="currentColor" d="M12 3a9 9 0 0 0 0 18Z"/></svg><span>Theme</span>
+      </button>
+    </div>
+  </div></header>
+  <main class="wrap">
+    <div class="heading">
+      <div>
+        <h1>Project overview</h1>
+        <p id="status" role="status">Inspecting project files…</p>
+      </div>
+      <button id="rescan"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 4v6h-6M4 20v-6h6M4 9a8.5 8.5 0 0 1 16 0M20 15a8.5 8.5 0 0 1-16 0"/></svg>Rescan</button>
+    </div>
+    <noscript>Use factory assess in your terminal to see this report without JavaScript.</noscript>
+    <div id="warning" role="alert" hidden></div>
+    <div id="report" hidden>
+      <aside aria-labelledby="next">
+        <section class="advice">
+          <h2 id="next"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V12a5 5 0 0 1 5-5h11M14 1l6 6-6 6"/></svg>First step</h2>
+          <h3 id="action"></h3>
+          <p id="description"></p>
+          <p id="impact"></p>
+          <button id="copy">Copy guide link</button>
+          <code id="guide" hidden></code>
+          <span id="feedback" role="status"></span>
+        </section>
+        <details class="scope">
+          <summary>What did Factory check?</summary>
+          <p id="scope"></p>
+          <p>Only names and file metadata are inspected. Other layouts and CI providers can go undetected. Tests and workflows have not been run.</p>
+          <p>No model calls, project edits or history access. Stop the server with Ctrl+C.</p>
+        </details>
+      </aside>
+      <section aria-label="Project evidence" id="evidence">
+        <div id="filters" role="group" aria-label="Filter findings"></div>
+        <div id="groups"></div>
+      </section>
+    </div>
+    <footer>Read-only · Keep this URL private. Compare with <code>factory assess --json</code> in the same checkout.</footer>
+  </main>
+</body>
+</html>

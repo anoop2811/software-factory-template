@@ -27,23 +27,43 @@ var (
 	errRoot      = errors.New("run at a Git root with a local .git directory (linked worktrees are unsupported)")
 )
 
-// Inspect returns partial observations on scan limits, but no report on interruption.
-// specs/006-project-readiness.md:121
-func Inspect(ctx context.Context) (Report, error) {
+// ValidateRoot checks admission before serving without running a second scan.
+// specs/006-project-readiness.md:100
+func ValidateRoot(ctx context.Context) error {
+	dir, err := openRoot(ctx)
+	if err != nil {
+		return err
+	}
+	_ = dir.Close()
+	return nil
+}
+
+func openRoot(ctx context.Context) (*os.File, error) {
 	if err := ctx.Err(); err != nil {
-		return Report{}, err
+		return nil, err
 	}
 	dir, err := os.Open(".")
 	if err != nil {
-		return Report{}, errors.New("cannot open the current directory for inspection")
+		return nil, errors.New("cannot open the current directory for inspection")
+	}
+	if !ordinaryCheckout(ctx, dir) {
+		_ = dir.Close()
+		if ctx.Err() != nil {
+			return nil, ctx.Err()
+		}
+		return nil, errRoot
+	}
+	return dir, nil
+}
+
+// Inspect returns partial observations on scan limits, but no report on interruption.
+// specs/006-project-readiness.md:121
+func Inspect(ctx context.Context) (Report, error) {
+	dir, err := openRoot(ctx)
+	if err != nil {
+		return Report{}, err
 	}
 	defer dir.Close()
-	if !ordinaryCheckout(ctx, dir) {
-		if ctx.Err() != nil {
-			return Report{}, ctx.Err()
-		}
-		return Report{}, errRoot
-	}
 	scan, cancel := context.WithTimeout(ctx, 2*time.Second)
 	defer cancel()
 	report := collect(scan, dir)

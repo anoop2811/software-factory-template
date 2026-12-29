@@ -19,6 +19,8 @@ import (
 
 	"github.com/anoop2811/software-factory-template/internal/budget"
 	"github.com/anoop2811/software-factory-template/internal/loop"
+	"github.com/anoop2811/software-factory-template/internal/output"
+	"github.com/anoop2811/software-factory-template/internal/readiness"
 	"github.com/anoop2811/software-factory-template/internal/telemetry"
 	"github.com/spf13/cobra"
 )
@@ -35,21 +37,45 @@ var script []byte
 //go:embed web/NOTICE.txt
 var notices []byte
 
+//go:embed web/overview.html
+var overview []byte
+
+//go:embed web/overview.js
+var overviewScript []byte
+
+//go:embed web/overview.css
+var overviewStyles []byte
+
 // Run accepts no address or checkout overrides.
 func Run(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 	status := 2
-	var history, noHistory bool
-	cmd := &cobra.Command{Use: "factory ui", Short: "Serve the current directory’s managed activity on a private loopback URL until Ctrl+C.",
+	// Guard before Cobra can handle hidden completion or accept --assess=false
+	// and accidentally launch the history writer. docs/DECISION_LOG.md:10355
+	for _, arg := range args {
+		if arg == "__complete" || arg == "__completeNoDesc" || (strings.HasPrefix(arg, "--assess") && !overviewArgs(args)) {
+			_ = output.WriteEvent(ctx, stderr, []byte("factory ui: use factory ui --assess alone for the project overview\n"))
+			return status
+		}
+	}
+	var history, noHistory, assess bool
+	cmd := &cobra.Command{Use: "factory ui", Short: "Inspect managed activity or project setup on a private loopback URL until Ctrl+C.",
 		Args: cobra.NoArgs, SilenceUsage: true, SilenceErrors: true,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			status = 1
+			if assess {
+				if err := readiness.ValidateRoot(cmd.Context()); err != nil {
+					return err
+				}
+				return serve(cmd.Context(), stdout, 0, true)
+			}
 			days := telemetry.Retention(os.Getenv("FACTORY_HISTORY_DAYS"))
 			if noHistory || !history {
 				days = 0
 			}
-			return serve(cmd.Context(), stdout, days)
+			return serve(cmd.Context(), stdout, days, false)
 		},
 	}
+	cmd.Flags().BoolVar(&assess, "assess", false, "Show project files and the first suggested step at a Git root, without reading or recording history")
 	cmd.Flags().BoolVar(&history, "history", true, "Synchronize local usage history (FACTORY_HISTORY_DAYS defaults to 90, zero or invalid values disable it)")
 	cmd.Flags().BoolVar(&noHistory, "no-history", false, "Ignore SQLite for this console session")
 	cmd.MarkFlagsMutuallyExclusive("history", "no-history")
@@ -57,13 +83,24 @@ func Run(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 	cmd.SetOut(stdout)
 	cmd.SetErr(stderr)
 	if err := cmd.ExecuteContext(ctx); err != nil {
-		fmt.Fprintln(stderr, "factory ui:", err)
+		_ = output.WriteEvent(ctx, stderr, []byte(fmt.Sprintf("factory ui: %v\n", err)))
 		return status
 	}
 	return 0
 }
 
-func serve(ctx context.Context, out io.Writer, days int) error {
+func overviewArgs(args []string) bool {
+	if len(args) == 1 {
+		return args[0] == "--assess"
+	}
+	if len(args) != 2 {
+		return false
+	}
+	help := func(s string) bool { return s == "--help" || s == "-h" }
+	return args[0] == "--assess" && help(args[1]) || args[1] == "--assess" && help(args[0])
+}
+
+func serve(ctx context.Context, out io.Writer, days int, assess bool) error {
 	listener, err := (&net.ListenConfig{}).Listen(ctx, "tcp4", "127.0.0.1:0")
 	if err != nil {
 		return errors.New("cannot start loopback listener")
@@ -71,9 +108,11 @@ func serve(ctx context.Context, out io.Writer, days int) error {
 	defer func() { _ = listener.Close() }()
 	var token [24]byte
 	rand.Read(token[:])
-	c := &console{host: listener.Addr().String(), prefix: "/" + hex.EncodeToString(token[:]) + "/", reading: make(chan struct{}, 1)}
+	c := &console{assess: assess, host: listener.Addr().String(), prefix: "/" + hex.EncodeToString(token[:]) + "/", reading: make(chan struct{}, 1)}
 	mode := "read-only"
-	if days > 0 {
+	if assess {
+		mode = "project overview (read-only)"
+	} else if days > 0 {
 		mode = "local history configured (see console for status)"
 		stopHistory := c.record(ctx, days)
 		defer stopHistory()
@@ -81,7 +120,8 @@ func serve(ctx context.Context, out io.Writer, days int) error {
 	server := &http.Server{Handler: c, ReadHeaderTimeout: 4 * time.Second, ReadTimeout: 5 * time.Second, WriteTimeout: 15 * time.Second,
 		IdleTimeout: 15 * time.Second, MaxHeaderBytes: 8192, BaseContext: func(net.Listener) context.Context { return ctx },
 		DisableGeneralOptionsHandler: true}
-	if _, err := fmt.Fprintf(out, "Factory Console · %s · Ctrl+C to stop\nhttp://%s%s\n", mode, c.host, c.prefix); err != nil {
+	address := fmt.Sprintf("Factory Console · %s · Ctrl+C to stop\nhttp://%s%s\n", mode, c.host, c.prefix)
+	if err := output.WriteEvent(ctx, out, []byte(address)); err != nil {
 		return errors.New("cannot print console address")
 	}
 	stop := context.AfterFunc(ctx, func() { _ = server.Close() })
@@ -94,6 +134,7 @@ func serve(ctx context.Context, out io.Writer, days int) error {
 
 type console struct {
 	host, prefix string
+	assess       bool
 	reading      chan struct{}
 	history      atomic.Pointer[telemetry.Report]
 }
@@ -160,6 +201,9 @@ func (c *console) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	case "":
 		data = index
+		if c.assess {
+			data = overview
+		}
 		header.Set("Content-Type", "text/html; charset=utf-8")
 	case "console.css":
 		data = stylesheet
@@ -167,8 +211,22 @@ func (c *console) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	case "NOTICE.txt":
 		data = notices
 		header.Set("Content-Type", "text/plain; charset=utf-8")
-	case "console.js":
+	case "overview.css":
+		if !c.assess {
+			http.NotFound(w, r)
+			return
+		}
+		data = overviewStyles
+		header.Set("Content-Type", "text/css; charset=utf-8")
+	case "console.js", "overview.js":
+		if (name == "overview.js") != c.assess {
+			http.NotFound(w, r)
+			return
+		}
 		data = script
+		if c.assess {
+			data = overviewScript
+		}
 		header.Set("Content-Type", "text/javascript; charset=utf-8")
 	default:
 		http.NotFound(w, r)
@@ -196,6 +254,16 @@ func (c *console) snapshot(w http.ResponseWriter, r *http.Request) {
 	}
 	ctx, cancel := context.WithTimeout(r.Context(), 8*time.Second)
 	defer cancel()
+	if c.assess {
+		report, err := readiness.Inspect(ctx)
+		if err != nil || ctx.Err() != nil {
+			w.WriteHeader(http.StatusServiceUnavailable)
+			return
+		}
+		w.Header().Set("Content-Type", "application/json")
+		_ = json.NewEncoder(w).Encode(report)
+		return
+	}
 	data := snapshot{Runs: []budget.Activity{}, Loops: []loop.Activity{}, Unavailable: []string{}}
 	data.History = c.history.Load()
 	// The CLI never changes cwd. Resolve both reads against the pinned

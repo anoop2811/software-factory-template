@@ -131,14 +131,17 @@
       <p class="next">Already using Factory? <a href="#safeguards">Check your safeguards</a> · <a href="#upgrade">Upgrade</a> · <a href="#measure">Read your metrics</a> · <a href="#commands">Find a command</a> · <a href="#roadmap">What’s next</a></p>
     </article>
 
-    <article id="roadmap" data-terms="roadmap factory assess json existing configuration clone agent settings planned next release future project health readiness assessment action inbox policy simulation verification evidence bundle">
+    <article id="roadmap" data-terms="roadmap factory ui --assess project overview rescan factory assess json existing configuration clone agent settings planned next release future project health readiness assessment action inbox policy simulation verification evidence bundle">
       <h1>What’s <em>next?</em></h1>
       <p>We’re starting with the questions developers ask before letting an agent change a project. These three features target v0.5.0. The steps you can try today use v0.4.2.</p>
       <h2>What can I reuse in this repository?</h2>
       <p><strong>Today</strong> · Start with <a href="#adopt">your existing test command and CI</a>. To keep Factory files out of your commits, <a href="#private">choose a private setup</a>. If the team already installed Factory, use <a href="#safeguards">doctor</a> in a trusted checkout to inspect its configuration.</p>
       <p><strong>In development · unavailable in v0.4.2</strong> · With a trusted development build, run <code>factory assess</code> at the Git root. See existing tests, workflows and project settings for Codex, Claude Code and OpenCode without changing the checkout or calling a model.</p>
       <p>If the team’s Factory files are present, check whether you need the <a href="#clone">clone guide</a> or a <a href="#safeguards">health check</a>. If the scan is incomplete, review the reason first. A settings file alone can’t tell you whether a tool loaded its hooks.</p>
-      <p>Use <code>factory assess --json</code> for the same findings and next steps in a script. <a href="https://github.com/anoop2811/software-factory-template/blob/main/docs/CLI.md#inspect-a-project-before-setup-unreleased">See what the CLI checks</a>. A Console overview and action inbox are planned.</p>
+      <p>Use <code>factory assess --json</code> for the same findings and next steps in a script. <a href="https://github.com/anoop2811/software-factory-template/blob/main/docs/CLI.md#inspect-a-project-before-setup-unreleased">See what the CLI checks</a>. The action inbox is planned.</p>
+      <h3>Explore the checkout in your browser</h3>
+      <p><strong>Development builds only.</strong> Run <code>factory ui --assess</code> and open the private local URL. Start with <strong>First step</strong>. Filter by <strong>Unknown</strong> to see what the scan couldn’t determine. Expand any row to see why it matters. Use <strong>Rescan</strong> after changes.</p>
+      <p>This view leaves the repository and usage history untouched. It does not run tests or check live CI. For recorded agent runs, use the <a href="#console">activity board</a> instead.</p>
       <h2>Will my agent be allowed to change this test?</h2>
       <p><strong>Today</strong> · <a href="#rules">Try the installed hook with two paths</a>. Compare its response to a test file and a source file. Check separately that your editor loads the hook.</p>
       <p><strong>Planned</strong> · A policy explorer would let you select the coding tool, role and proposed edit. It would distinguish a predicted decision from an observed result.</p>

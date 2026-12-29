@@ -57,7 +57,28 @@ opens that file to check the contents.
 See the [exact patterns, exclusions and 1 MiB limit](../specs/006-project-readiness.md#inspection-scope-and-limits).
 Linked worktrees and Git roots without a local `.git` directory are unsupported.
 Exit 0 includes incomplete observations. Exit 1 means assessment failed or
-was interrupted. Exit 2 means incorrect usage. The Console view is planned.
+was interrupted. Exit 2 means incorrect usage.
+
+### Explore project evidence in the Console
+
+With the same trusted development binary, run `factory ui --assess` from the
+Git root and open the private URL it prints on this machine. Keep the URL
+to yourself. Anyone who can reach the local listener with it can see the report.
+
+1. Read **First step** for the same recommendation as the terminal. **Copy
+   guide link** copies a documentation address. The overview never opens it.
+2. Filter the findings by **Found**, **Not found** or **Unknown**. A missing
+   match applies only to this scan. For example, a team using a different
+   CI service can have a working pipeline without a GitHub Actions file.
+3. Select a row or press Tab and Enter to see the evidence and why it matters.
+   Press Enter again to collapse it. **Rescan** refreshes the report on demand.
+   A failed refresh labels the previous results so you know they may be stale.
+4. Stop with Ctrl+C. For managed runs and usage, start the regular
+   [Console board](#factory-console) separately.
+
+This mode never reads the activity ledger or SQLite history. It cannot be
+combined with either history flag. The overview shows the first suggestion.
+Use `factory assess --json` to see every suggested step.
 
 ### Read the report from a script
 

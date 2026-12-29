@@ -80,21 +80,7 @@ var _ = Describe("Project readiness assessment", func() {
 		}
 		GinkgoT().Setenv("NO_PROXY", "")
 		GinkgoT().Setenv("PATH", repo)
-		times := func() map[string]time.Time {
-			result := map[string]time.Time{}
-			Expect(filepath.WalkDir(repo, func(path string, e fs.DirEntry, err error) error {
-				if err != nil {
-					return err
-				}
-				info, err := e.Info()
-				if err == nil {
-					result[path] = info.ModTime()
-				}
-				return err
-			})).To(Succeed())
-			return result
-		}
-		before, mtimes := installationSnapshot(repo), times()
+		before, mtimes := installationSnapshot(repo), assessmentTimes(repo)
 		text := report()
 		for _, key := range []string{"go.mod", "package.json", "tsconfig.json", "pom.xml", "Test files", "GitHub Actions workflows"} {
 			Expect(text).To(ContainSubstring(key + " — found"))
@@ -108,7 +94,7 @@ var _ = Describe("Project readiness assessment", func() {
 		Expect(machine.stdout).NotTo(Or(ContainSubstring(repo), ContainSubstring("PRIVATE")))
 		Expect(calls.Load()).To(BeZero())
 		Expect(installationSnapshot(repo)).To(Equal(before))
-		Expect(times()).To(Equal(mtimes))
+		Expect(assessmentTimes(repo)).To(Equal(mtimes))
 	})
 	It("excludes dependencies, generated files and nested Git checkouts", func() {
 		for _, path := range []string{"vendor", "node_modules", "build", "coverage", "dist", "target", ".factory", "submodule"} {
@@ -192,28 +178,50 @@ var _ = Describe("Project readiness assessment", func() {
 		Expect(installationSnapshot(repo)).To(Equal(before))
 	})
 	It("interrupts a blocked report and restores the caller's pipe", func() {
-		reader, writer, err := os.Pipe()
-		Expect(err).NotTo(HaveOccurred())
-		DeferCleanup(func() { _ = reader.Close(); _ = writer.Close() })
-		sourceSelftestFillPipe(writer)
-		fd := writer.Fd()
-		nonblocking := func() bool {
-			flags, err := unix.FcntlInt(fd, unix.F_GETFL, 0)
-			Expect(err).NotTo(HaveOccurred())
-			return flags&unix.O_NONBLOCK != 0
-		}
-		Expect(nonblocking()).To(BeFalse())
-		cmd := exec.Command(filepath.Join(bin, "factory"), "assess") // #nosec G204 -- compiled test fixture with constant arguments.
-		cmd.Dir, cmd.Stdout = repo, writer
-		Expect(cmd.Start()).To(Succeed())
-		done := make(chan error, 1)
-		go func() { defer close(done); done <- cmd.Wait() }()
-		DeferCleanup(func() { _ = cmd.Process.Kill(); <-done })
-		// A nonblocking borrow is the handshake that publication actually started.
-		Eventually(nonblocking, 10*time.Second).Should(BeTrue())
-		Expect(cmd.Process.Signal(unix.SIGINT)).To(Succeed())
-		Eventually(done, 5*time.Second).Should(Receive(HaveOccurred()))
-		Expect(cmd.ProcessState.ExitCode()).To(Equal(1))
-		Expect(nonblocking()).To(BeFalse())
+		cmd := exec.Command(filepath.Join(bin, "factory"), "assess") // #nosec G204 -- compiled test fixture.
+		cmd.Dir = repo
+		interruptAssessment(cmd)
 	})
 })
+
+func assessmentTimes(repo string) map[string]time.Time {
+	GinkgoHelper()
+	result := map[string]time.Time{}
+	Expect(filepath.WalkDir(repo, func(path string, e fs.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
+		info, err := e.Info()
+		if err == nil {
+			result[path] = info.ModTime()
+		}
+		return err
+	})).To(Succeed())
+	return result
+}
+
+func interruptAssessment(cmd *exec.Cmd) {
+	GinkgoHelper()
+	reader, writer, err := os.Pipe()
+	Expect(err).NotTo(HaveOccurred())
+	DeferCleanup(func() { _ = reader.Close(); _ = writer.Close() })
+	sourceSelftestFillPipe(writer)
+	fd := writer.Fd()
+	nonblocking := func() bool {
+		flags, err := unix.FcntlInt(fd, unix.F_GETFL, 0)
+		Expect(err).NotTo(HaveOccurred())
+		return flags&unix.O_NONBLOCK != 0
+	}
+	Expect(nonblocking()).To(BeFalse())
+	cmd.Stdout, cmd.Stderr = writer, writer
+	Expect(cmd.Start()).To(Succeed())
+	done := make(chan error, 1)
+	go func() { defer close(done); done <- cmd.Wait() }()
+	DeferCleanup(func() { _ = cmd.Process.Kill(); <-done })
+	// A nonblocking borrow is the handshake that publication actually started.
+	Eventually(nonblocking, 10*time.Second).Should(BeTrue())
+	Expect(cmd.Process.Signal(unix.SIGINT)).To(Succeed())
+	Eventually(done, 5*time.Second).Should(Receive(HaveOccurred()))
+	Expect(cmd.ProcessState.ExitCode()).To(Equal(1))
+	Expect(nonblocking()).To(BeFalse())
+}

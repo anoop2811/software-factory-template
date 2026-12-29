@@ -85,13 +85,17 @@ function renderFindings() {
   }
 }
 function titleFor(action) {
-  return titles[action.id] || 'Review this checkout';
+  return Object.hasOwn(titles,action.id) ? titles[action.id] : 'Review this checkout';
 }
 function stepFor(id) {
   return Array.from(el('actions').children).find(item => item.dataset.action === id);
 }
 function focusEvidence() {
   const first = el('groups').querySelector('summary');
+  if (!first) {
+    el('back').focus();
+    return;
+  }
   first.parentElement.open = true;
   first.focus();
   el('related').scrollIntoView({block:'start'});
@@ -145,6 +149,22 @@ async function copyGuide(action) {
   }
   item.querySelector('[role=status]').textContent = copied ? 'Copied' : 'Copy the guide address above.';
 }
+function restoreStepFocus(active, id, selected) {
+  const item = stepFor(id);
+  if (!item || active.matches('summary')) {
+    (item || stepFor(selected)).querySelector('summary').focus();
+    return;
+  }
+  if (active.matches('.guide') && report.actions.some(a => a.id === id && a.guide === active.value)) {
+    const guide = item.querySelector('.guide');
+    guide.value = active.value;
+    guide.hidden = false;
+    guide.focus();
+    guide.setSelectionRange(active.selectionStart, active.selectionEnd, active.selectionDirection);
+    return;
+  }
+  item.querySelector(active.matches('.show') ? '.show' : '.copy').focus();
+}
 function render() {
   // A keyboard user may have moved into the report while the scan was pending.
   const active = document.activeElement;
@@ -170,10 +190,7 @@ function render() {
   renderFindings();
   el('report').hidden = false;
   if (step) {
-    const item = stepFor(step);
-    const target = item && active.matches('button, input') ?
-      item.querySelector(active.matches('.show') ? '.show' : '.copy') : null;
-    (target || (item || stepFor(selected)).querySelector('summary')).focus();
+    restoreStepFocus(active, step, selected);
   } else if (finding || focusedFilter || (active === el('back') && !related)) {
     const controls = el('evidence').querySelectorAll(finding ? '[data-finding]' : '[data-filter]:enabled');
     const target = [...controls].find(item => finding ?

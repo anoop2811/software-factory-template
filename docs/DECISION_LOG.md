@@ -10409,3 +10409,9 @@ Decision 233 review. When a rescan removes the evidence view, return focus
 to the visible filter. If clipboard access fails, expose a labeled, selectable
 read-only address. Route delayed feedback only to the same surviving action.
 Distinguish a missing installation record from an unavailable runtime.
+
+Decision 233 review follow-up. Preserve a focused guide address and its
+selection across a delayed refresh only for the same action and URL. Require
+an explicit evidence slice at each Go call site. Keep the independent exact
+checks for the supported evidence IDs. The inbox uses a single expanded
+suggestion and a generic heading for an unfamiliar action.

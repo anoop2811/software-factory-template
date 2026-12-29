@@ -19,7 +19,7 @@ aside {grid-column:2;grid-row:1;min-width:0}
 #actions {margin:0;padding:0;list-style:none}
 #actions details {border-top:1px solid var(--rule)}
 #actions details[open] {background:var(--selected)}
-#actions summary {font-size:1rem;font-weight:640;gap:10px;line-height:1.25;min-height:54px}
+#actions summary {font-size:1rem;font-weight:600;gap:10px;line-height:1.25;min-height:54px}
 #actions summary::after {margin-left:auto}
 .number {display:grid;place-items:center;flex:none;width:24px;height:24px;border-radius:50%;background:var(--soft);color:var(--muted);font-size:.82rem}
 [open] .number {background:var(--brand);color:var(--paper)}

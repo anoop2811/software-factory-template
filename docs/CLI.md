@@ -66,7 +66,8 @@ Git root and open the private URL it prints on this machine. Keep the URL
 to yourself. Anyone who can reach the local listener with it can see the report.
 
 The **Action inbox** shows up to three suggestions in the same order as
-`factory assess`. The first opens automatically. For example, if a scan
+`factory assess`. The first opens automatically. Opening another suggestion
+collapses the previous one. For example, if a scan
 finds tests, a partial Factory setup and unreadable client settings, start
 by checking the unreadable settings. Then review the setup with your team
 and find the command that runs an existing test.

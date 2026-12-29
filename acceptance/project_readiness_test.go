@@ -103,6 +103,9 @@ var _ = Describe("Project readiness assessment", func() {
 		Expect(text).To(ContainSubstring("No tests or workflows were run"))
 		Expect(text).NotTo(ContainSubstring(repo))
 		Expect(report()).To(Equal(text))
+		machine := run("--json")
+		Expect(machine.status).To(Equal(0), machine.stderr)
+		Expect(machine.stdout).NotTo(Or(ContainSubstring(repo), ContainSubstring("PRIVATE")))
 		Expect(calls.Load()).To(BeZero())
 		Expect(installationSnapshot(repo)).To(Equal(before))
 		Expect(times()).To(Equal(mtimes))
@@ -114,7 +117,7 @@ var _ = Describe("Project readiness assessment", func() {
 		put("submodule/.git")
 		put("nested/go.mod")
 		put(".github/workflows/nested/PRIVATE.yml")
-		Expect(strings.Count(report(), " — none found")).To(Equal(6))
+		Expect(strings.Count(report(), " — none found")).To(Equal(14))
 	})
 	It("preserves independent evidence when linked, oversized or too deep", func() {
 		put("pom.xml")

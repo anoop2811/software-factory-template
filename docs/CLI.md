@@ -26,13 +26,25 @@ factory assess
 - **Found tests and a workflow?** Pick a test and look for the command that
   runs it in CI. Reuse that command when you [adopt Factory](https://softwareaifactory.sh/docs/#adopt).
   A matching filename says nothing about whether a test runs or passes.
+- **Joining a team?** When the launcher, version pin and configuration are
+  present, look for the local installation record. If the record is absent
+  in a fresh clone, [review the setup instructions](#restore-a-cloned-project).
+  If present, read the [doctor guide](https://softwareaifactory.sh/docs/#safeguards)
+  before running project checks in a trusted checkout. Review partial or legacy
+  setups with your team before initializing or upgrading.
 - **Unknown?** Check the reported reason before adding files. “None found in
   scope” means the search completed for those names. Other layouts and CI
   providers may still be in use.
 
 The report looks for root `go.mod`, `package.json`, `tsconfig.json` and
 `pom.xml`, conventional test names and direct YAML files in `.github/workflows`.
-It uses metadata, including names of untracked and ignored entries, without
+It checks `factory`, `.factory-version`, `factory.yaml`, `factory.config` and
+`.factory/installation.current` independently. It also looks for project
+settings at `.codex/config.toml`, `.claude/settings.json` and `opencode.json`.
+These names cannot establish that a runtime works, that an agent loaded its
+hooks or that the checkout is trustworthy. Global settings are outside the scan.
+
+The scan uses metadata, including names of untracked and ignored entries, without
 printing private paths or reading file contents. It runs no project commands,
 writes no history and makes no model or network calls.
 
@@ -45,7 +57,27 @@ opens that file to check the contents.
 See the [exact patterns, exclusions and 1 MiB limit](../specs/006-project-readiness.md#inspection-scope-and-limits).
 Linked worktrees and Git roots without a local `.git` directory are unsupported.
 Exit 0 includes incomplete observations. Exit 1 means assessment failed or
-was interrupted. Exit 2 means incorrect usage. JSON and Console support are planned.
+was interrupted. Exit 2 means incorrect usage. The Console view is planned.
+
+### Read the report from a script
+
+Run `factory assess --json` for a single schema version 1 object on stdout.
+Diagnostics go to stderr. Check `coverage` before acting on a missing file.
+For example, with jq installed, list the checks the scanner could not finish.
+
+```sh
+report=$(factory assess --json) &&
+  printf '%s\n' "$report" | jq '.findings[] | select(.status == "unknown") | {id, reason}'
+```
+
+- `schema_version` is 1. `scope` describes the search. `coverage` is `partial`
+  when any observation is unknown. `complete` applies only to this search.
+- Each entry in `findings` has a stable `id`, `category`, `label`, safe `evidence`
+  reference, `status` (`present`, `absent` or `unknown`) and `reason`.
+- `actions[0]` is the first suggested step. Each action supplies an `id`,
+  `description`, `impact` and `guide` URL. Review unknown observations before
+  setup questions, then look for existing tests or workflows to reuse.
+  The command never performs these actions.
 
 ## Which runtime am I using?
 

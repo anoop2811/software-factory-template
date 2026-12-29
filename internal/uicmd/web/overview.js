@@ -38,7 +38,7 @@ const notes = {
   'factory-record':'A local installation record can help distinguish an initialized machine from a fresh clone. It cannot prove runtime health.'
 };
 const clientNote = 'This checks the project settings path only. Confirm in the client whether its hooks are active. Global settings are outside the scan.';
-let report, filter = 'all', lastRead;
+let report, filter = 'all', lastRead, related;
 const openRows = new Set();
 function node(tag, text) {
   const item = document.createElement(tag);
@@ -46,9 +46,13 @@ function node(tag, text) {
   return item;
 }
 function renderFindings() {
+  const action = report.actions.find(a => a.id === related);
+  el('filters').hidden = !!action;
+  el('related').hidden = !action;
+  if (action) el('reason').textContent = titleFor(action);
   const sections = new Map();
   for (const f of report.findings) {
-    if (filter !== 'all' && f.status !== filter) continue;
+    if (action ? !action.finding_ids.includes(f.id) : filter !== 'all' && f.status !== filter) continue;
     const name = Object.hasOwn(groups,f.category) ? groups[f.category] : f.category || 'Other evidence';
     if (!sections.has(name)) {
       const section = node('section');
@@ -70,7 +74,7 @@ function renderFindings() {
     if (f.status === 'unknown') label.append(node('small',f.reason));
     summary.append(label,state);
     const detail = node('div');
-    detail.append(node('code',f.evidence),node('p',notes[f.id] || clientNote));
+    detail.append(node('code',f.evidence),node('p',f.category === 'Clients' ? clientNote : notes[f.id] || 'Review this finding in the checkout.'));
     if (f.status === 'absent') detail.append(node('p','No match within the scan scope. Your project may use a different location.'));
     row.append(summary,detail);
     sections.get(name).append(row);
@@ -80,16 +84,77 @@ function renderFindings() {
     button.setAttribute('aria-pressed',String(button.dataset.filter === filter));
   }
 }
+function titleFor(action) {
+  return titles[action.id] || 'Review this checkout';
+}
+function stepFor(id) {
+  return Array.from(el('actions').children).find(item => item.dataset.action === id);
+}
+function focusEvidence() {
+  const first = el('groups').querySelector('summary');
+  first.parentElement.open = true;
+  first.focus();
+  el('related').scrollIntoView({block:'start'});
+}
+function back() {
+  const item = stepFor(related);
+  related = undefined;
+  renderFindings();
+  item.querySelector('details').open = true;
+  item.querySelector('.show').focus();
+  item.scrollIntoView({block:'nearest'});
+}
+el('back').onclick = back;
+el('evidence').onkeydown = event => {
+  if (related && event.key === 'Escape') back();
+};
+function renderAction(action, index, selected) {
+  const item = el('step').content.firstElementChild.cloneNode(true);
+  item.dataset.action = action.id;
+  item.querySelector('details').open = action.id === selected;
+  item.querySelector('.number').textContent = index+1;
+  item.querySelector('.title').textContent = titleFor(action);
+  item.querySelector('.description').textContent = action.description;
+  item.querySelector('.impact').textContent = action.impact;
+  item.querySelector('.show').onclick = () => {
+    related = action.id;
+    renderFindings();
+    focusEvidence();
+  };
+  item.querySelector('.copy').onclick = () => copyGuide(action);
+  return item;
+}
+async function copyGuide(action) {
+  let copied = false;
+  try {
+    await navigator.clipboard.writeText(action.guide);
+    copied = true;
+  } catch {
+    // Clipboard permission is optional. Offer a keyboard-selectable link instead.
+  }
+  if (!report.actions.some(a => a.id === action.id && a.guide === action.guide)) return;
+  const item = stepFor(action.id);
+  const guide = item.querySelector('.guide');
+  guide.hidden = copied;
+  if (!copied) {
+    guide.value = action.guide;
+    if (document.activeElement === item.querySelector('.copy')) {
+      guide.focus();
+      guide.select();
+    }
+  }
+  item.querySelector('[role=status]').textContent = copied ? 'Copied' : 'Copy the guide address above.';
+}
 function render() {
   // A keyboard user may have moved into the report while the scan was pending.
-  const {finding, filter: focusedFilter} = document.activeElement.dataset;
-  const action = report.actions[0];
-  el('action').textContent = titles[action.id] || 'Review this checkout';
-  el('description').textContent = action.description;
-  el('impact').textContent = action.impact;
-  el('guide').textContent = action.guide;
-  el('guide').hidden = true;
-  el('feedback').textContent = '';
+  const active = document.activeElement;
+  const {finding, filter: focusedFilter} = active?.dataset || {};
+  const step = active?.closest('[data-action]')?.dataset.action;
+  const opened = el('actions').querySelector('details[open]')?.parentElement.dataset.action;
+  const exists = id => report.actions.some(a => a.id === id);
+  const selected = exists(opened) ? opened : report.actions[0].id;
+  if (!exists(related)) related = undefined;
+  el('actions').replaceChildren(...report.actions.map((a, index) => renderAction(a, index, selected)));
   el('scope').textContent = report.scope+'.';
   el('filters').replaceChildren();
   for (const [key,title] of Object.entries(labels)) {
@@ -104,24 +169,18 @@ function render() {
   }
   renderFindings();
   el('report').hidden = false;
-  if (finding || focusedFilter) {
-    const controls = el('evidence').querySelectorAll('summary, button:enabled');
-    const target = Array.from(controls).find(item => finding ?
+  if (step) {
+    const item = stepFor(step);
+    const target = item && active.matches('button, input') ?
+      item.querySelector(active.matches('.show') ? '.show' : '.copy') : null;
+    (target || (item || stepFor(selected)).querySelector('summary')).focus();
+  } else if (finding || focusedFilter || (active === el('back') && !related)) {
+    const controls = el('evidence').querySelectorAll(finding ? '[data-finding]' : '[data-filter]:enabled');
+    const target = [...controls].find(item => finding ?
       item.dataset.finding === finding : item.dataset.filter === focusedFilter);
-    (target || el('filters').querySelector('[aria-pressed=true]')).focus();
+    (target || (related ? el('back') : el('filters').querySelector('[aria-pressed=true]'))).focus();
   }
 }
-el('copy').onclick = async () => {
-  const action = report.actions[0];
-  try {
-    await navigator.clipboard.writeText(action.guide);
-    if (action === report.actions[0]) el('feedback').textContent = 'Copied';
-  } catch {
-    if (action !== report.actions[0]) return;
-    el('guide').hidden = false;
-    el('feedback').textContent = 'Select the address to copy it.';
-  }
-};
 async function scan() {
   const button = el('rescan');
   if (button.getAttribute('aria-disabled') === 'true') return;
@@ -131,7 +190,10 @@ async function scan() {
     const response = await fetch('./snapshot',{cache:'no-store',mode:'same-origin',redirect:'error',signal:AbortSignal.timeout(12000)});
     if (!response.ok) throw Error();
     const data = await response.json();
-    if (data.schema_version !== 1 || !data.actions?.length || !Array.isArray(data.findings)) throw Error();
+    if (data.schema_version !== 1 || !Array.isArray(data.findings) || !Array.isArray(data.actions) ||
+        !data.actions.length || data.actions.length > 3 || data.actions.some(a =>
+          !Array.isArray(a.finding_ids) || !a.finding_ids.length ||
+          a.finding_ids.some(id => !data.findings.some(f => f.id === id)))) throw Error();
     report = data;
     render();
     lastRead = new Date().toLocaleTimeString();

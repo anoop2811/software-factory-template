@@ -36,13 +36,25 @@
     <div id="report" hidden>
       <aside aria-labelledby="next">
         <section class="advice">
-          <h2 id="next"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V12a5 5 0 0 1 5-5h11M14 1l6 6-6 6"/></svg>First step</h2>
-          <h3 id="action"></h3>
-          <p id="description"></p>
-          <p id="impact"></p>
-          <button id="copy">Copy guide link</button>
-          <code id="guide" hidden></code>
-          <span id="feedback" role="status"></span>
+          <h2 id="next"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V12a5 5 0 0 1 5-5h11M14 1l6 6-6 6"/></svg>Action inbox</h2>
+          <ol id="actions"></ol>
+          <template id="step">
+            <li>
+              <details name="recommendation">
+                <summary><span class="number" aria-hidden="true"></span><span class="title"></span></summary>
+                <div class="body">
+                  <p class="description"></p>
+                  <p class="impact"></p>
+                  <div class="controls">
+                    <button class="show" aria-controls="evidence">Show evidence</button>
+                    <button class="copy">Copy guide link</button>
+                  </div>
+                  <input class="guide" aria-label="Guide address" readonly hidden>
+                  <span role="status"></span>
+                </div>
+              </details>
+            </li>
+          </template>
         </section>
         <details class="scope">
           <summary>What did Factory check?</summary>
@@ -52,6 +64,10 @@
         </details>
       </aside>
       <section aria-label="Project evidence" id="evidence">
+        <div id="related" hidden>
+          <button id="back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg>Back to inbox</button>
+          <h2 id="reason"></h2>
+        </div>
         <div id="filters" role="group" aria-label="Filter findings"></div>
         <div id="groups"></div>
       </section>

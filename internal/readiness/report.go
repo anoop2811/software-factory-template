@@ -35,13 +35,14 @@ func absent() Observation               { return Observation{Absent, "no match i
 func unknown(reason string) Observation { return Observation{Unknown, reason} }
 
 type Action struct {
-	ID          string `json:"id"`
-	Description string `json:"description"`
-	Guide       string `json:"guide"`
-	Impact      string `json:"impact"`
+	FindingIDs  []string `json:"finding_ids"`
+	ID          string   `json:"id"`
+	Description string   `json:"description"`
+	Guide       string   `json:"guide"`
+	Impact      string   `json:"impact"`
 }
 
-func (r *Report) suggest(id, description, guide string) {
+func (r *Report) suggest(id, description, guide string, evidence ...string) {
 	impact := "No project edits, code execution or model calls are needed for this inspection."
 	switch id {
 	case "inspect-setup":
@@ -53,7 +54,7 @@ func (r *Report) suggest(id, description, guide string) {
 	}
 	r.Actions = append(r.Actions, Action{
 		ID: id, Description: description, Guide: "https://softwareaifactory.sh/docs/#" + guide,
-		Impact: impact,
+		Impact: impact, FindingIDs: evidence,
 	})
 }
 
@@ -63,28 +64,34 @@ func (r *Report) suggest(id, description, guide string) {
 func summarize(findings []Finding) Report {
 	r := Report{Version: 1, Scope: "Root manifests, conventional test names, GitHub Actions workflows, Factory and project client files", Coverage: "complete", Findings: findings}
 	status := make(map[string]string, len(findings))
+	// Keep evidence references in the report's display order. specs/006-project-readiness.md:72
+	var gaps, setup []string
 	for _, f := range findings {
+		if f.Category == "Factory" {
+			setup = append(setup, f.ID)
+		}
 		status[f.ID] = f.Status
 		if f.Status == Unknown {
+			gaps = append(gaps, f.ID)
 			r.Coverage = "partial"
 		}
 	}
 	if r.Coverage == "partial" {
-		r.suggest("inspect-gaps", "Review the unknown findings first. Check the indicated limits or paths before assuming anything is missing.", "adopt")
+		r.suggest("inspect-gaps", "Review the unknown findings first. Check the indicated limits or paths before assuming anything is missing.", "adopt", gaps...)
 	}
-	r.suggestSetup(status)
+	r.suggestSetup(status, setup)
 	switch {
 	case status["tests"] == Present:
-		r.suggest("inspect-test", "Inspect an existing test. Find the command your team uses to run it before adding another check.", "adopt")
+		r.suggest("inspect-test", "Inspect an existing test. A matching filename cannot tell you whether it runs in CI. Find the command your team uses before adding another check.", "adopt", "tests")
 	case status["github-actions"] == Present:
-		r.suggest("inspect-workflow", "Inspect the workflow for an existing test command. It may use a test layout outside this search.", "adopt")
+		r.suggest("inspect-workflow", "Inspect the workflow for an existing test command. It may use a test layout outside this search.", "adopt", "github-actions")
 	case len(r.Actions) == 0:
-		r.suggest("define-behavior", "Define one observable behavior. Write down an example input and the result you expect before choosing a test command.", "lab")
+		r.suggest("define-behavior", "No test or workflow matched this scan. Define one observable behavior. Choose an example input and its expected result before choosing a test command.", "lab", "tests", "github-actions")
 	}
 	return r
 }
 
-func (r *Report) suggestSetup(status map[string]string) {
+func (r *Report) suggestSetup(status map[string]string, setup []string) {
 	shared := []string{status["factory-launcher"], status["factory-config"], status["factory-version"]}
 	record, legacy := status["factory-record"], status["factory-legacy"]
 	// A known gap among the shared files is conclusive even when a
@@ -93,12 +100,12 @@ func (r *Report) suggestSetup(status map[string]string) {
 	evidence := slices.Contains(shared, Present) || record == Present
 	switch {
 	case legacy == Present || (missing && evidence):
-		r.suggest("inspect-setup", "Some Factory files are missing or a legacy configuration exists. Review the files with your team before initializing or upgrading.", "upgrade")
+		r.suggest("inspect-setup", "Some Factory files are missing or a legacy configuration exists. Review the files with your team before initializing or upgrading.", "upgrade", setup...)
 	case legacy != Absent || missing || slices.Contains(shared, Unknown) || record == Unknown:
 		return
 	case record == Absent:
-		r.suggest("inspect-clone", "Shared Factory files are present without a local installation record. If this is a clone, review the setup guide before restoring a runtime.", "clone")
+		r.suggest("inspect-clone", "Shared Factory files are present without a local installation record. If this is a clone, review the setup guide before restoring a runtime.", "clone", setup...)
 	default:
-		r.suggest("inspect-installation", "Shared Factory files and a local installation record are present. Review the doctor guide before running project checks in a trusted checkout.", "safeguards")
+		r.suggest("inspect-installation", "Shared Factory files and a local installation record are present. Review the doctor guide before running project checks in a trusted checkout.", "safeguards", setup...)
 	}
 }

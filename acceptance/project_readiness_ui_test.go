@@ -2,6 +2,7 @@ package acceptance_test
 
 import (
 	"context"
+	"encoding/json"
 	"io"
 	"net/http"
 	"net/url"
@@ -88,7 +89,7 @@ var _ = Describe("Project readiness assessment Console", func() {
 			return string(data)
 		}
 		path := base.Path + "snapshot"
-		Expect(get("GET", base.Path, "", "", "", 200)).To(ContainSubstring("Project overview"))
+		Expect(get("GET", base.Path, "", "", "", 200)).To(And(ContainSubstring("Project overview"), ContainSubstring("Action inbox"), ContainSubstring("Show evidence"), ContainSubstring("Back to inbox")))
 		for _, asset := range []string{"overview.js", "overview.css", "console.css"} {
 			Expect(get("GET", base.Path+asset, "", "", "", 200)).NotTo(BeEmpty())
 		}
@@ -114,10 +115,18 @@ var _ = Describe("Project readiness assessment Console", func() {
 		get("GET", path, "", "", "", 503)
 		Expect(os.Rename(gitDir+"-saved", gitDir)).To(Succeed())
 		put("PRIVATE_test.go", nil)
+		put("factory.yaml", nil)
 		Expect(os.Symlink("PRIVATE", filepath.Join(repo, "opencode.json"))).To(Succeed())
 		before, times = installationSnapshot(repo), assessmentTimes(repo)
 		compare()
-		Expect(get("GET", path, "", "", "", 200)).To(And(ContainSubstring("inspect-test"), ContainSubstring("inspect-gaps")))
+		var inbox assessmentResult
+		Expect(json.Unmarshal([]byte(get("GET", path, "", "", "", 200)), &inbox)).To(Succeed())
+		var ids []string
+		for _, action := range inbox.Actions {
+			ids = append(ids, action.ID)
+			Expect(action.FindingIDs).NotTo(BeEmpty())
+		}
+		Expect(ids).To(Equal([]string{"inspect-gaps", "inspect-setup", "inspect-test"}))
 		session.Signal(syscall.SIGINT)
 		Eventually(session, 5*time.Second).Should(gexec.Exit(0))
 		Expect(installationSnapshot(repo)).To(Equal(before))

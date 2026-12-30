@@ -10435,3 +10435,23 @@ Decision 234 PR review. Support standard POSIX character classes in the
 portable subset. Evaluate action coverage first, then role, then settings
 only for implementer edits and writes. Configuration overrides cannot add
 an adapter matcher. Explain invalid requests without reflecting input.
+
+## Decision 235 (2026-12-30 UTC) — compare proposed test edits in a private Console
+
+Keep the activity board and metadata-only overview separate. A dedicated
+`factory ui --policy` session shares the CLI evaluator, root admission
+and loopback protections. Accept a bounded same-origin form body only at
+the private preview route. No path in a URL, no history, no model call.
+Keep one explicitly selected result in memory. Clear the current answer
+on any input change and discard late responses. Never describe predictions
+as live enforcement. See specs/007-policy-explorer.md:33 and
+specs/007-policy-explorer.md:68.
+
+Decision 235 browser check. WebKit and Firefox supplied a null Origin for
+the initial same-origin POST under the document's no-referrer policy.
+Send only the loopback origin as this request's referrer. Keep the full
+private path out of referrers and continue to reject missing or null origins.
+
+Decision 235 review. Expose boundary whitespace and invisible formatting
+in the displayed filename without changing the evaluated string. Announce
+comparison changes and preserve keyboard access to the next input.

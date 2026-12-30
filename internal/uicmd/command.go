@@ -46,6 +46,62 @@ var overviewScript []byte
 //go:embed web/overview.css
 var overviewStyles []byte
 
+//go:embed web/theme.js
+var themeScript []byte
+
+type view string
+
+const (
+	boardView      view = "board"
+	assessmentView view = "project overview"
+	policyView     view = "policy explorer"
+)
+
+//go:embed web/policy.html
+var explorer []byte
+
+//go:embed web/policy.css
+var explorerStyles []byte
+
+//go:embed web/policy.js
+var explorerScript []byte
+
+// Each session exposes only the assets for its view.
+type asset struct {
+	kind string
+	data []byte
+}
+
+const (
+	htmlType = "text/html; charset=utf-8"
+	cssType  = "text/css; charset=utf-8"
+	jsType   = "text/javascript; charset=utf-8"
+)
+
+var assets = map[view]map[string]asset{
+	boardView: {
+		"":            {htmlType, index},
+		"console.css": {cssType, stylesheet},
+		"console.js":  {jsType, script},
+		"NOTICE.txt":  {"text/plain; charset=utf-8", notices},
+	},
+	assessmentView: {
+		"":             {htmlType, overview},
+		"console.css":  {cssType, stylesheet},
+		"theme.js":     {jsType, themeScript},
+		"overview.css": {cssType, overviewStyles},
+		"overview.js":  {jsType, overviewScript},
+		"NOTICE.txt":   {"text/plain; charset=utf-8", notices},
+	},
+	policyView: {
+		"":            {htmlType, explorer},
+		"console.css": {cssType, stylesheet},
+		"theme.js":    {jsType, themeScript},
+		"policy.css":  {cssType, explorerStyles},
+		"policy.js":   {jsType, explorerScript},
+	},
+}
+
 // Run accepts no address or checkout overrides.
 func Run(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 	status := 2
@@ -56,29 +112,38 @@ func Run(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 			_ = output.WriteEvent(ctx, stderr, []byte("factory ui: shell completion is unavailable for this command\n"))
 			return status
 		}
-		if strings.HasPrefix(arg, "--assess") && !overviewArgs(args) {
+		if strings.HasPrefix(arg, "--policy") && !standalone(args, "--policy") {
+			_ = output.WriteEvent(ctx, stderr, []byte("factory ui: use factory ui --policy alone for the policy explorer\n"))
+			return status
+		}
+		if strings.HasPrefix(arg, "--assess") && !standalone(args, "--assess") {
 			_ = output.WriteEvent(ctx, stderr, []byte("factory ui: use factory ui --assess alone for the project overview\n"))
 			return status
 		}
 	}
-	var history, noHistory, assess bool
-	cmd := &cobra.Command{Use: "factory ui", Short: "Inspect managed activity or project setup on a private loopback URL until Ctrl+C.",
+	var history, noHistory, assess, explore bool
+	cmd := &cobra.Command{Use: "factory ui", Short: "Inspect managed activity, project setup or the test-edit rule on a private loopback URL until Ctrl+C.",
 		Args: cobra.NoArgs, SilenceUsage: true, SilenceErrors: true,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			status = 1
-			if assess {
+			if assess || explore {
 				if err := readiness.ValidateRoot(cmd.Context()); err != nil {
 					return err
 				}
-				return serve(cmd.Context(), stdout, 0, true)
+				selected := assessmentView
+				if explore {
+					selected = policyView
+				}
+				return serve(cmd.Context(), stdout, 0, selected)
 			}
 			days := telemetry.Retention(os.Getenv("FACTORY_HISTORY_DAYS"))
 			if noHistory || !history {
 				days = 0
 			}
-			return serve(cmd.Context(), stdout, days, false)
+			return serve(cmd.Context(), stdout, days, boardView)
 		},
 	}
+	cmd.Flags().BoolVar(&explore, "policy", false, "Compare test edit predictions at a Git root without running hooks or using history")
 	cmd.Flags().BoolVar(&assess, "assess", false, "Show project files and the first suggested step at a Git root, without reading or recording history")
 	cmd.Flags().BoolVar(&history, "history", true, "Synchronize local usage history (FACTORY_HISTORY_DAYS defaults to 90, zero or invalid values disable it)")
 	cmd.Flags().BoolVar(&noHistory, "no-history", false, "Ignore SQLite for this console session")
@@ -93,8 +158,8 @@ func Run(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 	return 0
 }
 
-func overviewArgs(args []string) bool {
-	enabled := func(s string) bool { return s == "--assess" || s == "--assess=true" }
+func standalone(args []string, flag string) bool {
+	enabled := func(s string) bool { return s == flag || s == flag+"=true" }
 	if len(args) == 1 {
 		return enabled(args[0])
 	}
@@ -105,7 +170,7 @@ func overviewArgs(args []string) bool {
 	return enabled(args[0]) && help(args[1]) || enabled(args[1]) && help(args[0])
 }
 
-func serve(ctx context.Context, out io.Writer, days int, assess bool) error {
+func serve(ctx context.Context, out io.Writer, days int, selected view) error {
 	listener, err := (&net.ListenConfig{}).Listen(ctx, "tcp4", "127.0.0.1:0")
 	if err != nil {
 		return errors.New("cannot start loopback listener")
@@ -113,10 +178,10 @@ func serve(ctx context.Context, out io.Writer, days int, assess bool) error {
 	defer func() { _ = listener.Close() }()
 	var token [24]byte
 	rand.Read(token[:])
-	c := &console{assess: assess, host: listener.Addr().String(), prefix: "/" + hex.EncodeToString(token[:]) + "/", reading: make(chan struct{}, 1)}
+	c := &console{view: selected, host: listener.Addr().String(), prefix: "/" + hex.EncodeToString(token[:]) + "/", reading: make(chan struct{}, 1)}
 	mode := "read-only"
-	if assess {
-		mode = "project overview (read-only)"
+	if selected != boardView {
+		mode = string(selected) + " (read-only)"
 	} else if days > 0 {
 		mode = "local history configured (see console for status)"
 		stopHistory := c.record(ctx, days)
@@ -139,7 +204,7 @@ func serve(ctx context.Context, out io.Writer, days int, assess bool) error {
 
 type console struct {
 	host, prefix string
-	assess       bool
+	view         view
 	reading      chan struct{}
 	history      atomic.Pointer[telemetry.Report]
 }
@@ -189,55 +254,31 @@ func (c *console) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusForbidden)
 		return
 	}
+	name, ok := strings.CutPrefix(r.URL.EscapedPath(), c.prefix)
+	if !ok || r.URL.RawQuery != "" || r.URL.ForceQuery {
+		http.NotFound(w, r)
+		return
+	}
+	if c.view == policyView && name == "preview" {
+		c.preview(w, r)
+		return
+	}
 	if r.Method != http.MethodGet {
 		header.Set("Allow", "GET")
 		w.WriteHeader(http.StatusMethodNotAllowed)
 		return
 	}
-	name, ok := strings.CutPrefix(r.URL.EscapedPath(), c.prefix)
-	if !ok || r.URL.RawQuery != "" {
-		http.NotFound(w, r)
-		return
-	}
-	var data []byte
-	switch name {
-	case "snapshot":
+	if name == "snapshot" && c.view != policyView {
 		c.snapshot(w, r)
 		return
-	case "":
-		data = index
-		if c.assess {
-			data = overview
-		}
-		header.Set("Content-Type", "text/html; charset=utf-8")
-	case "console.css":
-		data = stylesheet
-		header.Set("Content-Type", "text/css; charset=utf-8")
-	case "NOTICE.txt":
-		data = notices
-		header.Set("Content-Type", "text/plain; charset=utf-8")
-	case "overview.css":
-		if !c.assess {
-			http.NotFound(w, r)
-			return
-		}
-		data = overviewStyles
-		header.Set("Content-Type", "text/css; charset=utf-8")
-	case "console.js", "overview.js":
-		if (name == "overview.js") != c.assess {
-			http.NotFound(w, r)
-			return
-		}
-		data = script
-		if c.assess {
-			data = overviewScript
-		}
-		header.Set("Content-Type", "text/javascript; charset=utf-8")
-	default:
+	}
+	asset, ok := assets[c.view][name]
+	if !ok {
 		http.NotFound(w, r)
 		return
 	}
-	_, _ = w.Write(data)
+	header.Set("Content-Type", asset.kind)
+	_, _ = w.Write(asset.data)
 }
 
 type snapshot struct {
@@ -259,7 +300,7 @@ func (c *console) snapshot(w http.ResponseWriter, r *http.Request) {
 	}
 	ctx, cancel := context.WithTimeout(r.Context(), 8*time.Second)
 	defer cancel()
-	if c.assess {
+	if c.view == assessmentView {
 		report, err := readiness.Inspect(ctx)
 		if err != nil || ctx.Err() != nil {
 			w.WriteHeader(http.StatusServiceUnavailable)

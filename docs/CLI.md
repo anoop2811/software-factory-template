@@ -65,21 +65,31 @@ With the same trusted development binary, run `factory ui --assess` from the
 Git root and open the private URL it prints on this machine. Keep the URL
 to yourself. Anyone who can reach the local listener with it can see the report.
 
-1. Read **First step** for the same recommendation as the terminal. **Copy
-   guide link** copies a documentation address. The overview never opens it.
-2. Filter the findings by **Found**, **Not found** or **Unknown**. A missing
-   match applies only to this scan. For example, a team using a different
-   CI service can have a working pipeline without a GitHub Actions file.
-3. Select a row or press Tab and Enter to see the evidence and why it matters.
-   Press Enter again to collapse it. **Rescan** refreshes the report on demand.
-   Each scan checks the Git root again. If it becomes unavailable, the page
-   labels the previous results as stale. Restore the checkout and rescan.
-4. Stop with Ctrl+C. For managed runs and usage, start the regular
-   [Console board](#factory-console) separately.
+The **Action inbox** shows up to three suggestions in the same order as
+`factory assess`. The first opens automatically. Opening another suggestion
+collapses the previous one. For example, if a scan
+finds tests, a partial Factory setup and unreadable client settings, start
+by checking the unreadable settings. Then review the setup with your team
+and find the command that runs an existing test.
 
-This mode never reads the activity ledger or SQLite history. It cannot be
-combined with either history flag. The overview shows the first suggestion.
-Use `factory assess --json` to see every suggested step.
+1. Select a numbered suggestion or use Tab and Enter. Read what you can
+   inspect safely and what a later step could change. For example, restoring
+   a runtime downloads files. Opening the suggestion only shows advice.
+2. Select **Show evidence** to see the findings behind that suggestion.
+   Expand a row to see its scope. **Back to inbox** or Escape from the
+   evidence returns you to the same action and restores your previous filter.
+3. **Copy guide link** copies the documentation address for that action.
+   If clipboard access is unavailable, select the address shown. The
+   Console never visits the link or performs the suggested action.
+4. Use **Rescan** after changes. Each scan checks the Git root again. A failed
+   refresh leaves the previous report labeled with its scan time. Restore
+   the checkout and rescan. Stop with Ctrl+C.
+
+All findings remain available through **All**, **Found**, **Not found** and
+**Unknown**. A missing match is limited to the scan. For example, CI can run
+without GitHub Actions. No inbox state is saved. This mode never reads the
+activity ledger or SQLite history and cannot be combined with either history
+flag. Use the regular [Console board](#factory-console) to inspect managed runs.
 
 ### Read the report from a script
 
@@ -97,7 +107,8 @@ report=$(factory assess --json) &&
 - Each entry in `findings` has a stable `id`, `category`, `label`, safe `evidence`
   reference, `status` (`present`, `absent` or `unknown`) and `reason`.
 - `actions[0]` is the first suggested step. Each action supplies an `id`,
-  `description`, `impact` and `guide` URL. Review unknown observations before
+  `description`, `impact`, `guide` URL and `finding_ids`. Match those IDs to
+  `findings[].id` to see the supporting evidence. Review unknown observations before
   setup questions, then look for existing tests or workflows to reuse.
   The command never performs these actions.
 

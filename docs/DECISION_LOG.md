@@ -10388,3 +10388,30 @@ regular HTML, JS, CSS and notice files directly under the Console web
 directory alongside the current Go sources. This keeps both views buildable
 without a second list of asset names. Keep the baseline and the runtime
 asset allowlist unchanged. See docs/adr/0126-go-source-launcher-and-direct-init-upgrade.md:56.
+
+## Decision 233 (2026-12-29 UTC) — connect each recommended action to its evidence
+
+Show the same one to three actions as the terminal in a numbered Console
+inbox. Open the first on arrival. Keep ranking in Go. Add the associated
+finding IDs to each action in the unreleased schema 1 report so the browser
+can show the evidence without inferring policy from copy or file names.
+Use the unknown findings for scan gaps, the Factory markers for setup, and
+the test or workflow observations for reuse. Show both observations when
+suggesting a first behavior. See specs/006-project-readiness.md:72.
+
+Let readers return to the same action and previous filter by keyboard.
+Keep guide copying local, distinguish inspection from the effects of a
+later command, and persist no selection or task. Refresh from the same
+private snapshot. Keep the last report labeled on a failed refresh.
+See specs/006-project-readiness.md:60 and specs/006-project-readiness.md:158.
+
+Decision 233 review. When a rescan removes the evidence view, return focus
+to the visible filter. If clipboard access fails, expose a labeled, selectable
+read-only address. Route delayed feedback only to the same surviving action.
+Distinguish a missing installation record from an unavailable runtime.
+
+Decision 233 review follow-up. Preserve a focused guide address and its
+selection across a delayed refresh only for the same action and URL. Require
+an explicit evidence slice at each Go call site. Keep the independent exact
+checks for the supported evidence IDs. The inbox uses a single expanded
+suggestion and a generic heading for an unfamiliar action.

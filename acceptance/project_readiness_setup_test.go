@@ -15,7 +15,10 @@ type assessmentResult struct {
 	Version         int `json:"schema_version"`
 	Scope, Coverage string
 	Findings        []struct{ ID, Category, Label, Status, Reason, Evidence string }
-	Actions         []struct{ ID, Description, Guide, Impact string }
+	Actions         []struct {
+		ID, Description, Guide, Impact string
+		FindingIDs                     []string `json:"finding_ids"`
+	}
 }
 
 var _ = Describe("Project readiness assessment setup and JSON", func() {
@@ -68,12 +71,33 @@ var _ = Describe("Project readiness assessment setup and JSON", func() {
 		}
 		Expect(report.Coverage).To(Equal(coverage))
 		Expect(text.stdout).To(ContainSubstring("Coverage: " + coverage))
+		Expect(report.Actions).NotTo(BeEmpty())
+		Expect(len(report.Actions)).To(BeNumerically("<=", 3))
 		var actions []string
 		for i, a := range report.Actions {
 			heading := "Also worth checking"
 			if i == 0 {
 				heading = "Next step"
 			}
+			var evidence []string
+			switch a.ID {
+			case "inspect-gaps":
+				for _, f := range report.Findings {
+					if f.Status == "unknown" {
+						evidence = append(evidence, f.ID)
+					}
+				}
+			case "inspect-setup", "inspect-clone", "inspect-installation":
+				evidence = []string{"factory-launcher", "factory-config", "factory-version", "factory-record", "factory-legacy"}
+			case "inspect-test":
+				evidence = []string{"tests"}
+			case "inspect-workflow":
+				evidence = []string{"github-actions"}
+			case "define-behavior":
+				evidence = []string{"tests", "github-actions"}
+			}
+			Expect(evidence).NotTo(BeEmpty(), a.ID)
+			Expect(a.FindingIDs).To(Equal(evidence), a.ID)
 			switch a.ID {
 			case "inspect-clone":
 				Expect(a.Impact).To(ContainSubstring("writes local runtime files"))
@@ -95,6 +119,10 @@ var _ = Describe("Project readiness assessment setup and JSON", func() {
 	It("distinguishes first use, a partial setup, a clone and an installation record", func() {
 		_, actions := read()
 		Expect(actions).To(Equal([]string{"define-behavior"}))
+		put(".github/workflows/ci.yml")
+		_, actions = read()
+		Expect(actions).To(Equal([]string{"inspect-workflow"}))
+		Expect(os.Remove(filepath.Join(repo, ".github/workflows/ci.yml"))).To(Succeed())
 		for _, path := range []string{"factory.yaml", "factory", ".factory-version"} {
 			put(path)
 		}

@@ -7,22 +7,33 @@
 .heading {justify-content:space-between;padding-block:30px 22px}
 h1 {font-size:1.75rem}
 #status {font-size:.85rem;color:var(--muted);margin-top:6px}
-#rescan,#copy {justify-content:center;padding:9px 15px;font-size:.87rem;font-weight:600}
+#rescan {justify-content:center;padding:9px 15px;font-size:.87rem;font-weight:600}
 #rescan {color:light-dark(white,#171532);background:var(--brand);border-color:transparent}
 #rescan:hover {background:light-dark(#3935a8,#c5c4ff)}
 #rescan[aria-disabled=true] {cursor:wait;opacity:.72}
 #warning {margin:0 0 18px}
-#report {display:grid;grid-template-columns:minmax(0,1fr) minmax(310px,33%);align-items:start;gap:32px}
-aside {grid-column:2;grid-row:1;position:sticky;top:20px}
-.advice {background:var(--selected);border-radius:14px;padding:24px}
-#next {font-size:.93rem;color:var(--brand)}
-#action {font-size:1.27rem;margin:18px 0 8px;text-wrap:balance}
+#report {display:grid;grid-template-columns:minmax(0,1fr) minmax(324px,36%);align-items:start;gap:32px}
+aside {grid-column:2;grid-row:1;min-width:0}
+.advice {background:var(--paper);border:1px solid var(--rule);border-radius:13px;overflow:clip}
+#next {font-size:1rem;padding:16px 18px}
+#actions {margin:0;padding:0;list-style:none}
+#actions details {border-top:1px solid var(--rule)}
+#actions details[open] {background:var(--selected)}
+#actions summary {font-size:1rem;font-weight:600;gap:10px;line-height:1.25;min-height:54px}
+#actions summary::after {margin-left:auto}
+.number {display:grid;place-items:center;flex:none;width:24px;height:24px;border-radius:50%;background:var(--soft);color:var(--muted);font-size:.82rem}
+[open] .number {background:var(--brand);color:var(--paper)}
+.body {padding:0 18px 18px}
 .advice p,.scope p {line-height:1.55}
-#impact {border-top:1px solid color-mix(in srgb,var(--brand) 19%,transparent);margin:16px 0;padding-top:14px;color:var(--muted);font-size:.84rem}
-#copy {color:var(--brand);border-color:transparent}
-#copy:hover {border-color:var(--brand)}
-#feedback {font-size:.8rem;margin-left:8px}
-#guide {display:block;margin-top:8px;user-select:all}
+.impact {border-top:1px solid color-mix(in srgb,var(--brand) 19%,transparent);margin:12px 0;padding-top:12px;color:color-mix(in srgb,var(--ink) 75%,var(--brand));font-size:.84rem}
+.controls,#related,#back {display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.controls button,#back {color:var(--brand);padding:9px 12px;font-size:.85rem;font-weight:600}
+.controls button:hover,#back:hover {border-color:var(--brand)}
+.controls .copy {background:transparent;border-color:transparent}
+.body [role=status]:not(:empty),.guide {display:block;margin-top:8px}
+.guide {display:block;width:100%;padding:8px;box-sizing:border-box}
+#related {margin-bottom:14px;gap:14px;scroll-margin-top:14px}
+#reason {font-size:1rem}
 .scope {margin:10px 5px}
 .scope summary {font-weight:600;justify-content:space-between}
 .scope p {font-size:.86rem;color:var(--muted);margin-bottom:10px}
@@ -56,12 +67,8 @@ summary small {display:block;font-size:.8rem;margin-top:3px}
 #groups p {margin-top:8px}
 @media(max-width:820px) {
   #report {display:block}
-  aside {position:static}
-  .advice {padding:18px}
-  #action {margin-top:10px}
-  #impact {padding-top:9px;margin:10px 0}
-  #filters {margin:12px 0}
-  #filters button,#copy,#rescan {min-height:44px}
+  #filters,#related {margin:12px 0}
+  #filters button,.controls button,#back,#rescan {min-height:44px}
   .heading {padding-block:20px 16px}
   h1 {font-size:1.38rem}
 }

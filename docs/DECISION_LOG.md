@@ -10480,3 +10480,12 @@ Preserve timeout and interruption outcomes independently of a racing child
 exit. Keep help standalone as in the policy preview so an invalid selector
 never turns into a successful request. Test malformed history at the CLI
 boundary and compare each labeled line with the structured result.
+
+## Decision 237 (2026-12-30 UTC) — publish complete metrics browser test markers
+
+The macOS fallback browser case read an empty PID in
+[the acceptance run](https://github.com/anoop2811/software-factory-template/actions/runs/52793806084/job/163421819769).
+Delaying the fixture between opening and printing reproduced the same parse
+error. Write the PID and arguments to an adjacent temporary file, then
+rename it into place. Preserve the three-second wait, literal argument
+checks and production behavior.

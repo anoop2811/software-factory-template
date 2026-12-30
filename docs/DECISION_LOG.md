@@ -10474,3 +10474,9 @@ See specs/008-verification-evidence.md:25 and specs/008-verification-evidence.md
 Decision 236 review. Reject contradictory roles, clients, baseline identities
 and completion codes for the selected check. Preserve the Console distinction
 between an active child and a retained process after a run stops.
+
+Decision 236 PR review. A launch failure cannot supply a child exit code.
+Preserve timeout and interruption outcomes independently of a racing child
+exit. Keep help standalone as in the policy preview so an invalid selector
+never turns into a successful request. Test malformed history at the CLI
+boundary and compare each labeled line with the structured result.

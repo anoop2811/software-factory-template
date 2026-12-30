@@ -35,7 +35,6 @@ var _ = Describe("Verification evidence", func() {
 		Expect(report["unknowns"]).To(Equal([]any{"requirement coverage", "file diff", "current checkout match"}))
 		for _, key := range []string{"mode", "harness", "status", "head", "source_sha256", "since_start", "outcome", "diagnostic", "next_step", "scope"} {
 			Expect(report[key]).To(BeAssignableToTypeOf(""))
-			Expect(text.stdout).To(ContainSubstring(report[key].(string)), key)
 		}
 		code := "unknown"
 		if report["exit_code"] != nil {
@@ -43,7 +42,16 @@ var _ = Describe("Verification evidence", func() {
 		}
 		Expect(text.stdout).To(ContainSubstring("Last recorded check: %s (exit %s)", report["outcome"], code))
 		Expect(text.stdout).To(ContainSubstring("Uncertain ownership: %t", report["uncertain"]))
-		Expect(text.stdout).To(ContainSubstring("current checkout match"))
+		lines := strings.Split(text.stdout, "\n")
+		Expect(lines).To(ContainElements(
+			fmt.Sprintf("Loop: %s / %s / %s", report["harness"], report["mode"], report["status"]),
+			"Diagnostic: "+report["diagnostic"].(string),
+			"Pre-check HEAD: "+report["head"].(string),
+			"Source SHA-256: "+report["source_sha256"].(string),
+			"Source at check vs. loop start: "+report["since_start"].(string),
+			"Unknown: requirement coverage, file diff, current checkout match",
+			report["scope"].(string), "Next step: "+report["next_step"].(string),
+		))
 		return report
 	}
 	DescribeTable("reports a historical check even after a new commit", func(cmd, outcome, diagnostic string, exit, status int) {
@@ -139,8 +147,12 @@ var _ = Describe("Verification evidence", func() {
 		Expect(r["diagnostic"]).To(Equal("unknown"))
 		Expect(r["exit_code"]).To(BeNil())
 
-		last["outcome"] = "completed"
 		delete(last, "diagnostic")
+		last["outcome"] = "timeout"
+		Expect(read()["outcome"]).To(Equal("timeout"))
+		last["outcome"] = "launch_error"
+		Expect(read()["outcome"]).To(Equal("unknown"))
+		last["outcome"] = "completed"
 		for key, conflict := range map[string]string{"harness": "claude", "role": "reviewer"} {
 			last[key] = conflict
 			Expect(read()["outcome"]).To(Equal("unknown"), key)
@@ -174,12 +186,17 @@ var _ = Describe("Verification evidence", func() {
 		reject(1, args...)
 		reject(2, "evidence", "__complete", "PRIVATE")
 		reject(2, args[:3]...)
+		reject(2, append(args, "--help")...)
 		reject(2, append(args, "--task", "PRIVATE")...)
 		reject(2, append(args, "--json", "--json")...)
 		reject(2, "evidence", "--task", "../PRIVATE", "--session", "s")
 		file := filepath.Join(repo, ".factory", "loops.json")
 		writeFixture(file, []byte("PRIVATE"), 0600)
 		reject(1, args...)
+		for key, raw := range map[string]string{"mode": "12", "status": "null", "evidence": "{}"} {
+			writeFixture(file, []byte(checkpointHistory(checkpointWith(key, raw))), 0600)
+			reject(1, args...)
+		}
 		writeFixture(file, []byte(checkpointHistory(checkpointRecord)), 0600)
 		reject(1, "evidence", "--session", "s", "--task", "PRIVATE")
 		reject(1, "evidence", "--session", "PRIVATE", "--task", "t")

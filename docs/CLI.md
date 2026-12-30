@@ -193,7 +193,8 @@ factory evidence --session shipping --task after --json
 ```
 
 Use your own session and task names for another manual or bounded loop.
-Each report looks back at the last recorded check for that pair.
+Each report looks back at the last recorded check for that pair. Run
+`factory evidence --help` on its own for usage.
 
 - **Start with the result.** Read the command outcome and exit code separately
   from the loop status. A manual loop can be `stopped` after its command

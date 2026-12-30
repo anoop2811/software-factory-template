@@ -96,6 +96,11 @@ func (r *EvidenceReport) readCheck(entry map[string]any, baseline any) {
 	if !ok {
 		return
 	}
+	// A timeout can race a normal exit. A failed launch has no child
+	// status. internal/native/execute.go:299, internal/native/execute.go:348
+	if entry["exit_code"] != nil && (check.ExitCode == nil || check.Outcome == "launch_error") {
+		return
+	}
 	if check.Outcome == "completed" || check.Outcome == "failed" {
 		if check.ExitCode == nil || (check.Outcome == "completed") != (*check.ExitCode == 0) {
 			return

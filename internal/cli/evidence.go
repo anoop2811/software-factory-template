@@ -18,7 +18,7 @@ import (
 func runEvidence(ctx context.Context, args []string, out, diagnostic io.Writer) int {
 	const usage = "Usage: factory evidence --session SESSION --task TASK [--json]\n"
 	if len(args) == 1 && (args[0] == "--help" || args[0] == "-h") {
-		if output.WriteEvent(ctx, out, []byte(usage+"At the Git root, summarize the last recorded loop check without running it. Exit 0 means a report was produced.\n")) != nil {
+		if output.WriteEvent(ctx, out, []byte(usage+"       factory evidence --help\nAt the Git root, summarize the last recorded loop check without running it. Exit 0 means a report was produced.\n")) != nil {
 			return 1
 		}
 		return 0
@@ -42,6 +42,7 @@ func runEvidence(ctx context.Context, args []string, out, diagnostic io.Writer) 
 	if machine {
 		data, err = json.Marshal(r)
 		if err != nil {
+			_ = output.WriteEvent(ctx, diagnostic, []byte("factory evidence: cannot encode the report\n"))
 			return 1
 		}
 		data = append(data, '\n')

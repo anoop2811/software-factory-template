@@ -112,6 +112,51 @@ report=$(factory assess --json) &&
   setup questions, then look for existing tests or workflows to reuse.
   The command never performs these actions.
 
+## Preview a test edit (unreleased)
+
+**Development builds only.** Before handing off a fix, check which files
+the implementer should leave alone. Use a trusted development binary at a
+Git root with a local `.git` directory. Try two paths with the Go pack.
+
+```sh
+factory policy --harness codex --role implementer --action edit --path shipping_test.go
+factory policy --harness codex --role implementer --action edit --path shipping.go
+```
+
+| Prediction | What to do |
+|---|---|
+| `would_deny` | The first path matches the Go test pattern. Keep that test intact and confirm the client actually invokes the hook. |
+| `no_denial` | The second path falls outside that pattern. If you expected protection, check the role and `test_file_patterns`. Other controls may still apply. |
+| `not_covered` | Review the diff. The shipped test-edit adapters miss shell changes, and only the Codex matcher includes `apply_patch`. |
+| `unknown` | Read the reason. A Codex patch needs the actual payload. Missing or unsafe settings and unsupported patterns also prevent a prediction. |
+
+Choose `codex`, `claude` or `opencode`. Compare `edit` and `write` with
+`apply_patch` and `shell`. Only `implementer` triggers this rule. Try
+`spec-writer`, `refactorer`, `reviewer`, `wiki-maintainer` or `unset` to
+compare. The explicit role overrides any ambient role for this preview.
+
+Supply each flag once. Use a clean relative path up to 4096 bytes without
+a leading dash, backslashes or control characters. The command uses this
+spelling as data. The file need not exist. The path is visible in your
+command line and may appear in shell history.
+
+The preview checks the action first, then the role. Only implementer edits
+and writes depend on settings. For those actions, it reads the first flat
+`test_file_patterns` in root `factory.yaml`. An absent or empty key disables
+the rule. A nonempty `FACTORY_CONFIG` override, linked settings or files
+over 1 MiB give `unknown`.
+The preview accepts a subset of POSIX extended expressions, including the
+shipped packs, up to 32 patterns of 256 bytes each and 8192 bytes total.
+Shell filename expansion, locale and the actual client payload can change
+the outcome. [Probe the installed hook](https://softwareaifactory.sh/docs/#rules)
+in a trusted checkout and check client wiring separately.
+
+Add `--json` for schema 1 with `prediction`, `reason`, `next_step`, `scope`
+and `observed: false`. The preview runs no project tools or models and writes
+no history. Exit 0 means a report was produced, including for `unknown`.
+Exit 2 means invalid arguments and exit 1 means an operational failure.
+Never use this as an authorization gate.
+
 ## Which runtime am I using?
 
 A v0.4.2 installation runs a packaged Go binary. Read the `version` field in `.factory/installation.current` at the project root. A v0.1.6 installation still runs Bash until you preview and confirm a migration. Follow the [upgrade guide](UPGRADING.md) from that project. Contributors running the source checkout use the same `./factory` entrypoint with a local Go toolchain and module cache.

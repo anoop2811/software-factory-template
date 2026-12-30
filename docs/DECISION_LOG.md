@@ -10455,3 +10455,8 @@ private path out of referrers and continue to reject missing or null origins.
 Decision 235 review. Expose boundary whitespace and invisible formatting
 in the displayed filename without changing the evaluated string. Announce
 comparison changes and preserve keyboard access to the next input.
+
+Decision 235 PR review. Run the explorer script against delayed responses
+in the existing Node CI job without installing packages. Keep DOM lookups
+local to each script. Treat malformed requests as form errors and discard
+any previous verdict while rereading settings, including on the same path.

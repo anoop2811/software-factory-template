@@ -1,4 +1,5 @@
 'use strict';
+const el = id => document.getElementById(id);
 // Keep the two results local to this page. specs/007-policy-explorer.md:33
 const form = document.querySelector('form');
 const fields = ['harness', 'role', 'action', 'path'];
@@ -13,14 +14,13 @@ let revision = 0;
 let pending;
 let displayed;
 
-function invalidate() {
+function invalidate(message = 'Choose Preview edit to check these inputs.') {
   revision++;
   pending?.abort();
   displayed = null;
   el('keep').hidden = true;
   el('latest').replaceChildren();
-  el('message').textContent = 'Choose Preview edit to check these inputs.';
-  el('path').removeAttribute('aria-invalid');
+  el('message').textContent = message;
 }
 
 function show(report, inputs) {
@@ -40,11 +40,10 @@ function show(report, inputs) {
 }
 
 async function preview() {
-  invalidate();
+  invalidate('Checking the rule…');
   const token = revision;
   const inputs = scenario();
   pending = new AbortController();
-  el('message').textContent = 'Checking the rule…';
   try {
     const response = await fetch('preview', {
       method:'POST', mode:'same-origin', credentials:'omit', redirect:'error',
@@ -54,8 +53,7 @@ async function preview() {
     });
     if (token !== revision) return;
     if (response.status === 400 || response.status === 413) {
-      el('path').setAttribute('aria-invalid','true');
-      el('message').textContent = 'Use a relative path of up to 4096 bytes. Leave out leading dashes, backslashes, control characters and . or .. segments.';
+      el('message').textContent = 'Check the selected options and enter a relative path of up to 4096 bytes. Omit leading dashes, backslashes, control characters and . or .. segments.';
       return;
     }
     if (!response.ok) throw Error();
@@ -69,7 +67,7 @@ async function preview() {
   }
 }
 
-form.oninput = invalidate;
+form.oninput = () => invalidate();
 form.onsubmit = event => { event.preventDefault(); preview(); };
 el('keep').onclick = () => {
   if (!displayed || scenario().some((value,i) => value !== displayed[i])) return invalidate();

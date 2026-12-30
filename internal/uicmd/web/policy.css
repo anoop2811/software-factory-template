@@ -9,7 +9,6 @@ label {font-size:.84rem;font-weight:600;min-width:0}
 select,input,main button {min-height:44px;padding:9px 12px;font-size:.91rem;border-color:var(--edge)}
 select,input {display:block;width:100%;margin-top:7px;font-weight:400}
 input,code {font: .87rem/1.5 ui-monospace,SFMono-Regular,Consolas,monospace}
-input[aria-invalid] {border-color:var(--amber)}
 main button {color:var(--brand);font-weight:600}
 form button {background:var(--brand);color:light-dark(white,#171532);border-color:transparent;padding-inline:18px}
 form button:hover {background:light-dark(#3935a8,#c5c4ff)}

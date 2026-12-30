@@ -1,6 +1,5 @@
 'use strict';
-const el = id => document.getElementById(id);
-const theme = el('theme');
+const theme = document.getElementById('theme');
 function useTheme(dark) {
   document.documentElement.dataset.theme = dark ? 'dark' : 'light';
   const label = dark ? 'Light mode' : 'Dark mode';

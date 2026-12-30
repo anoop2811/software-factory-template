@@ -1,4 +1,5 @@
 'use strict';
+const el = id => document.getElementById(id);
 // The report owns ordering and advice. All values enter the page as text.
 // specs/006-project-readiness.md:46
 

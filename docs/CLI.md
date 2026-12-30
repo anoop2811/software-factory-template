@@ -180,6 +180,43 @@ The path stays out of URLs and returned reports. Anyone looking at your
 screen can see the path. This mode never opens SQLite or run history.
 Use Ctrl+C in the terminal to stop the server.
 
+## Inspect the last recorded check (unreleased)
+
+A teammate asks which version of the shipping rule you tested. You already
+ran the [shipping example](https://softwareaifactory.sh/docs/#lab) and have
+since edited the code. From the same Git root, use a development build
+to read the two local records. This command is unavailable in v0.4.2.
+
+```sh
+factory evidence --session shipping --task before
+factory evidence --session shipping --task after --json
+```
+
+Use your own session and task names for another manual or bounded loop.
+Each report looks back at the last recorded check for that pair.
+
+- **Start with the result.** Read the command outcome and exit code separately
+  from the loop status. A manual loop can be `stopped` after its command
+  `completed` with exit 0. A label such as `test_failure` is a clue from
+  the output. Inspect the assertion to find the cause.
+- **Identify the code.** The HEAD and source fingerprint were captured just
+  before the check. Two checks can share a commit and have different source
+  fingerprints. `since_start` compares each check with its own loop baseline.
+  An `unchanged` result says nothing about edits since the check.
+- **Complete the handoff.** Include the requirement, review the actual diff
+  and confirm the current revision in CI. The report leaves all three open.
+  If the loop is active or ownership is uncertain, inspect `factory loop status`
+  for that session and task before retrying.
+
+The command reads the editable local checkpoint without running Git, a
+project command or a model. It omits the selectors, command and raw output.
+Review the revision and source hashes before sharing. The report cannot
+authenticate a run or approve a change.
+
+`--json` returns schema 1. Missing facts are `unknown` or `null` for a
+missing exit code. Exit 0 means the report was produced, even for a failed
+check. Exit 1 means a read or output error and exit 2 means invalid arguments.
+
 ## Which runtime am I using?
 
 A v0.4.2 installation runs a packaged Go binary. Read the `version` field in `.factory/installation.current` at the project root. A v0.1.6 installation still runs Bash until you preview and confirm a migration. Follow the [upgrade guide](UPGRADING.md) from that project. Contributors running the source checkout use the same `./factory` entrypoint with a local Go toolchain and module cache.

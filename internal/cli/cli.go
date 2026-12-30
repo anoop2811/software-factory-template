@@ -45,6 +45,7 @@ Usage: factory <command> [args]
 
   assess      Inspect project indicators before setup without changing the checkout
   policy      Preview a test edit without running the hook or coding tool
+  evidence    Summarize the last recorded loop check without rerunning it
   init        Set up the factory in the current repo (writes factory.yaml, installs hooks)
               Explicit local Go install: init [TARGET] --local [--source DIR]
   setup       Restore the pinned runtime in a cloned project with the global CLI
@@ -80,6 +81,7 @@ All commands use the Go runtime.
 var commands = map[string]struct{}{
 	"assess":         {},
 	"policy":         {},
+	"evidence":       {},
 	"init":           {},
 	"setup":          {},
 	"doctor":         {},
@@ -134,7 +136,7 @@ func Run(ctx context.Context, args []string) int {
 	// New orchestration owns cancellation until every child has been reconciled.
 	// docs/adr/0099-native-factory-orchestration.md:81.
 	switch command {
-	case "assess", "policy", "setup", "sync", "prereq", "check", "eval", "review", "selftest", "context", "ui":
+	case "assess", "policy", "evidence", "setup", "sync", "prereq", "check", "eval", "review", "selftest", "context", "ui":
 		var stop context.CancelFunc
 		ctx, stop = signal.NotifyContext(ctx, os.Interrupt, syscall.SIGTERM)
 		defer stop()
@@ -168,6 +170,10 @@ func Run(ctx context.Context, args []string) int {
 			DisableFlagParsing: true,
 			Args:               cobra.ArbitraryArgs,
 			RunE: func(cmd *cobra.Command, forwarded []string) error {
+				if name == "evidence" {
+					status = runEvidence(cmd.Context(), forwarded, os.Stdout, os.Stderr)
+					return nil
+				}
 				if name == "policy" {
 					status = runPolicy(cmd.Context(), forwarded, os.Stdout, os.Stderr)
 					return nil

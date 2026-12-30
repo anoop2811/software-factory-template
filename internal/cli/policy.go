@@ -52,20 +52,9 @@ func runPolicy(ctx context.Context, args []string, out, diagnostic io.Writer) in
 func policyArgs(args []string) (policy.Scenario, bool) {
 	var s policy.Scenario
 	fields := map[string]*string{"--harness": &s.Harness, "--role": &s.Role, "--action": &s.Action, "--path": &s.Path}
-	machine := false
-	for len(args) > 0 {
-		if args[0] == "--json" && !machine {
-			machine = true
-			args = args[1:]
-			continue
-		}
-		dest, ok := fields[args[0]]
-		if !ok || len(args) < 2 {
-			return policy.Scenario{}, false
-		}
-		*dest = args[1]
-		delete(fields, args[0])
-		args = args[2:]
+	machine, ok := reportArgs(args, fields)
+	if !ok {
+		return policy.Scenario{}, false
 	}
 	return s, machine
 }

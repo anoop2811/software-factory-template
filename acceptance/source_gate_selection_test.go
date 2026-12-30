@@ -1121,6 +1121,7 @@ exit 3
 		expectedCounts := map[string]int{"base": 3181, "installation": 104, "release-handoff": 26, "release-retention": 18, "release-ci": 31, "initialized-ci": 8, "ci-migration": 25, "historical-recipe": 20, "local-init": 10, "local-upgrade": 7, "local-upgrade-predecessor": 2, "local-upgrade-go": 2, "local-recovery": 2, "default-init": 28, "default-upgrade": 14, "source-entrypoints": 127}
 		expectedCounts["base"] += 4 // Policy simulation. specs/007-policy-explorer.md:23
 		expectedCounts["base"] += 2 // Private policy explorer. specs/007-policy-explorer.md:68
+		expectedCounts["base"] += 5 // Historical evidence. specs/008-verification-evidence.md:25
 		// Pin the cross-platform cases independently of the Darwin-only network guard.
 		// per docs/DECISION_LOG.md:10280
 		// per docs/DECISION_LOG.md:10313

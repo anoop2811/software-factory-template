@@ -22,6 +22,11 @@ type Activity struct {
 	Uncertain bool            `json:"uncertain"`
 }
 
+// An active run normally has a child. A retained PID after it ends is uncertain.
+func uncertainOwnership(row map[string]any) bool {
+	return row["uncertain"] == true || (row["status"] != "active" && row["process_pid"] != nil)
+}
+
 // Activity includes only recognized phase and outcome labels from validated
 // checkpoints. Unknown free-form strings cannot become instructions in the UI.
 func (h History) Activity() []Activity {
@@ -32,15 +37,12 @@ func (h History) Activity() []Activity {
 		a := Activity{
 			Checks:  recentChecks(r["evidence"]),
 			Session: r["session"].(string), Task: r["task"].(string), Harness: r["harness"].(string),
-			Status: r["status"].(string), Mode: r["mode"].(string), Uncertain: r["uncertain"].(bool),
+			Status: r["status"].(string), Mode: r["mode"].(string), Uncertain: uncertainOwnership(r),
 			Seconds: r["elapsed_seconds"].(json.Number), Attempts: r["attempts"].(json.Number).String(),
 			Phase: "unknown", Outcome: "unknown",
 		}
 		if start, err := time.Parse(time.RFC3339, r["started_at"].(string)); err == nil {
 			a.Started = start.UTC().Format(time.RFC3339)
-		}
-		if a.Status != "active" && r["process_pid"] != nil {
-			a.Uncertain = true
 		}
 		switch phase := r["phase"].(string); phase {
 		case "starting", "implementer", "reviewer", "check", "finished":

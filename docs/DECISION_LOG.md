@@ -10460,3 +10460,17 @@ Decision 235 PR review. Run the explorer script against delayed responses
 in the existing Node CI job without installing packages. Keep DOM lookups
 local to each script. Treat malformed requests as form errors and discard
 any previous verdict while rereading settings, including on the same path.
+
+## Decision 236 (2026-12-30 UTC) — report historical loop evidence without replay
+
+Use a separate read-only command so inspection skips configured command
+preparation and ambient checkout overrides. Select one validated local
+record. Use the most recent check's own pre-execution snapshot and compare
+it with the baseline. Never infer freshness or requirement coverage. Keep
+the original loop checkpoint format, status output and Console behavior.
+Project a fixed set of fields and omit selectors, commands and free text.
+See specs/008-verification-evidence.md:25 and specs/008-verification-evidence.md:44.
+
+Decision 236 review. Reject contradictory roles, clients, baseline identities
+and completion codes for the selected check. Preserve the Console distinction
+between an active child and a retained process after a run stops.

@@ -149,6 +149,8 @@ var _ = Describe("Read-only Factory Console", func() {
 		}{
 			{"GET", "/snapshot", "", "", 404}, {"GET", data, "bad.example", "", 403}, {"GET", data, "", "https://bad.example", 403},
 			{"POST", data, "", "", 405}, {"GET", base.Path + "../budget.json", "", "", 404},
+			{"GET", base.Path + "policy.js", "", "", 404}, {"POST", base.Path + "preview", "", "", 405},
+			{"GET", base.Path + "theme.js", "", "", 404},
 		} {
 			Expect(get(test.method, test.path, test.host, test.origin, test.status)).NotTo(ContainSubstring("interrupted"))
 		}

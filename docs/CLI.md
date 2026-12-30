@@ -157,6 +157,29 @@ no history. Exit 0 means a report was produced, including for `unknown`.
 Exit 2 means invalid arguments and exit 1 means an operational failure.
 Never use this as an authorization gate.
 
+### Compare two edits in the Console
+
+With the same development build, run `factory ui --policy` by itself at
+the Git root. Open the private local URL. The first prediction uses the
+example `shipping_test.go` and your checkout’s settings.
+
+1. Choose **Keep for comparison**. The path is selected for editing.
+2. Type `shipping.go` and press Enter or choose **Preview edit**.
+   With the Go pack, compare the two reasons for the same role and client.
+3. Try **Shell** or switch to **spec-writer** with **Edit**. Read the next
+   step before drawing conclusions about what the client actually did.
+
+Changing any field clears the current prediction. The kept result stays
+as it was, even if the project settings change. Use **Replace comparison**
+to keep the new result or **Remove comparison** to clear it. Refreshing
+the page also clears the comparison. The results show boundary spaces and
+invisible formatting marks as Unicode escapes. The rule uses the original path.
+
+The explorer sends the inputs to the loopback server in a request body.
+The path stays out of URLs and returned reports. Anyone looking at your
+screen can see the path. This mode never opens SQLite or run history.
+Use Ctrl+C in the terminal to stop the server.
+
 ## Which runtime am I using?
 
 A v0.4.2 installation runs a packaged Go binary. Read the `version` field in `.factory/installation.current` at the project root. A v0.1.6 installation still runs Bash until you preview and confirm a migration. Follow the [upgrade guide](UPGRADING.md) from that project. Contributors running the source checkout use the same `./factory` entrypoint with a local Go toolchain and module cache.

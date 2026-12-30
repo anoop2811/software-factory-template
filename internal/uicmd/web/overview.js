@@ -1,17 +1,7 @@
 'use strict';
+const el = id => document.getElementById(id);
 // The report owns ordering and advice. All values enter the page as text.
 // specs/006-project-readiness.md:46
-const el = id => document.getElementById(id);
-const theme = el('theme');
-function useTheme(dark) {
-  document.documentElement.dataset.theme = dark ? 'dark' : 'light';
-  const label = dark ? 'Light mode' : 'Dark mode';
-  theme.querySelector('span').textContent = label;
-  theme.title = label;
-  theme.setAttribute('aria-label', 'Switch to '+label.toLowerCase());
-}
-useTheme(matchMedia('(prefers-color-scheme: dark)').matches);
-theme.onclick = () => useTheme(document.documentElement.dataset.theme !== 'dark');
 
 const groups = {Project:'Project files', Factory:'Agent setup', Clients:'Agent setup', Tests:'Tests', CI:'Continuous integration'};
 const labels = {all:'All', present:'Found', unknown:'Unknown', absent:'Not found'};

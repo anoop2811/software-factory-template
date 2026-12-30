@@ -1,0 +1,44 @@
+.wrap {max-width:1120px}
+.brand {font-size:1.1rem;font-weight:650;letter-spacing:-.025em}
+.privacy {display:flex;align-items:center;gap:7px;margin-right:10px}
+.privacy svg {width:14px}
+h1 {font-size:1.75rem;margin:34px 0 6px}
+.intro {font-size:.96rem}
+form {display:grid;grid-template-columns:1fr 1.2fr 1fr 2.2fr auto;align-items:end;gap:14px;margin:26px 0}
+label {font-size:.84rem;font-weight:600;min-width:0}
+select,input,main button {min-height:44px;padding:9px 12px;font-size:.91rem;border-color:var(--edge)}
+select,input {display:block;width:100%;margin-top:7px;font-weight:400}
+input,code {font: .87rem/1.5 ui-monospace,SFMono-Regular,Consolas,monospace}
+main button {color:var(--brand);font-weight:600}
+form button {background:var(--brand);color:light-dark(white,#171532);border-color:transparent;padding-inline:18px}
+form button:hover {background:light-dark(#3935a8,#c5c4ff)}
+#announcement {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#comparison {display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--rule);background:var(--paper);border-radius:14px}
+section {padding:24px;display:flex;flex-direction:column;align-items:start;min-width:0}
+section+section {border-left:1px solid var(--rule)}
+section>div {width:100%;flex:1;margin-bottom:24px}
+h2 {font-size:.91rem;color:var(--muted);letter-spacing:0;margin-bottom:16px}
+h3 {font-size:1.36rem;margin-bottom:14px;text-wrap:balance}
+article h3 {color:var(--blue)}
+[data-prediction=would_deny] h3,[data-prediction=unknown] h3 {color:var(--amber)}
+article code {display:block;white-space:pre-wrap}
+.selection {font-size:.84rem;color:var(--muted);margin:4px 0 18px}
+h4 {font-size:.87rem;margin:16px 0 3px}
+footer {line-height:1.6;max-width:88ch}
+footer p {margin-top:8px}
+@media(max-width:950px) {
+  form {grid-template-columns:repeat(3,minmax(0,1fr))}
+  label:last-of-type {grid-column:span 2}
+  section {padding:18px}
+}
+@media(max-width:680px) {
+  h1 {font-size:1.4rem;margin-top:22px}
+  form {grid-template-columns:1fr 1fr;gap:12px;margin:18px 0}
+  label:nth-child(3) {grid-column:1/-1}
+  label:last-of-type {grid-column:1/-1;grid-row:3}
+  input,select {font-size:1rem;padding-inline:7px}
+  form button {grid-row:4;grid-column:1/-1;text-align:center}
+  #comparison {display:block}
+  section+section {border:0;border-top:1px solid var(--rule)}
+  .privacy {display:none}
+}

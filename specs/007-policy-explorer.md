@@ -1,12 +1,12 @@
 # Preview a test edit before handing off work
 
-**Spec 007 · Draft for review · Codex · 2026-12-30 · Tier 1 (permanent human review)**
+**Spec 007 · Approved for implementation · Codex · 2026-12-30 · Tier 1 (permanent human review)**
 
 ## 1. Overview
 
 Explain how the project's test-edit rule applies to one proposed action.
 Give the developer a safe next step. Share one evaluator across the CLI
-and a future private Console view. Target v0.5.0.
+and the private Console view. Target v0.5.0.
 
 ## 2. Problem
 
@@ -65,6 +65,15 @@ Require each named input once. Accept the three managed harness names, five
 Factory roles or `unset`, and `edit`, `write`, `apply_patch` or `shell`.
 Exit 0 for a report, 2 for invalid arguments and 1 on an operational failure.
 
+Run `factory ui --policy` alone at the Git root. As with the overview,
+help is independent of checkout state. Never open the activity stores.
+The private URL serves only explorer assets. POST the four unique fields
+`harness`, `role`, `action` and `path` to its relative `preview` route
+as form data, with the exact loopback origin. Limit the body to 16 KiB.
+Return the same report as CLI JSON. Reject malformed input without echoing
+it. Keep one comparison in page memory only. Editing any input invalidates
+the current result and any pending response.
+
 ## 9. Out of Scope
 
 Live probes, arbitrary hook execution, policy edits, patch parsing, enforcement
@@ -77,6 +86,7 @@ Which additional controls can be modeled without executing project code?
 ## 11. Decision Record
 
 Decision 234 separates the adapter prediction from live evidence.
+Decision 235 isolates the interactive preview.
 See docs/FEATURE_ROADMAP.md:26 and scripts/hooks/test-edit-denial.sh:85.
 
 ## 12. Success Metrics
@@ -84,3 +94,9 @@ See docs/FEATURE_ROADMAP.md:26 and scripts/hooks/test-edit-denial.sh:85.
 Count two equally weighted acceptance milestones independently of approval
 and release. The CLI and shared evaluator cover criteria 1–4 (50%). The
 interactive Console reuses those cases and adds criterion 5 (100%).
+
+Browser check for criterion 5. Keep a prediction with the keyboard, change
+the path and press Enter. Replace and remove the comparison. Delay a reply,
+change the role and check that the earlier reply stays hidden. Check the
+preview POST sends the exact loopback origin and no private path in the
+referrer, then reload and check that the kept prediction is gone.

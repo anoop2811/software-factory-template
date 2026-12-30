@@ -47,6 +47,9 @@ jobs:
       - name: OpenCode hook behavior without npm dependencies
         run: node --experimental-strip-types scripts/selftest/opencode-hook.mjs
 
+      - name: Console policy comparisons and delayed responses
+        run: node scripts/selftest/policy-explorer.mjs
+
       - name: Adversarial review request fixtures (no API calls)
         run: ./scripts/selftest/adversarial-review.sh
 

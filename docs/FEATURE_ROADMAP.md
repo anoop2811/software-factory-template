@@ -2,7 +2,7 @@
 
 **Project assessment is complete in development builds.** The
 [assessment and action inbox](../specs/006-project-readiness.md) target v0.5.0.
-The policy CLI is in development. The [guide](https://softwareaifactory.sh/docs/#roadmap)
+The [policy explorer](../specs/007-policy-explorer.md) is complete in development builds. The [guide](https://softwareaifactory.sh/docs/#roadmap)
 separates released features from upcoming work.
 
 ## Delivery order
@@ -23,7 +23,7 @@ original scope and completion percentages.
 | Order | Target | Feature | User experience | First useful result |
 |---|---|---|---|---|
 | 1 | v0.5.0 | F16 Engineering readiness assessment | UX1 Project health overview · UX2 Prioritized action inbox | **[100% · 4 of 4 milestones](../specs/006-project-readiness.md#12-success-metrics) · unreleased.** [CLI preview](CLI.md#inspect-a-project-before-setup-unreleased) reports project, test, workflow, Factory and client files with ordered guidance in text or JSON. The [private Console overview](CLI.md#explore-project-evidence-in-the-console) shows up to three prioritized actions with impact, supporting evidence and keyboard navigation. |
-| 2 | v0.5.0 | F1 Policy inspection and simulation | UX3 Interactive policy explorer | **[50% · 1 of 2 milestones](../specs/007-policy-explorer.md#12-success-metrics) · unreleased.** [Preview a test edit](CLI.md#preview-a-test-edit-unreleased) by client, role, action and path. The interactive Console view is next. |
+| 2 | v0.5.0 | F1 Policy inspection and simulation | UX3 Interactive policy explorer | **[100% · 2 of 2 milestones](../specs/007-policy-explorer.md#12-success-metrics) · unreleased.** [Preview a test edit](CLI.md#preview-a-test-edit-unreleased) by client, role, action and path. [Compare two predictions in the Console](CLI.md#compare-two-edits-in-the-console) without running a client or recording history. |
 | 3 | v0.5.0 | F7 Verification evidence bundle | UX4 Inline failure investigation · UX5 Visual change comparison | Trace a requirement to the checked revision, diff, test outcome and remaining unknowns. Redact private data. |
 | 4 | v0.6.0 | F2 Human approval gates | UX6 Approval center · UX15 Local notification center | Pause before a consequential action. Show impact, request a decision and invalidate approval when the proposed change differs. |
 | 5 | v0.6.0 | F9 Reusable factory playbooks | UX7 Guided task creation | Choose a bug fix, feature or review. Preview required inputs, permissions and limits before starting. |

@@ -90,10 +90,12 @@ var _ = Describe("Project readiness assessment Console", func() {
 		}
 		path := base.Path + "snapshot"
 		Expect(get("GET", base.Path, "", "", "", 200)).To(And(ContainSubstring("Project overview"), ContainSubstring("Action inbox"), ContainSubstring("Show evidence"), ContainSubstring("Back to inbox")))
-		for _, asset := range []string{"overview.js", "overview.css", "console.css"} {
+		for _, asset := range []string{"overview.js", "overview.css", "console.css", "theme.js"} {
 			Expect(get("GET", base.Path+asset, "", "", "", 200)).NotTo(BeEmpty())
 		}
 		get("GET", base.Path+"console.js", "", "", "", 404)
+		get("GET", base.Path+"policy.js", "", "", "", 404)
+		get("POST", base.Path+"preview", "", "", "", 405)
 		get("GET", "/snapshot", "", "", "", 404)
 		get("GET", path+"?extra=1", "", "", "", 404)
 		get("GET", path, "elsewhere.test", "", "", 403)

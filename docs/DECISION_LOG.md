@@ -10430,3 +10430,8 @@ Decision 234 review. Treat empty alternatives, repeated quantifiers, nonportable
 character classes and collation syntax as uncertain. Go and the hook's system
 grep can disagree on them. The proposed path never selects a file to open,
 even when its spelling happens to equal the fixed configuration name.
+
+Decision 234 PR review. Support standard POSIX character classes in the
+portable subset. Evaluate action coverage first, then role, then settings
+only for implementer edits and writes. Configuration overrides cannot add
+an adapter matcher. Explain invalid requests without reflecting input.

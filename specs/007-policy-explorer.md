@@ -26,7 +26,7 @@ cannot establish that a client blocked anything.
    predicts denial. Changing just the role or path explains a different result.
 2. Shell actions fall outside this rule. Codex patch delivery has an uncertain
    target. Claude Code and OpenCode patch actions fall outside the shipped matchers.
-3. A disabled rule, missing settings and invalid patterns are distinguishable.
+3. For implementer edits and writes, distinguish missing, disabled and invalid settings.
    A path need not exist. No checkout change, hook, model or history is required.
 4. Text and JSON identify a preview, explain the reason and offer a next step.
    Invalid requests fail without reflecting paths or configuration.
@@ -38,9 +38,9 @@ cannot establish that a client blocked anything.
 
 Use the selected role, never an ambient role. Model the shipped adapters and
 the explicit target path as supplied. For edit and write, only the implementer
-can trigger this denial. Read the first flat `test_file_patterns` setting in
+can trigger this denial. Only then read the first flat `test_file_patterns` setting in
 root `factory.yaml`. Use bounded POSIX expressions, without shell expansion.
-Show uncertainty for unsupported inputs or an active configuration override.
+For these settings, report uncertainty for unsupported patterns or an active override.
 Always explain that the client, its installation and its payload are unobserved.
 
 ## 6. Non-Functional Requirements

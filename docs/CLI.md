@@ -140,9 +140,11 @@ a leading dash, backslashes or control characters. The command uses this
 spelling as data. The file need not exist. The path is visible in your
 command line and may appear in shell history.
 
-The preview reads the first flat `test_file_patterns` in root `factory.yaml`
-when needed. A missing key or empty setting disables the rule. A nonempty
-`FACTORY_CONFIG` override, linked settings or files over 1 MiB give `unknown`.
+The preview checks the action first, then the role. Only implementer edits
+and writes depend on settings. For those actions, it reads the first flat
+`test_file_patterns` in root `factory.yaml`. An absent or empty key disables
+the rule. A nonempty `FACTORY_CONFIG` override, linked settings or files
+over 1 MiB give `unknown`.
 The preview accepts a subset of POSIX extended expressions, including the
 shipped packs, up to 32 patterns of 256 bytes each and 8192 bytes total.
 Shell filename expansion, locale and the actual client payload can change

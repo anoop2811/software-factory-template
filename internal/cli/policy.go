@@ -25,7 +25,7 @@ func runPolicy(ctx context.Context, args []string, out, diagnostic io.Writer) in
 	}
 	scenario, machine := policyArgs(args)
 	if !scenario.Valid() {
-		_ = output.WriteEvent(ctx, diagnostic, []byte(usage))
+		_ = output.WriteEvent(ctx, diagnostic, []byte("factory policy: invalid arguments. Supply each required flag once with a listed value and a clean relative path.\n"+usage))
 		return 2
 	}
 	r, err := policy.Preview(ctx, scenario)
@@ -36,11 +36,14 @@ func runPolicy(ctx context.Context, args []string, out, diagnostic io.Writer) in
 	var data []byte
 	if machine {
 		data, err = json.Marshal(r)
+		if err != nil {
+			return 1
+		}
 		data = append(data, '\n')
 	} else {
 		data = fmt.Appendf(nil, "Test edit preview (%s / %s / %s)\nPrediction: %s\n%s\nNext step: %s\nScope: %s\n", r.Harness, r.Role, r.Action, r.Prediction, r.Reason, r.NextStep, r.Scope)
 	}
-	if err != nil || output.WriteEvent(ctx, out, data) != nil {
+	if output.WriteEvent(ctx, out, data) != nil {
 		return 1
 	}
 	return 0

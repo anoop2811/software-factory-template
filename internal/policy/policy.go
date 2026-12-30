@@ -70,7 +70,7 @@ func predict(ctx context.Context, s Scenario) (string, string, string) {
 	case s.Action == "shell" || s.Action == "apply_patch":
 		return "not_covered", "The shipped test-edit adapter does not cover this action.", "Review the diff for changes to tests."
 	case s.Role != "implementer":
-		return "no_denial", "Only the explicit implementer role triggers this rule.", "Confirm the role supplied by the client."
+		return "no_denial", "Only the explicit implementer role triggers this rule. Settings were skipped.", "Confirm the role supplied by the client."
 	case os.Getenv("FACTORY_CONFIG") != "":
 		return "unknown", "FACTORY_CONFIG overrides the checkout settings.", "Clear the override to preview the root factory.yaml."
 	}
@@ -149,6 +149,7 @@ func matches(value, path string) (bool, bool) {
 
 // The host grep can reject patterns that Go accepts. Keep the pack subset
 // and decline ambiguous alternatives, repeats, collations and extensions.
+var portableClass = regexp.MustCompile(`\[:(alnum|alpha|blank|cntrl|digit|graph|lower|print|punct|space|upper|xdigit):\]`)
 var ambiguous = regexp.MustCompile(`(^|[|(])([|)]|$)|[?*+]{2}|\[[:=]|\[\[\.`)
 
 func supported(p string) bool {
@@ -156,6 +157,6 @@ func supported(p string) bool {
 		return false
 	}
 	plain := strings.ReplaceAll(p, `\.`, "A")
-	plain = strings.ReplaceAll(plain, "[:alnum:]", "A")
+	plain = portableClass.ReplaceAllString(plain, "A")
 	return !strings.Contains(plain, `\`) && !ambiguous.MatchString(plain)
 }

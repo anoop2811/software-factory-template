@@ -91,6 +91,9 @@ var _ = Describe("Policy simulation", func() {
 		Expect(check("unknown")).To(ContainSubstring("missing"))
 		configure("")
 		Expect(check("no_denial")).To(ContainSubstring("no active"))
+		configure("^[[:alpha:]_]+[.]go$ [^[:space:]]+_test[.]go$")
+		check("would_deny")
+		predict("claude", "implementer", "write", "3 4.go", "no_denial")
 		configure("foo|")
 		Expect(check("unknown")).To(ContainSubstring("unsupported"))
 		for _, p := range []string{"[PRIVATE", "[[.a.]]", "[[=a=]]", "[[:word:]]", "a**", "a++", "a+?", "(|x)", `\d+`, strings.Repeat("a", 257), strings.Repeat("x ", 33), "-e"} {
@@ -117,13 +120,17 @@ var _ = Describe("Policy simulation", func() {
 		configure("_test[.]go$")
 		check("would_deny")
 		GinkgoT().Setenv("FACTORY_CONFIG", file+".old")
-		check("unknown")
+		Expect(check("unknown")).To(ContainSubstring("FACTORY_CONFIG"))
+		predict("claude", "implementer", "shell", "PRIVATE.go", "not_covered")
+		Expect(predict("codex", "reviewer", "edit", "PRIVATE.go", "no_denial")).To(ContainSubstring("Settings were skipped"))
 	})
 	It("rejects ambiguous input without reflecting it or writing completion data", func() {
 		good := args("codex", "implementer", "edit", "PRIVATE.go")
 		before := installationSnapshot(repo)
 		for _, argv := range [][]string{{"policy"}, {"policy", "__complete", "PRIVATE"}, append(good, "--role", "reviewer"), append(good, "--json", "--json"), append(good, "--PRIVATE")} {
-			Expect(run(argv...).status).To(Equal(2))
+			got := run(argv...)
+			Expect(got.status).To(Equal(2))
+			Expect(got.stderr).To(ContainSubstring("invalid arguments"))
 		}
 		for _, p := range []string{"", "/PRIVATE", "../PRIVATE", "./PRIVATE", "PRIVATE\n.go", `PRIVATE\x`, "--json"} {
 			Expect(run(args("codex", "implementer", "edit", p)...).status).To(Equal(2))

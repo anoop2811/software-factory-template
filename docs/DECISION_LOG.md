@@ -10415,3 +10415,18 @@ selection across a delayed refresh only for the same action and URL. Require
 an explicit evidence slice at each Go call site. Keep the independent exact
 checks for the supported evidence IDs. The inbox uses a single expanded
 suggestion and a generic heading for an unfamiliar action.
+
+## Decision 234 (2026-12-30 UTC) — preview test edits without running checkout code
+
+Use a read-only evaluator for a single explicit role, tool, action and path.
+Predict against the shipped matchers and root settings. Never infer a live
+block from an adapter file or turn a prediction into an authorization.
+Keep the actual hook authoritative. Model a bounded subset of POSIX patterns
+without invoking a shell or expanding filenames. Return unknown when target
+delivery or settings are uncertain. Share the same result with the future
+Console. See specs/007-policy-explorer.md:39 and specs/007-policy-explorer.md:60.
+
+Decision 234 review. Treat empty alternatives, repeated quantifiers, nonportable
+character classes and collation syntax as uncertain. Go and the hook's system
+grep can disagree on them. The proposed path never selects a file to open,
+even when its spelling happens to equal the fixed configuration name.

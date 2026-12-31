@@ -10460,3 +10460,32 @@ Decision 235 PR review. Run the explorer script against delayed responses
 in the existing Node CI job without installing packages. Keep DOM lookups
 local to each script. Treat malformed requests as form errors and discard
 any previous verdict while rereading settings, including on the same path.
+
+## Decision 236 (2026-12-30 UTC) — report historical loop evidence without replay
+
+Use a separate read-only command so inspection skips configured command
+preparation and ambient checkout overrides. Select one validated local
+record. Use the most recent check's own pre-execution snapshot and compare
+it with the baseline. Never infer freshness or requirement coverage. Keep
+the original loop checkpoint format, status output and Console behavior.
+Project a fixed set of fields and omit selectors, commands and free text.
+See specs/008-verification-evidence.md:25 and specs/008-verification-evidence.md:44.
+
+Decision 236 review. Reject contradictory roles, clients, baseline identities
+and completion codes for the selected check. Preserve the Console distinction
+between an active child and a retained process after a run stops.
+
+Decision 236 PR review. A launch failure cannot supply a child exit code.
+Preserve timeout and interruption outcomes independently of a racing child
+exit. Keep help standalone as in the policy preview so an invalid selector
+never turns into a successful request. Test malformed history at the CLI
+boundary and compare each labeled line with the structured result.
+
+## Decision 237 (2026-12-30 UTC) — publish complete metrics browser test markers
+
+The macOS fallback browser case read an empty PID in
+[the acceptance run](https://github.com/anoop2811/software-factory-template/actions/runs/52793806084/job/163421819769).
+Delaying the fixture between opening and printing reproduced the same parse
+error. Write the PID and arguments to an adjacent temporary file, then
+rename it into place. Preserve the three-second wait, literal argument
+checks and production behavior.

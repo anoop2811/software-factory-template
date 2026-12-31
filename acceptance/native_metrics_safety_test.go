@@ -53,7 +53,9 @@ var _ = Describe("Native Go metrics browser boundary", func() {
 		marker := filepath.Join(cwd, "browser-marker")
 		bin := filepath.Join(cwd, "browser-bin")
 		browser := filepath.Join(bin, "browser with spaces")
-		body := []byte("#!/bin/bash\nprintf '%s\\n' \"$$\" \"$@\" > \"$METRICS_BROWSER_MARKER\"\nexec /bin/sleep 30\n")
+		// Publish the PID and argv together. An opened file can still be empty.
+		// docs/DECISION_LOG.md:10484
+		body := []byte("#!/bin/bash\nset -e\nprintf '%s\\n' \"$$\" \"$@\" > \"$METRICS_BROWSER_MARKER.tmp\"\n/bin/mv \"$METRICS_BROWSER_MARKER.tmp\" \"$METRICS_BROWSER_MARKER\"\nexec /bin/sleep 30\n")
 		writeFixture(browser, body, 0700)
 		writeFixture(filepath.Join(bin, "fixture-browser"), body, 0700)
 		writeFixture(filepath.Join(bin, "open"), body, 0700)

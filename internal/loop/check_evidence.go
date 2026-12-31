@@ -46,35 +46,41 @@ func recentChecks(raw any) []CheckEvidence {
 		if e["kind"] != "check" {
 			continue
 		}
-		var check CheckEvidence
-		if seconds, ok := e["duration_seconds"].(json.Number); ok && nonnegative(seconds, false) {
-			check.Seconds = seconds
+		if check, ok := recordedCheck(e); ok {
+			checks = append(checks, check)
 		}
-		switch outcome, _ := e["outcome"].(string); outcome {
-		case "completed", "failed", "timeout", "interrupted", "launch_error", "output_limit":
-			check.Outcome = outcome
-		default:
-			continue
-		}
-		// The supervisor stores a negative signal number on termination.
-		// internal/native/execute.go:349. Linux supports signals through 64.
-		if n, ok := e["exit_code"].(json.Number); ok {
-			if code, err := n.Int64(); err == nil && code >= -64 && code <= 255 {
-				value := int(code)
-				check.ExitCode = &value
-			}
-		}
-		if check.Outcome == "timeout" {
-			check.Diagnostic = "deadline"
-		} else if check.Outcome == "failed" {
-			for _, signal := range checkSignals {
-				if e["diagnostic"] == signal.label {
-					check.Diagnostic = signal.label
-					break
-				}
-			}
-		}
-		checks = append(checks, check)
 	}
 	return checks
+}
+
+func recordedCheck(e map[string]any) (CheckEvidence, bool) {
+	var check CheckEvidence
+	if seconds, ok := e["duration_seconds"].(json.Number); ok && nonnegative(seconds, false) {
+		check.Seconds = seconds
+	}
+	switch outcome, _ := e["outcome"].(string); outcome {
+	case "completed", "failed", "timeout", "interrupted", "launch_error", "output_limit":
+		check.Outcome = outcome
+	default:
+		return CheckEvidence{}, false
+	}
+	// The supervisor stores a negative signal number on termination.
+	// internal/native/execute.go:349. Linux supports signals through 64.
+	if n, ok := e["exit_code"].(json.Number); ok {
+		if code, err := n.Int64(); err == nil && code >= -64 && code <= 255 {
+			value := int(code)
+			check.ExitCode = &value
+		}
+	}
+	if check.Outcome == "timeout" {
+		check.Diagnostic = "deadline"
+	} else if check.Outcome == "failed" {
+		for _, signal := range checkSignals {
+			if e["diagnostic"] == signal.label {
+				check.Diagnostic = signal.label
+				break
+			}
+		}
+	}
+	return check, true
 }

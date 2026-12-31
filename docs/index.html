@@ -131,7 +131,7 @@
       <p class="next">Already using Factory? <a href="#safeguards">Check your safeguards</a> · <a href="#upgrade">Upgrade</a> · <a href="#measure">Read your metrics</a> · <a href="#commands">Find a command</a> · <a href="#roadmap">What’s next</a></p>
     </article>
 
-    <article id="roadmap" data-terms="roadmap factory ui --assess project overview rescan factory assess json existing configuration clone agent settings planned next release future project health readiness assessment action inbox policy simulation policy explorer factory ui --policy factory policy --harness --role --action --path verification evidence bundle factory evidence source fingerprint --session --task">
+    <article id="roadmap" data-terms="roadmap factory ui --assess project overview rescan factory assess json existing configuration clone agent settings planned next release future project health readiness assessment action inbox policy simulation policy explorer factory ui --policy factory policy --harness --role --action --path verification evidence bundle factory evidence --requirement --compare drift source fingerprint --session --task">
       <h1>What’s <em>next?</em></h1>
       <p>We’re starting with the questions developers ask before letting an agent change a project. These three features target v0.5.0. The steps you can try today use v0.4.2.</p>
       <h2>What can I reuse in this repository?</h2>
@@ -155,11 +155,12 @@
       <p>Try your own paths, then change just the client, role or action. Each change clears the current answer. The comparison stays in this tab until you remove it or refresh. <a href="https://github.com/anoop2811/software-factory-template/blob/main/docs/CLI.md#compare-two-edits-in-the-console">See the explorer guide</a>.</p>
       <h2>What should I show a reviewer?</h2>
       <p><strong>Today</strong> · <a href="#lab">Record a failing and passing check</a>, inspect the diff and <a href="#review">describe what remains untested</a>.</p>
-      <p><strong>Development builds only.</strong> Still in the shipping example? Look up the first check and the one after your change. Neither command reruns the test.</p>
-      <pre><code>factory evidence --session shipping --task before
-factory evidence --session shipping --task after</code></pre>
-      <p>Compare the exit codes and source fingerprints. Even if both show the same commit, the files may have differed. Add the requirement and diff yourself, then confirm the code you’re reviewing still passes. <a href="https://github.com/anoop2811/software-factory-template/blob/main/docs/CLI.md#inspect-the-last-recorded-check-unreleased">Read the report</a>.</p>
-      <p><strong>Planned</strong> · Link requirements and changes to a check, then investigate failures and compare results in the Console.</p>
+      <p><strong>Development builds only.</strong> After fixing the shipping example, record a new check for the rule “free shipping starts at $50.” Give it a reference you can share.</p>
+      <pre><code>factory loop run --harness codex --session shipping --task review --requirement SHIP-50
+factory evidence --session shipping --task review --compare</code></pre>
+      <p>The first command runs the check. The second compares the recorded commit and source with your trusted checkout using Git. Expect <code>match</code>. Edit <code>shipping.sh</code> again and repeat just the second command. Expect <code>drift</code>, even before you commit. The original exit code and change counts stay put.</p>
+      <p>The reference tells a reviewer which rule you intended to test. They still need the diff and the assertions. <a href="https://github.com/anoop2811/software-factory-template/blob/main/docs/CLI.md#link-a-requirement-and-check-for-later-edits">Understand the evidence and its limits</a>.</p>
+      <p><strong>Planned</strong> · Investigate failures and compare results in the Console.</p>
       <h2>What comes after that?</h2>
       <dl class="choices">
         <dt>v0.6.0 target</dt><dd>Approve consequential actions, start a task from a playbook and compare cost and outcomes.</dd>

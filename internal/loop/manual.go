@@ -17,9 +17,9 @@ import (
 
 // Request selects explicit loop mode and captured execution inputs.
 type Request struct {
-	Mode, PromptFile       string
-	Harness, Session, Task string
-	Environment            map[string]string
+	Mode, PromptFile, Requirement string
+	Harness, Session, Task        string
+	Environment                   map[string]string
 }
 
 // Plan reports shared loop and budget admission without execution.
@@ -67,7 +67,7 @@ func NewController(root string) *Controller {
 	return c
 }
 func validManual(r ManualRequest) bool {
-	return budget.ValidHarness(r.Harness) && budget.ValidSessionID(r.Session) && budget.ValidSessionID(r.Task) && (requestMode(r) == "manual" || requestMode(r) == "bounded")
+	return (r.Requirement == "" || budget.ValidSessionID(r.Requirement)) && budget.ValidHarness(r.Harness) && budget.ValidSessionID(r.Session) && budget.ValidSessionID(r.Task) && (requestMode(r) == "manual" || requestMode(r) == "bounded")
 }
 func manualError() error { return errors.New("cannot execute manual loop") }
 func makeManualPlan(ctx context.Context, r ManualRequest, c Config, bc budget.Config, h History, b budget.History) (ManualPlan, error) {

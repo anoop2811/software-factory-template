@@ -104,6 +104,12 @@ func (c *Controller) Run(ctx context.Context, r ManualRequest, resume bool) (res
 	if len(plan.Blockers) > 0 {
 		return ManualResult{Plan: &plan, ExitCode: 2}, nil
 	}
+	if resume {
+		record, err := h.Lookup(ctx, r.Session, r.Task)
+		if err != nil || r.Requirement != "" || !consistentRequirement(record.data) {
+			return ManualResult{}, manualError()
+		}
+	}
 	clean = false
 	current, err := c.ops.snapshot(ctx, c.root, cfg, r.Environment)
 	if err != nil {
@@ -137,6 +143,9 @@ func (c *Controller) Run(ctx context.Context, r ManualRequest, resume bool) (res
 			return ManualResult{}, manualError()
 		}
 		row = map[string]any{"session": r.Session, "task": r.Task, "harness": r.Harness, "mode": requestMode(r), "status": "active", "outcome": "running", "phase": "starting", "owner_pid": json.Number(strconv.Itoa(os.Getpid())), "process_pid": nil, "started_at": time.Now().UTC().Format("2006-01-02T15:04:05Z"), "elapsed_seconds": number(0), "reserved_seconds": number(cfg.TimeoutSeconds), "attempts": json.Number("0"), "no_progress": json.Number("0"), "uncertain": false, "baseline": snapshotValue(current), "snapshot": snapshotValue(current), "policy": policy, "prompt": prompt, "evidence": []any{}, "budget_runs": []any{}, "stop_reason": "", "next_action": "Controller is active; do not overlap another run."}
+		if r.Requirement != "" {
+			row[requirementKey] = r.Requirement
+		}
 		h.data["runs"] = append(h.data["runs"].([]any), row)
 	}
 	if err := transaction.Write(ctx, h); err != nil {
@@ -176,6 +185,10 @@ func (m *manualInvocation) save(ctx context.Context) error {
 	return m.transaction.Write(ctx, m.history)
 }
 func (m *manualInvocation) fresh(ctx context.Context, previous *Fingerprint) (Fingerprint, error) {
+	return m.freshUsing(ctx, previous, m.controller.ops.snapshot)
+}
+
+func (m *manualInvocation) freshUsing(ctx context.Context, previous *Fingerprint, snapshot func(context.Context, string, Config, map[string]string) (Fingerprint, error)) (Fingerprint, error) {
 	if requestMode(m.request) == "bounded" {
 		prompt, err := loadLoopPrompt(ctx, m.request.PromptFile)
 		if err != nil {
@@ -191,7 +204,7 @@ func (m *manualInvocation) fresh(ctx context.Context, previous *Fingerprint) (Fi
 	if err != nil || policy != m.row["policy"] {
 		return Fingerprint{}, manualError()
 	}
-	current, err := m.controller.ops.snapshot(ctx, m.controller.root, m.config, m.request.Environment)
+	current, err := snapshot(ctx, m.controller.root, m.config, m.request.Environment)
 	if err != nil {
 		return Fingerprint{}, err
 	}
@@ -284,7 +297,7 @@ func (m *manualInvocation) checkStage(ctx, parent context.Context) (checkResult,
 		m.row["uncertain"] = true
 		return m.stopCheck(parent, "handoff", "active budget invocation blocks checks; inspect owned processes and recover first")
 	}
-	before, err := m.fresh(ctx, nil)
+	before, requirement, changes, err := m.checkSnapshot(ctx)
 	if err != nil {
 		return m.stopCheck(parent, "handoff", "Source or governing configuration changed; human handoff required")
 	}
@@ -334,6 +347,12 @@ func (m *manualInvocation) checkStage(ctx, parent context.Context) (checkResult,
 		"kind": "check", "command": jsonvalue.RawString(m.config.CheckCommand),
 		"exit_code": code, "outcome": execution.Outcome, "duration_seconds": number(execution.ElapsedSeconds),
 		"snapshot": snapshotValue(before), "harness": m.request.Harness, "role": "deterministic",
+	}
+	if requirement != "" {
+		evidence[requirementKey] = requirement
+		if changes != nil {
+			evidence["changes"] = changes
+		}
 	}
 	if execution.Outcome == "failed" {
 		if signal := checkSignal(execution.Stdout); signal != "" {

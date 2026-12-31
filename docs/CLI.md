@@ -253,17 +253,24 @@ Supply `--requirement` once on a new manual or bounded run. Use a shareable
 ID of 1–64 ASCII letters, digits, underscores or hyphens, starting with a
 letter or digit. Factory records the ID locally with each check. It never
 fetches the ticket or adds the ID to a model prompt. Manual resume retains
-the ID. Existing records cannot be labeled retroactively.
+the ID. Existing records cannot be labeled retroactively. An interrupted
+run with no recorded manual result cannot be resumed. Inspect ownership
+and the stop reason before starting a new task.
 
 In JSON, `requirement` identifies the intended rule. `changes` counts
 pre-check Git status entries outside `.factory`. A path may be both staged
 and unstaged. Renames count as deletion and addition. These counts include
-pre-existing changes and don’t attribute edits to an agent. If status is
-unavailable or times out with confirmed cleanup, the counts are omitted.
-The loop stops if process cleanup is uncertain. Without a usable pre-check
-identity, the report withholds the reference and counts. `comparison`
-appears only with `--compare`. Review the ID
-and hashes before sharing the report.
+pre-existing changes and don’t attribute edits to an agent. Capture uses
+the same Git environment as the loop. If you selected an alternate index
+or worktree, the counts reflect that selection. Comparison ignores Git
+overrides and inspects the ordinary checkout. Clear overrides before
+starting a run if you intend both to use that checkout.
+
+If status is unavailable or times out with confirmed cleanup, the counts
+are omitted. The loop stops if process cleanup is uncertain. Without a usable
+pre-check identity, the report withholds the reference and counts.
+`comparison` appears only with `--compare`. Review the ID and hashes before
+sharing the report.
 
 ## Which runtime am I using?
 

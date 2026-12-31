@@ -10522,3 +10522,8 @@ that local timeout while the loop context is live. Keep cancellation,
 uncertain ownership and required fingerprint probes fail-closed. Omit
 attribution without a usable pre-check identity. An interrupted run before
 its first check remains subject to the existing manual resume rules.
+
+Decision 238 second review. Capture status in the loop's Git environment
+to agree with the source enumeration in docs/adr/0073-go-loop-fingerprint-foundation.md:64.
+Compare separately against the ordinary checkout. Preserve failure guidance
+on drift, and show the outcome before any optional details.

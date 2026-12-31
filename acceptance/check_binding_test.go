@@ -69,6 +69,7 @@ var _ = Describe("Check requirement binding", func() {
 		Expect(r["changes"]).To(Equal(expected))
 		Expect(r["next_step"]).To(ContainSubstring("new task"))
 		text := publicCommand(bin, repo, "evidence", []string{"--compare", "--session", "s", "--task", "t"}, nil)
+		Expect(text.stdout).To(HavePrefix("Last recorded check: completed"))
 		Expect(text.stdout).To(And(ContainSubstring("Requirement: SHIP-50"), ContainSubstring("1 staged, 1 unstaged, 1 untracked"), ContainSubstring("HEAD and source: drift")))
 		Expect(text.stdout).NotTo(ContainSubstring("PRIVATE"))
 		writeFixture(source, []byte("changed"), 0644)
@@ -89,6 +90,9 @@ var _ = Describe("Check requirement binding", func() {
 		Expect(r).NotTo(HaveKey("changes"))
 		writeFixture(filepath.Join(repo, "git"), []byte("#!/bin/sh\n: > EXECUTED\nexit 1\n"), 0700)
 		Expect(report(true, "PATH=.:")["comparison"]).To(Equal("unavailable"))
+		drift := report(true)
+		Expect(drift["comparison"]).To(Equal("drift"))
+		Expect(drift["next_step"]).To(And(ContainSubstring("failure output"), ContainSubstring("new task")))
 		file := filepath.Join(repo, ".factory", "loops.json")
 		row := budgetDecode([]byte(checkpointRecord)).(map[string]any)
 		row["evidence"] = []any{map[string]any{"kind": "check", "outcome": "completed", "exit_code": 0}}

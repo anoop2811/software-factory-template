@@ -55,20 +55,19 @@ func runEvidence(ctx context.Context, args []string, out, diagnostic io.Writer) 
 		if r.ExitCode != nil {
 			code = strconv.Itoa(*r.ExitCode)
 		}
-		data = append(data, evidenceDetails(r)...)
-		data = fmt.Appendf(data, `Last recorded check: %s (exit %s)
+		data = fmt.Appendf(nil, `Last recorded check: %s (exit %s)
 Diagnostic: %s
 Loop: %s / %s / %s
 Uncertain ownership: %t
 
-Pre-check HEAD: %s
+%sPre-check HEAD: %s
 Source SHA-256: %s
 Source at check vs. loop start: %s
 
 Unknown: %s
 %s
 Next step: %s
-`, r.Outcome, code, r.Diagnostic, r.Harness, r.Mode, r.Status, r.Uncertain, r.Head, r.Source, r.SinceStart, strings.Join(r.Unknowns, ", "), r.Scope, r.NextStep)
+`, r.Outcome, code, r.Diagnostic, r.Harness, r.Mode, r.Status, r.Uncertain, evidenceDetails(r), r.Head, r.Source, r.SinceStart, strings.Join(r.Unknowns, ", "), r.Scope, r.NextStep)
 	}
 	if output.WriteEvent(ctx, out, data) != nil {
 		return 1

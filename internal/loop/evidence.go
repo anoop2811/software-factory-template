@@ -142,7 +142,7 @@ func (r EvidenceReport) guidance() string {
 // specs/008-verification-evidence.md:89
 func (r *EvidenceReport) CompareCheckout(ctx context.Context, root string) {
 	r.Comparison = "unavailable"
-	if r.Head == "unknown" || r.Source == "unknown" {
+	if !commitID.MatchString(r.Head) || !sourceID.MatchString(r.Source) {
 		return
 	}
 	// Avoid ambient Git repository, index, config and trace overrides.
@@ -172,7 +172,11 @@ func (r *EvidenceReport) CompareCheckout(ctx context.Context, root string) {
 	if current.Head != r.Head || current.Source != r.Source {
 		r.Comparison = "drift"
 		if !r.Uncertain && r.Status != "active" {
-			r.NextStep = "Review the changed checkout and run the check under a new task before relying on it."
+			if r.Outcome == "completed" {
+				r.NextStep = "Review the changed checkout and run the check under a new task before relying on it."
+			} else {
+				r.NextStep += " Use a new task to check the changed checkout."
+			}
 		}
 	}
 }

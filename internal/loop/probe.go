@@ -9,6 +9,8 @@ import (
 	"github.com/anoop2811/software-factory-template/internal/native"
 )
 
+// Only optional status capture tolerates this timeout. Mandatory probes
+// reject it even with confirmed cleanup. docs/adr/0093-runtime-transition-guard.md:119
 var errProbeTimeout = errors.New("local probe timed out after confirmed cleanup")
 
 // Snapshot probes preserve caller cwd, literal argv, complete environment and

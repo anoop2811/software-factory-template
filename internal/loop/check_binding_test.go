@@ -1,8 +1,12 @@
 package loop
 
 import (
+	"context"
 	"encoding/json"
+	"os"
+	"path/filepath"
 	"strings"
+	"time"
 
 	. "github.com/onsi/ginkgo/v2"
 	. "github.com/onsi/gomega"
@@ -10,6 +14,18 @@ import (
 
 // specs/008-verification-evidence.md:81
 var _ = Describe("Recorded status counts", func() {
+	It("drops counts only on a cleaned up status timeout with a live parent", func() {
+		dir := GinkgoT().TempDir()
+		Expect(os.WriteFile(filepath.Join(dir, "git"), []byte("#!/bin/sh\nexec /bin/sleep 30\n"), 0700)).To(Succeed()) // #nosec G306 -- private test fixture needs owner execute permission to exercise timeout cleanup.
+		env := map[string]string{"PATH": dir}
+		changes, err := observeChanges(context.Background(), dir, env, 500*time.Millisecond)
+		Expect(err).NotTo(HaveOccurred())
+		Expect(changes).To(BeNil())
+		ctx, cancel := context.WithCancel(context.Background())
+		cancel()
+		_, err = observeChanges(ctx, dir, env, time.Second)
+		Expect(err).To(HaveOccurred())
+	})
 	It("keeps staged deletions even when they outnumber the remaining files", func() {
 		counts, ok := statusCounts([]byte(strings.Repeat("D  deleted\x00", 100001)))
 		Expect(ok).To(BeTrue())

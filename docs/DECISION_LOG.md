@@ -10515,3 +10515,10 @@ before resuming a bound record. A normal nonzero status result can leave
 counts unavailable. Supervisor errors must still stop execution under
 docs/adr/0093-runtime-transition-guard.md:119. Search only absolute PATH
 directories for the optional comparison. Keep the native default if unset.
+
+Decision 238 PR review. The optional status probe timing out caused a
+handoff even with confirmed cleanup. Permit unavailable counts only for
+that local timeout while the loop context is live. Keep cancellation,
+uncertain ownership and required fingerprint probes fail-closed. Omit
+attribution without a usable pre-check identity. An interrupted run before
+its first check remains subject to the existing manual resume rules.

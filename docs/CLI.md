@@ -259,8 +259,10 @@ In JSON, `requirement` identifies the intended rule. `changes` counts
 pre-check Git status entries outside `.factory`. A path may be both staged
 and unstaged. Renames count as deletion and addition. These counts include
 pre-existing changes and don’t attribute edits to an agent. If status is
-unavailable, the counts are omitted. A failure to confirm process cleanup
-stops the loop. `comparison` appears only with `--compare`. Review the ID
+unavailable or times out with confirmed cleanup, the counts are omitted.
+The loop stops if process cleanup is uncertain. Without a usable pre-check
+identity, the report withholds the reference and counts. `comparison`
+appears only with `--compare`. Review the ID
 and hashes before sharing the report.
 
 ## Which runtime am I using?

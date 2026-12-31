@@ -2,11 +2,14 @@ package loop
 
 import (
 	"context"
+	"errors"
 	"os"
 	"time"
 
 	"github.com/anoop2811/software-factory-template/internal/native"
 )
+
+var errProbeTimeout = errors.New("local probe timed out after confirmed cleanup")
 
 // Snapshot probes preserve caller cwd, literal argv, complete environment and
 // binary stdin through the shared owned process supervisor.
@@ -20,8 +23,16 @@ func probe(ctx context.Context, environment map[string]string, allowance time.Du
 		return nil, 0, loopError()
 	}
 	execution, err := native.ExecuteProbe(ctx, cwd, args, environment, allowance, input)
-	if err != nil || !execution.ExitConfirmed || execution.OwnershipUnconfirmed || execution.ExitCode == nil || (execution.Outcome != "completed" && execution.Outcome != "failed") {
+	if err != nil || !execution.ExitConfirmed || execution.OwnershipUnconfirmed || execution.ExitCode == nil {
 		return nil, 0, loopError()
 	}
-	return execution.Stdout, *execution.ExitCode, nil
+	switch execution.Outcome {
+	case "completed", "failed":
+		return execution.Stdout, *execution.ExitCode, nil
+	case "timeout":
+		if ctx.Err() == nil {
+			return nil, 0, errProbeTimeout
+		}
+	}
+	return nil, 0, loopError()
 }

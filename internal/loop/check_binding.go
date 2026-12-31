@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"strconv"
 	"strings"
 	"time"
@@ -33,17 +34,20 @@ func (m *manualInvocation) checkSnapshot(ctx context.Context) (Fingerprint, stri
 	var changes map[string]any
 	i := inspector{betweenSnapshots: func(ctx context.Context) error {
 		var err error
-		changes, err = observeChanges(ctx, m.controller.root, m.request.Environment)
+		changes, err = observeChanges(ctx, m.controller.root, m.request.Environment, 10*time.Second)
 		return err
 	}}
 	before, err := m.freshUsing(ctx, nil, i.stableSnapshot)
 	return before, id, changes, err
 }
 
-func observeChanges(ctx context.Context, root string, environment map[string]string) (map[string]any, error) {
-	raw, code, err := probe(ctx, environment, 10*time.Second, []string{"git", "-C", root, "--no-optional-locks", "-c", "core.fsmonitor=false", "status", "--porcelain=v1", "-z", "--no-renames", "--untracked-files=all", "--ignore-submodules=all"}, nil)
+func observeChanges(ctx context.Context, root string, environment map[string]string, allowance time.Duration) (map[string]any, error) {
+	raw, code, err := probe(ctx, environment, allowance, []string{"git", "-C", root, "--no-optional-locks", "-c", "core.fsmonitor=false", "status", "--porcelain=v1", "-z", "--no-renames", "--untracked-files=all", "--ignore-submodules=all"}, nil)
 	// A cleanly exited Git command may report unsupported status.
 	// A supervision failure must stop the loop. docs/adr/0093-runtime-transition-guard.md:119
+	if errors.Is(err, errProbeTimeout) {
+		return nil, ctx.Err()
+	}
 	if err != nil || code != 0 {
 		return nil, err
 	}
@@ -120,7 +124,11 @@ func consistentRequirement(row map[string]any) bool {
 		return false
 	}
 	found := false
-	for _, raw := range row["evidence"].([]any) {
+	entries, ok := row["evidence"].([]any)
+	if !ok {
+		return false
+	}
+	for _, raw := range entries {
 		entry, _ := raw.(map[string]any)
 		if entry["kind"] != "check" {
 			continue

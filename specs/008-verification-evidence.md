@@ -73,6 +73,27 @@ check. Exit 2 for invalid arguments and 1 for unavailable evidence or output
 failure. The initial report leaves requirement coverage, the file diff and
 current checkout freshness unknown. Preserve existing loop status behavior.
 
+### Bind a check and compare it with this checkout
+
+- `factory loop run ... --requirement SHIP-50` accepts one optional public
+  reference with the same grammar as task IDs. Retain it for each check
+  and on resume. Never relabel an old check or add the ID to a model prompt.
+- Under that opt-in, capture Git status entries between the stable snapshot
+  reads. Count staged, unstaged and untracked entries outside `.factory`.
+  A path can contribute to both tracked columns. Count renames as removal
+  and addition. Keep the reference if the counts are unavailable. Never
+  replace a missing observation with a zero or a later observation.
+- The schema 1 report adds an optional `requirement` ID, `changes` counts
+  and `comparison`. Only the explicitly supplied ID is for disclosure.
+  A reference records intent and cannot establish requirement coverage.
+- `factory evidence --session SESSION --task TASK --compare [--json]`
+  in a trusted checkout compares the recorded HEAD and source fingerprint
+  to a fresh stable observation. Return `match`, `drift` or `unavailable`.
+  Handle same-commit changes, absent identities and failed probes. Never
+  substitute live counts for historical ones or rerun a check. Comparison
+  says nothing about index contents, ignored inputs or the check's validity.
+  Omit the comparison when it was not requested.
+
 ## 9. Out of Scope
 
 Uploading artifacts, publishing PR comments, live CI lookups, signing,
@@ -81,13 +102,13 @@ business correctness.
 
 ## 10. Open Questions
 
-Which locally approved requirement references and change details can a team
-share? How should old checkpoints be compared when the original tree is gone?
+Which additional change details could a team safely show in the Console?
 
 ## 11. Decision Record
 
+Decision 238 defines opt-in evidence capture and comparison.
 Decision 236 starts with a narrow historical view. See docs/FEATURE_ROADMAP.md:27
-and internal/loop/manual_run.go:334.
+and internal/loop/manual_run.go:347.
 
 ## 12. Success Metrics
 

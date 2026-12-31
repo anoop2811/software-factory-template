@@ -10489,3 +10489,41 @@ Delaying the fixture between opening and printing reproduced the same parse
 error. Write the PID and arguments to an adjacent temporary file, then
 rename it into place. Preserve the three-second wait, literal argument
 checks and production behavior.
+
+## Decision 238 (2026-12-31 UTC) — link a task reference and change counts to each check
+
+For specs/008-verification-evidence.md:36, let the developer opt in when
+starting a manual or bounded loop. Retain the same requirement ID on resume.
+Record the ID and Git status counts on the check itself. Observe status
+between the loop's two fingerprint reads. An unavailable summary stays
+unknown and cannot turn a failed check into a pass. Keep raw paths, content
+and ticket lookups out of the report.
+
+Only an explicit comparison in a trusted checkout may probe Git at report
+time. Reuse the loop's stable pre-check HEAD and source identity. A match
+covers those two values alone. Never infer coverage, staging equivalence,
+current CI results or integrity of local history. The default reader still
+runs no commands. Old records cannot acquire a requirement retrospectively.
+
+Git's [porcelain v1 format](https://git-scm.com/docs/git-status#_porcelain_format_version_1)
+(accessed 2026-12-31 UTC) supplies the two status columns and NUL-delimited
+paths. Disable rename detection and count staged, unstaged and untracked
+entries separately, excluding Factory runtime state.
+
+Decision 238 review. Require the original reference on every prior check
+before resuming a bound record. A normal nonzero status result can leave
+counts unavailable. Supervisor errors must still stop execution under
+docs/adr/0093-runtime-transition-guard.md:119. Search only absolute PATH
+directories for the optional comparison. Keep the native default if unset.
+
+Decision 238 PR review. The optional status probe timing out caused a
+handoff even with confirmed cleanup. Permit unavailable counts only for
+that local timeout while the loop context is live. Keep cancellation,
+uncertain ownership and required fingerprint probes fail-closed. Omit
+attribution without a usable pre-check identity. An interrupted run before
+its first check remains subject to the existing manual resume rules.
+
+Decision 238 second review. Capture status in the loop's Git environment
+to agree with the source enumeration in docs/adr/0073-go-loop-fingerprint-foundation.md:64.
+Compare separately against the ordinary checkout. Preserve failure guidance
+on drift, and show the outcome before any optional details.

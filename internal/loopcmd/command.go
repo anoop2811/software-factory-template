@@ -81,6 +81,10 @@ func Run(parent context.Context, args []string, environment map[string]string, s
 			return fail("cannot configure loop command")
 		}
 	}
+	var requirements []string
+	if operation == "run" {
+		flags.StringArrayVar(&requirements, "requirement", nil, "Public requirement ID to record with each check (once)")
+	}
 	if operation == "run" || operation == "resume" {
 		flags.StringVar(&request.PromptFile, "prompt-file", "", "Task prompt file for bounded execution")
 	}
@@ -102,6 +106,12 @@ func Run(parent context.Context, args []string, environment map[string]string, s
 	}
 	if !budget.ValidSessionID(request.Session) || !budget.ValidSessionID(request.Task) {
 		return argumentFailure(command, "invalid session or task identifier")
+	}
+	if len(requirements) > 0 {
+		if len(requirements) != 1 || !budget.ValidSessionID(requirements[0]) {
+			return argumentFailure(command, "supply one valid requirement identifier")
+		}
+		request.Requirement = requirements[0]
 	}
 	ctx, stop := signal.NotifyContext(parent, os.Interrupt, syscall.SIGTERM)
 	defer stop()

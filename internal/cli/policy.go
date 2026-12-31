@@ -52,7 +52,8 @@ func runPolicy(ctx context.Context, args []string, out, diagnostic io.Writer) in
 func policyArgs(args []string) (policy.Scenario, bool) {
 	var s policy.Scenario
 	fields := map[string]*string{"--harness": &s.Harness, "--role": &s.Role, "--action": &s.Action, "--path": &s.Path}
-	machine, ok := reportArgs(args, fields)
+	var machine bool
+	ok := reportArgs(args, fields, map[string]*bool{"--json": &machine})
 	if !ok {
 		return policy.Scenario{}, false
 	}

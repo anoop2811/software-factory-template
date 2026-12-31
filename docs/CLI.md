@@ -209,7 +209,7 @@ Each report looks back at the last recorded check for that pair. Run
   If the loop is active or ownership is uncertain, inspect `factory loop status`
   for that session and task before retrying.
 
-The command reads the editable local checkpoint without running Git, a
+By default the command reads the editable local checkpoint without running Git, a
 project command or a model. It omits the selectors, command and raw output.
 Review the revision and source hashes before sharing. The report cannot
 authenticate a run or approve a change.
@@ -217,6 +217,60 @@ authenticate a run or approve a change.
 `--json` returns schema 1. Missing facts are `unknown` or `null` for a
 missing exit code. Exit 0 means the report was produced, even for a failed
 check. Exit 1 means a read or output error and exit 2 means invalid arguments.
+
+### Link a requirement and check for later edits
+
+After fixing the [shipping example](https://softwareaifactory.sh/docs/#lab),
+you want to show that `SHIP-50` was the rule you had in mind. Give the new
+check its own task name. In a trusted checkout with a development build,
+run the following commands.
+
+```sh
+factory loop run --harness codex --session shipping --task review --requirement SHIP-50
+factory evidence --session shipping --task review --compare
+```
+
+The first command **runs your configured check**. The second reads the
+result and uses Git to compare HEAD and the loop’s source fingerprint.
+If the lab fix is your only edit, expect one unstaged entry and `match`.
+Edit `shipping.sh` again and repeat **only the second command**. Expect
+`drift` even if the commit stayed the same. The original result and counts
+stay put. Review the diff and run the check under a new task for fresh evidence.
+
+| Comparison | What you can conclude |
+|---|---|
+| `match` | HEAD and the fingerprinted source agree. A failed check is still a failure. |
+| `drift` | The commit, source or both differ from the recorded check. |
+| `unavailable` | The historical identity or a stable current reading is missing. Check Git and the worktree before trying again. |
+
+The fingerprint includes tracked and non-ignored untracked working files
+outside `.factory`. Staging alone can leave it unchanged. A match cannot
+establish the state of the index, ignored files, external inputs or CI.
+Only use `--compare` with a trusted Git installation and repository.
+Omit it to read history without running Git.
+
+Supply `--requirement` once on a new manual or bounded run. Use a shareable
+ID of 1–64 ASCII letters, digits, underscores or hyphens, starting with a
+letter or digit. Factory records the ID locally with each check. It never
+fetches the ticket or adds the ID to a model prompt. Manual resume retains
+the ID. Existing records cannot be labeled retroactively. An interrupted
+run with no recorded manual result cannot be resumed. Inspect ownership
+and the stop reason before starting a new task.
+
+In JSON, `requirement` identifies the intended rule. `changes` counts
+pre-check Git status entries outside `.factory`. A path may be both staged
+and unstaged. Renames count as deletion and addition. These counts include
+pre-existing changes and don’t attribute edits to an agent. Capture uses
+the same Git environment as the loop. If you selected an alternate index
+or worktree, the counts reflect that selection. Comparison ignores Git
+overrides and inspects the ordinary checkout. Clear overrides before
+starting a run if you intend both to use that checkout.
+
+If status is unavailable or times out with confirmed cleanup, the counts
+are omitted. The loop stops if process cleanup is uncertain. Without a usable
+pre-check identity, the report withholds the reference and counts.
+`comparison` appears only with `--compare`. Review the ID and hashes before
+sharing the report.
 
 ## Which runtime am I using?
 

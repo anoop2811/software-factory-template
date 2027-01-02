@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Policy explorer · Factory Console</title>
+  <link rel="stylesheet" href="console.css">
+  <link rel="stylesheet" href="policy.css">
+  <script defer src="theme.js"></script>
+  <script defer src="policy.js"></script>
+</head>
+<body>
+  <header><div class="wrap bar">
+    <div class="brand">
+      <svg viewBox="0 0 32 32" fill="currentColor" aria-hidden="true">
+        <path d="M2 9 16 2l14 7-14 7z"/><path opacity=".75" d="m2 13 14 7 14-7v5l-14 7-14-7z"/><path opacity=".48" d="m2 22 14 7 14-7v3l-14 7-14-7z"/>
+      </svg>
+      Factory Console
+    </div>
+    <div class="sync">
+      <span class="privacy"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>Local only</span>
+      <button id="theme" aria-label="Switch theme">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path fill="currentColor" d="M12 3a9 9 0 0 0 0 18Z"/></svg><span>Theme</span>
+      </button>
+    </div>
+  </div></header>
+  <main class="wrap">
+    <h1>Policy explorer</h1>
+    <p class="intro">Would the test-edit rule block this change? Try a path from your project or start with the example.</p>
+    <noscript>Use factory policy --help in the terminal to preview a test edit without JavaScript.</noscript>
+    <form autocomplete="off" hidden>
+      <label>Client<select id="harness">
+        <option value="codex">Codex</option><option value="claude">Claude Code</option><option value="opencode">OpenCode</option>
+      </select></label>
+      <label>Agent role<select id="role">
+        <option>implementer</option><option>spec-writer</option><option>refactorer</option>
+        <option>reviewer</option><option>wiki-maintainer</option><option value="unset">No role set</option>
+      </select></label>
+      <label>Action<select id="action">
+        <option value="edit">Edit</option><option value="write">Write</option>
+        <option value="apply_patch">apply_patch</option><option value="shell">Shell</option>
+      </select></label>
+      <label>Project-relative path<input id="path" value="shipping_test.go" required autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" dir="ltr"></label>
+      <button type="submit">Preview edit</button>
+    </form>
+    <div id="announcement" role="status"></div>
+    <div id="comparison">
+      <section aria-labelledby="current">
+        <h2 id="current">Current prediction</h2>
+        <div role="status" aria-atomic="true"><p id="message"></p><div id="latest"></div></div>
+        <button id="keep" hidden>Keep for comparison</button>
+      </section>
+      <section aria-labelledby="saved">
+        <h2 id="saved">Kept prediction</h2>
+        <div id="baseline">
+          <h3>Compare two edits</h3>
+          <p>Keep the first prediction. Then change just the path to <code>shipping.go</code> and preview again. See whether the same rule covers both files.</p>
+        </div>
+        <button id="clear" hidden>Remove comparison</button>
+      </section>
+    </div>
+    <template id="result">
+      <article>
+        <h3></h3>
+        <code dir="ltr"></code>
+        <p class="selection"></p>
+        <p class="reason"></p>
+        <h4>Next step</h4>
+        <p class="advice"></p>
+      </article>
+    </template>
+    <footer>
+      <strong>Prediction only.</strong> Factory models the shipped adapters using the role and path you enter.
+      It doesn’t run the hook, inspect your client installation or see the actual tool payload.
+      Shell expansion and locale can change the result.
+      <p>Only this tab keeps the comparison. Refresh to clear it. Keep the local URL private.</p>
+    </footer>
+  </main>
+</body>
+</html>

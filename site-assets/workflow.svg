@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg">
+  <!-- Project illustrations share a 72 by 56 view box. -->
+  <symbol id="rule" viewBox="0 0 72 56">
+    <g stroke="#17294d" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">
+      <path fill="#93baff" d="m11 10 35-7 8 40-35 7z"/>
+      <path fill="#fffdf5" d="M22 6h27l10 10v34H22z"/>
+      <path fill="#a9caff" d="M49 6v10h10"/>
+      <path fill="none" d="M29 18h12m-12 7h22m-22 7h15"/>
+      <path fill="#ffcf65" d="m40 38 12-6 12 6v11l-12 6-12-6z"/>
+      <path fill="none" d="m40 38 12 6 12-6m-12 6v10m-6-19 12 6"/>
+    </g>
+  </symbol>
+  <symbol id="edit" viewBox="0 0 72 56">
+    <g stroke="#17294d" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">
+      <rect x="5" y="7" width="55" height="40" rx="5" fill="#fffdf5"/>
+      <path fill="#ffab82" d="M5 18v-6a5 5 0 0 1 5-5h45a5 5 0 0 1 5 5v6Z"/>
+      <path d="M12 13h1m5 0h1m5 0h1m-4 13-6 5 6 5m13-10 6 5-6 5m-4-12-5 15" fill="none"/>
+      <path fill="#ffcf65" d="m42 51 2-10 18-18 8 8-18 18z"/>
+      <path fill="#ff9678" d="m57 28 5-5 8 8-5 5z"/>
+      <path fill="#fffdf5" d="m42 51 2-10 8 8z"/>
+    </g>
+  </symbol>
+  <symbol id="check" viewBox="0 0 72 56">
+    <g stroke="#17294d" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="12" y="7" width="41" height="45" rx="5" fill="#c6bcfa"/>
+      <path fill="#fffdf5" d="M18 13h29v33H18z"/>
+      <rect x="24" y="3" width="17" height="11" rx="3" fill="#ffcf65"/>
+      <path d="m22 23 2 2 4-5m4 3h9m-19 9 2 2 4-5m4 3h9m-19 9h9" fill="none"/>
+    </g>
+  </symbol>
+  <symbol id="pass" viewBox="0 0 72 56">
+    <g stroke="#17294d" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">
+      <circle cx="53" cy="38" r="14" fill="#a2dfd2"/>
+      <path d="m46 38 5 5 9-10" fill="none" stroke-width="3"/>
+    </g>
+  </symbol>
+  <symbol id="fail" viewBox="0 0 72 56">
+    <circle cx="53" cy="38" r="14" fill="#ff9a80" stroke="#17294d" stroke-width="2"/>
+    <path d="m47 32 12 12m0-12L47 44" fill="none" stroke="#17294d" stroke-width="3" stroke-linecap="round"/>
+  </symbol>
+  <symbol id="review" viewBox="0 0 72 56">
+    <g stroke="#17294d" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path fill="#90b7ff" d="M6 50v-5c0-10 8-16 18-16s18 6 18 16v5z"/>
+      <path d="M14 44v6m17-6v6"/>
+      <circle cx="24" cy="18" r="11" fill="#ffcb97"/>
+      <path fill="#17294d" d="M13 20C7 6 22 0 30 6c6-2 10 6 4 12l-3-7c-5 6-12 3-18 9Z"/>
+      <path fill="#ffcf65" d="m53 31 16 16-5 5-16-16z"/>
+      <circle cx="47" cy="25" r="14" fill="#fffdf5"/>
+      <path d="M40 22h14m-14 6h9" stroke="#3058ab" stroke-width="3"/>
+    </g>
+  </symbol>
+</svg>

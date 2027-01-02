@@ -17,6 +17,10 @@ No background tasks or automatic commit, push, merge or release occur.
 - `factory loop run` takes the same arguments and `--prompt-file PATH` for bounded
   mode. Manual mode runs the configured deterministic check once and writes a
   checkpoint. The controller makes no model calls in manual mode. Your check runs whatever project commands you configured.
+- **Development builds only.** On a new run, add `--requirement SHIP-50` to
+  record the rule ID and Git change counts with each check. Use the
+  [evidence report](CLI.md#link-a-requirement-and-check-for-later-edits) to
+  compare your current checkout without running the check again.
 - `factory loop status --session ID --task ID [--json]`: local checkpoint and
   evidence, including a clear stopped/completed state and next action.
 - `factory loop resume` uses the same identity and verifies exact checkpoint

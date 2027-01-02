@@ -53,7 +53,9 @@ var _ = Describe("Native Go metrics browser boundary", func() {
 		marker := filepath.Join(cwd, "browser-marker")
 		bin := filepath.Join(cwd, "browser-bin")
 		browser := filepath.Join(bin, "browser with spaces")
-		body := []byte("#!/bin/bash\nprintf '%s\\n' \"$$\" \"$@\" > \"$METRICS_BROWSER_MARKER\"\nexec /bin/sleep 30\n")
+		// Publish the PID and argv together. An opened file can still be empty.
+		// docs/DECISION_LOG.md:10484
+		body := []byte("#!/bin/bash\nset -e\nprintf '%s\\n' \"$$\" \"$@\" > \"$METRICS_BROWSER_MARKER.tmp\"\n/bin/mv \"$METRICS_BROWSER_MARKER.tmp\" \"$METRICS_BROWSER_MARKER\"\nexec /bin/sleep 30\n")
 		writeFixture(browser, body, 0700)
 		writeFixture(filepath.Join(bin, "fixture-browser"), body, 0700)
 		writeFixture(filepath.Join(bin, "open"), body, 0700)
@@ -266,12 +268,10 @@ var _ = Describe("Native Go metrics publication safety", func() {
 	})
 	DescribeTable("cancels an observed Git child before publication", func(signal syscall.Signal) {
 		root, cwd, environment := metricsFixture()
-		bin := filepath.Join(cwd, "blocked-git")
-		marker := filepath.Join(cwd, "git-pid")
-		writeFixture(filepath.Join(bin, "git"), []byte("#!/bin/bash\nprintf '%s' \"$$\" > \"$METRICS_PID_MARKER\"\nexec /bin/sleep 30\n"), 0700)
+		marker, environment := blockingGitFixture(cwd, environment)
 		ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 		command := exec.CommandContext(ctx, filepath.Join(root, "factory"), "metrics", "--html", "--no-open") // #nosec G204 -- compiled fixture.
-		command.Dir, command.Env = cwd, append(environment, "PATH="+bin, "METRICS_PID_MARKER="+marker)
+		command.Dir, command.Env = cwd, environment
 		var stderr bytes.Buffer
 		command.Stderr = &stderr
 		Expect(command.Start()).To(Succeed())

@@ -36,6 +36,9 @@ const nativeCLIUsage = `factory — software factory control surface
 
 Usage: factory <command> [args]
 
+  assess      Inspect project indicators before setup without changing the checkout
+  policy      Preview a test edit without running the hook or coding tool
+  evidence    Summarize the last recorded loop check without rerunning it
   init        Set up the factory in the current repo (writes factory.yaml, installs hooks)
               Explicit local Go install: init [TARGET] --local [--source DIR]
   setup       Restore the pinned runtime in a cloned project with the global CLI

@@ -11,6 +11,267 @@ If you want a record of test runs without adding workflows, see [personal checks
 
 The v0.4.2 scaffold includes the updated README. An existing project keeps its own README during an upgrade. If yours still describes v0.2.0 as pending, use this reference and the [upgrade guide](UPGRADING.md).
 
+## Inspect a project before setup (unreleased)
+
+**Development builds only.** The v0.4.2 CLI does not have this command.
+From the root of an ordinary Git checkout, use a trusted development binary
+on your PATH. You can do this immediately after `git init`, before a commit.
+
+```sh
+factory assess
+```
+
+- **Starting from scratch?** Pick one behavior and write down the input and
+  expected result. For example, a $50 order should qualify for free shipping.
+- **Found tests and a workflow?** Pick a test and look for the command that
+  runs it in CI. Reuse that command when you [adopt Factory](https://softwareaifactory.sh/docs/#adopt).
+  A matching filename says nothing about whether a test runs or passes.
+- **Joining a team?** When the launcher, version pin and configuration are
+  present, look for the local installation record. If the record is absent
+  in a fresh clone, [review the setup instructions](#restore-a-cloned-project).
+  If present, read the [doctor guide](https://softwareaifactory.sh/docs/#safeguards)
+  before running project checks in a trusted checkout. Review partial or legacy
+  setups with your team before initializing or upgrading.
+- **Unknown?** Check the reported reason before adding files. “None found in
+  scope” means the search completed for those names. Other layouts and CI
+  providers may still be in use.
+
+The report looks for root `go.mod`, `package.json`, `tsconfig.json` and
+`pom.xml`, conventional test names and direct YAML files in `.github/workflows`.
+It checks `factory`, `.factory-version`, `factory.yaml`, `factory.config` and
+`.factory/installation.current` independently. It also looks for project
+settings at `.codex/config.toml`, `.claude/settings.json` and `opencode.json`.
+These names cannot establish that a runtime works, that an agent loaded its
+hooks or that the checkout is trustworthy. Global settings are outside the scan.
+
+The scan uses metadata, including names of untracked and ignored entries, without
+printing private paths or reading file contents. It runs no project commands,
+writes no history and makes no model or network calls.
+
+The scan skips dependencies, generated directories and nested Git checkouts.
+Once the Git root is confirmed, the search covers up to 20,000 test-search
+entries, 12 directory levels and 512 entries inside the workflows directory.
+It checks a shared two-second budget between filesystem operations.
+Factory checks whether you have permission to read a matching file. It never
+opens that file to check the contents.
+See the [exact patterns, exclusions and 1 MiB limit](../specs/006-project-readiness.md#inspection-scope-and-limits).
+Linked worktrees and Git roots without a local `.git` directory are unsupported.
+Exit 0 includes incomplete observations. Exit 1 means assessment failed or
+was interrupted. Exit 2 means incorrect usage.
+
+### Explore project evidence in the Console
+
+With the same trusted development binary, run `factory ui --assess` from the
+Git root and open the private URL it prints on this machine. Keep the URL
+to yourself. Anyone who can reach the local listener with it can see the report.
+
+The **Action inbox** shows up to three suggestions in the same order as
+`factory assess`. The first opens automatically. Opening another suggestion
+collapses the previous one. For example, if a scan
+finds tests, a partial Factory setup and unreadable client settings, start
+by checking the unreadable settings. Then review the setup with your team
+and find the command that runs an existing test.
+
+1. Select a numbered suggestion or use Tab and Enter. Read what you can
+   inspect safely and what a later step could change. For example, restoring
+   a runtime downloads files. Opening the suggestion only shows advice.
+2. Select **Show evidence** to see the findings behind that suggestion.
+   Expand a row to see its scope. **Back to inbox** or Escape from the
+   evidence returns you to the same action and restores your previous filter.
+3. **Copy guide link** copies the documentation address for that action.
+   If clipboard access is unavailable, select the address shown. The
+   Console never visits the link or performs the suggested action.
+4. Use **Rescan** after changes. Each scan checks the Git root again. A failed
+   refresh leaves the previous report labeled with its scan time. Restore
+   the checkout and rescan. Stop with Ctrl+C.
+
+All findings remain available through **All**, **Found**, **Not found** and
+**Unknown**. A missing match is limited to the scan. For example, CI can run
+without GitHub Actions. No inbox state is saved. This mode never reads the
+activity ledger or SQLite history and cannot be combined with either history
+flag. Use the regular [Console board](#factory-console) to inspect managed runs.
+
+### Read the report from a script
+
+Run `factory assess --json` for a single schema version 1 object on stdout.
+Diagnostics go to stderr. Check `coverage` before acting on a missing file.
+For example, with jq installed, list the checks the scanner could not finish.
+
+```sh
+report=$(factory assess --json) &&
+  printf '%s\n' "$report" | jq '.findings[] | select(.status == "unknown") | {id, reason}'
+```
+
+- `schema_version` is 1. `scope` describes the search. `coverage` is `partial`
+  when any observation is unknown. `complete` applies only to this search.
+- Each entry in `findings` has a stable `id`, `category`, `label`, safe `evidence`
+  reference, `status` (`present`, `absent` or `unknown`) and `reason`.
+- `actions[0]` is the first suggested step. Each action supplies an `id`,
+  `description`, `impact`, `guide` URL and `finding_ids`. Match those IDs to
+  `findings[].id` to see the supporting evidence. Review unknown observations before
+  setup questions, then look for existing tests or workflows to reuse.
+  The command never performs these actions.
+
+## Preview a test edit (unreleased)
+
+**Development builds only.** Before handing off a fix, check which files
+the implementer should leave alone. Use a trusted development binary at a
+Git root with a local `.git` directory. Try two paths with the Go pack.
+
+```sh
+factory policy --harness codex --role implementer --action edit --path shipping_test.go
+factory policy --harness codex --role implementer --action edit --path shipping.go
+```
+
+| Prediction | What to do |
+|---|---|
+| `would_deny` | The first path matches the Go test pattern. Keep that test intact and confirm the client actually invokes the hook. |
+| `no_denial` | The second path falls outside that pattern. If you expected protection, check the role and `test_file_patterns`. Other controls may still apply. |
+| `not_covered` | Review the diff. The shipped test-edit adapters miss shell changes, and only the Codex matcher includes `apply_patch`. |
+| `unknown` | Read the reason. A Codex patch needs the actual payload. Missing or unsafe settings and unsupported patterns also prevent a prediction. |
+
+Choose `codex`, `claude` or `opencode`. Compare `edit` and `write` with
+`apply_patch` and `shell`. Only `implementer` triggers this rule. Try
+`spec-writer`, `refactorer`, `reviewer`, `wiki-maintainer` or `unset` to
+compare. The explicit role overrides any ambient role for this preview.
+
+Supply each flag once. Use a clean relative path up to 4096 bytes without
+a leading dash, backslashes or control characters. The command uses this
+spelling as data. The file need not exist. The path is visible in your
+command line and may appear in shell history.
+
+The preview checks the action first, then the role. Only implementer edits
+and writes depend on settings. For those actions, it reads the first flat
+`test_file_patterns` in root `factory.yaml`. An absent or empty key disables
+the rule. A nonempty `FACTORY_CONFIG` override, linked settings or files
+over 1 MiB give `unknown`.
+The preview accepts a subset of POSIX extended expressions, including the
+shipped packs, up to 32 patterns of 256 bytes each and 8192 bytes total.
+Shell filename expansion, locale and the actual client payload can change
+the outcome. [Probe the installed hook](https://softwareaifactory.sh/docs/#rules)
+in a trusted checkout and check client wiring separately.
+
+Add `--json` for schema 1 with `prediction`, `reason`, `next_step`, `scope`
+and `observed: false`. The preview runs no project tools or models and writes
+no history. Exit 0 means a report was produced, including for `unknown`.
+Exit 2 means invalid arguments and exit 1 means an operational failure.
+Never use this as an authorization gate.
+
+### Compare two edits in the Console
+
+With the same development build, run `factory ui --policy` by itself at
+the Git root. Open the private local URL. The first prediction uses the
+example `shipping_test.go` and your checkout’s settings.
+
+1. Choose **Keep for comparison**. The path is selected for editing.
+2. Type `shipping.go` and press Enter or choose **Preview edit**.
+   With the Go pack, compare the two reasons for the same role and client.
+3. Try **Shell** or switch to **spec-writer** with **Edit**. Read the next
+   step before drawing conclusions about what the client actually did.
+
+Changing any field clears the current prediction. The kept result stays
+as it was, even if the project settings change. Use **Replace comparison**
+to keep the new result or **Remove comparison** to clear it. Refreshing
+the page also clears the comparison. The results show boundary spaces and
+invisible formatting marks as Unicode escapes. The rule uses the original path.
+
+The explorer sends the inputs to the loopback server in a request body.
+The path stays out of URLs and returned reports. Anyone looking at your
+screen can see the path. This mode never opens SQLite or run history.
+Use Ctrl+C in the terminal to stop the server.
+
+## Inspect the last recorded check (unreleased)
+
+A teammate asks which version of the shipping rule you tested. You already
+ran the [shipping example](https://softwareaifactory.sh/docs/#lab) and have
+since edited the code. From the same Git root, use a development build
+to read the two local records. This command is unavailable in v0.4.2.
+
+```sh
+factory evidence --session shipping --task before
+factory evidence --session shipping --task after --json
+```
+
+Use your own session and task names for another manual or bounded loop.
+Each report looks back at the last recorded check for that pair. Run
+`factory evidence --help` on its own for usage.
+
+- **Start with the result.** Read the command outcome and exit code separately
+  from the loop status. A manual loop can be `stopped` after its command
+  `completed` with exit 0. A label such as `test_failure` is a clue from
+  the output. Inspect the assertion to find the cause.
+- **Identify the code.** The HEAD and source fingerprint were captured just
+  before the check. Two checks can share a commit and have different source
+  fingerprints. `since_start` compares each check with its own loop baseline.
+  An `unchanged` result says nothing about edits since the check.
+- **Complete the handoff.** Include the requirement, review the actual diff
+  and confirm the current revision in CI. The report leaves all three open.
+  If the loop is active or ownership is uncertain, inspect `factory loop status`
+  for that session and task before retrying.
+
+By default the command reads the editable local checkpoint without running Git, a
+project command or a model. It omits the selectors, command and raw output.
+Review the revision and source hashes before sharing. The report cannot
+authenticate a run or approve a change.
+
+`--json` returns schema 1. Missing facts are `unknown` or `null` for a
+missing exit code. Exit 0 means the report was produced, even for a failed
+check. Exit 1 means a read or output error and exit 2 means invalid arguments.
+
+### Link a requirement and check for later edits
+
+After fixing the [shipping example](https://softwareaifactory.sh/docs/#lab),
+you want to show that `SHIP-50` was the rule you had in mind. Give the new
+check its own task name. In a trusted checkout with a development build,
+run the following commands.
+
+```sh
+factory loop run --harness codex --session shipping --task review --requirement SHIP-50
+factory evidence --session shipping --task review --compare
+```
+
+The first command **runs your configured check**. The second reads the
+result and uses Git to compare HEAD and the loop’s source fingerprint.
+If the lab fix is your only edit, expect one unstaged entry and `match`.
+Edit `shipping.sh` again and repeat **only the second command**. Expect
+`drift` even if the commit stayed the same. The original result and counts
+stay put. Review the diff and run the check under a new task for fresh evidence.
+
+| Comparison | What you can conclude |
+|---|---|
+| `match` | HEAD and the fingerprinted source agree. A failed check is still a failure. |
+| `drift` | The commit, source or both differ from the recorded check. |
+| `unavailable` | The historical identity or a stable current reading is missing. Check Git and the worktree before trying again. |
+
+The fingerprint includes tracked and non-ignored untracked working files
+outside `.factory`. Staging alone can leave it unchanged. A match cannot
+establish the state of the index, ignored files, external inputs or CI.
+Only use `--compare` with a trusted Git installation and repository.
+Omit it to read history without running Git.
+
+Supply `--requirement` once on a new manual or bounded run. Use a shareable
+ID of 1–64 ASCII letters, digits, underscores or hyphens, starting with a
+letter or digit. Factory records the ID locally with each check. It never
+fetches the ticket or adds the ID to a model prompt. Manual resume retains
+the ID. Existing records cannot be labeled retroactively. An interrupted
+run with no recorded manual result cannot be resumed. Inspect ownership
+and the stop reason before starting a new task.
+
+In JSON, `requirement` identifies the intended rule. `changes` counts
+pre-check Git status entries outside `.factory`. A path may be both staged
+and unstaged. Renames count as deletion and addition. These counts include
+pre-existing changes and don’t attribute edits to an agent. Capture uses
+the same Git environment as the loop. If you selected an alternate index
+or worktree, the counts reflect that selection. Comparison ignores Git
+overrides and inspects the ordinary checkout. Clear overrides before
+starting a run if you intend both to use that checkout.
+
+If status is unavailable or times out with confirmed cleanup, the counts
+are omitted. The loop stops if process cleanup is uncertain. Without a usable
+pre-check identity, the report withholds the reference and counts.
+`comparison` appears only with `--compare`. Review the ID and hashes before
+sharing the report.
+
 ## Which runtime am I using?
 
 A v0.4.2 installation runs a packaged Go binary. Read the `version` field in `.factory/installation.current` at the project root. A v0.1.6 installation still runs Bash until you preview and confirm a migration. Follow the [upgrade guide](UPGRADING.md) from that project. Contributors running the source checkout use the same `./factory` entrypoint with a local Go toolchain and module cache.

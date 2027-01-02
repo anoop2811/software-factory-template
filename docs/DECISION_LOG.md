@@ -10213,3 +10213,317 @@ Preserve the Git index, work in progress and tracked permissions. Keep refusing
 group-writable paths. Publish measured results under their own release.
 Hold the website, installer cutover and Latest for the promotion decision.
 Review the Homebrew tap separately. See specs/005-developer-setup.md:36.
+
+## Decision 226 (2026-12-26 UTC) — teach the first change before the command list
+
+Explain the software factory practice before introducing the product.
+Show how teams let agents do more work while keeping acceptance criteria,
+checks and human review explicit. Cite first-party examples as independent
+accounts. Use a shipping threshold to show why moving a test can hide a bug.
+Distinguish a conditional edit hook from the project's behavior test and
+the reviewer's judgment. Keep platform qualification in the evidence section.
+
+Give newcomers a practice guide and a disposable manual exercise with the
+released CLI. Explain what writes files, what needs a model, what can be
+bypassed and when existing tools suffice. Keep setup routes and command
+references available to returning readers. No change to runtime defaults.
+
+Use a diagram to show a failed check returning to implementation before
+human review. Keep it an illustrative example, separate from live Console
+data. Provide a static reading path, reduced-motion behavior and manual
+controls. Render diagrams with local HTML, CSS and SVG without a new service.
+
+Keep the animated walkthrough in the guide. Link the homepage comparison
+directly to a recipe for applying a rule in a real project. Distinguish the
+behavior a test defines, the command that runs it and the role allowed to
+edit it. Show how to probe the installed hook separately from recording a
+manual check. Readers who already use TDD or BMAD can evaluate the additional
+control without replacing their development process.
+
+## Decision 227 (2026-12-27 UTC) — prioritize developer tasks and their user experience
+
+Follow the maintainer's December 27 planning request. Sequence the 21 F items
+by the problem a developer can solve. Pair all 15 UX items with their feature.
+Keep E1–E6 together immediately afterwards, then adoption, evidence and
+governance. Keep earlier shipped scope and research topics visible separately.
+A scheduled release is a target. Only evidence changes completion or availability.
+
+Start with a draft for F16, UX1 and UX2. A developer should be able to
+inspect a project before adopting Factory, see the most important unknowns
+and choose a safe next step. Preserve the installed doctor and Console behavior.
+Never enable a sensitive operation ahead of its required safeguards.
+
+For each capability, update the user guide, website and roadmap together.
+Show what a user can do on the published release and label proposals explicitly.
+Keep this check in the PR template. No runtime or permission changes here.
+
+## Decision 228 (2026-12-28 UTC) — inspect project evidence before setup
+
+Begin F16 with a text report from the trusted global CLI. Use directory
+descriptors and metadata only, with no Git subprocess, file bodies, project
+runtime, network, model, or history store. Require an ordinary checkout
+with a local Git directory for this first slice. Refuse linked worktrees
+without reading a pointer outside the checkout. Report static indicators,
+never a readiness score or a test result. Keep a missing observation distinct
+from a search that could not finish.
+
+The scope and limits are in specs/006-project-readiness.md:65 and
+specs/006-project-readiness.md:121. Client setup, JSON and the Console follow
+in separate changes. The published v0.4.2 CLI is unchanged.
+
+Decision 228 clarification after [review of the first milestone](https://github.com/anoop2811/software-factory-template/pull/232#issuecomment-8141463745).
+Require Git-root admission before the timed evidence search. A caller can
+interrupt either stage. A scan deadline leaves unexamined indicators unknown.
+When several paths are inconclusive, use a consistent reason independent of
+directory order. See the [inspection contract](../specs/006-project-readiness.md#inspection-scope-and-limits).
+
+## Decision 229 (2026-12-28 UTC) — account for readiness coverage and bound CI image setup
+
+[Linux](https://github.com/anoop2811/software-factory-template/actions/runs/52240770269/job/161551700196)
+and [macOS](https://github.com/anoop2811/software-factory-template/actions/runs/52240770269/job/161551700260)
+discovered 3,619 and 3,620 acceptance cases against the previous 3,605.
+Pin the 14 common readiness cases and the macOS network guard separately
+in the base partition. Check their origin files as well as the existing
+disjoint union across all 16 partitions. Deriving expectations from the
+same discovery result could conceal a deleted case.
+
+In the [macOS release CI job](https://github.com/anoop2811/software-factory-template/actions/runs/52240770269/job/161551700276),
+both workers reached bundle publication and exhausted the 90-second
+fixture allowance within a second of each other. Neither had started
+the checkout behavior under test. Allow up to 150 seconds for the native
+checkout image on macOS only. Keep compilation and packaging under one
+deadline, record the allowance alongside elapsed time, and preserve process
+supervision, cleanup and independent checkouts. This narrowly supersedes
+[ADR 0151](adr/0151-reliable-ci-qualification.md#consistent-fixture-boundaries)
+for this fixture. Keep foreign-image setup, production timeouts, job and
+suite limits, worker counts and behavioral checks unchanged.
+
+Decision 229 follow-up. The updated source and release CI checks passed
+on both platforms. The same first-image deadline then expired on both
+macOS upgrade workers during runtime compilation on the
+[first run](https://github.com/anoop2811/software-factory-template/actions/runs/52252254410/job/161587784511)
+and [retry](https://github.com/anoop2811/software-factory-template/actions/runs/52252254410/job/161625770788).
+
+Apply the 150-second macOS allowance at the shared native test-image
+builder when it must compile the producer as well as build the image.
+This replaces the checkout-only exception above. Reused producers retain
+90 seconds. Linux, explicit cross-build allowances and all behavioral
+deadlines are unchanged. Record elapsed time and budget even on setup failure.
+
+## Decision 230 (2026-12-28 UTC) — separate project setup evidence from runtime health
+
+Use the same bounded metadata scan for text and schema 1 JSON. Probe the
+launcher, version pin, current and legacy configuration, local installation
+record and three project client settings independently. A launcher, pin and
+current config together suggest a shared checkout. With a local record,
+point to the doctor guide. Without it, review clone setup first. A subset
+or legacy config calls for inspection before setup. Never infer trust, a
+valid runtime, loaded hooks or active clients from filenames. Client files
+alone do not establish Factory adoption. See specs/006-project-readiness.md:40
+and specs/006-project-readiness.md:91.
+
+Rank unknown evidence first, then setup guidance, then test or CI reuse.
+Prefer one test action when both a test and a workflow are present. Offer
+an example behavior only when there is no other action. Keep the same
+ordered findings, coverage, action explanations, impact and guide links
+in both formats. Actions only ask the developer to inspect evidence.
+The scan never follows a link, opens a candidate file or enters nested Git
+checkouts. See specs/006-project-readiness.md:100. No Console changes here.
+
+Decision 230 clarification. An excluded nested checkout makes a direct
+path probe unknown. It cannot establish that the local record is absent.
+Preserve definite conflicts even when another marker is unknown. Never
+recommend a clone or installation path from inconclusive Factory evidence.
+Include a reason on every finding and test both output modes under the
+macOS network guard. See specs/006-project-readiness.md:43.
+
+[Review follow-up](https://github.com/anoop2811/software-factory-template/pull/233#issuecomment-8157798977).
+Give the network control and each report format an independent, cancellable
+process deadline. Parse stdout alone. Distinguish reviewing guidance from
+the effects of later setup, upgrade and doctor commands. Keep the first
+suggestion explicit and test its position in both formats.
+
+## Decision 231 (2026-12-28 UTC) — publish a complete Git child ID before signalling
+
+The [macOS metrics cancellation case](https://github.com/anoop2811/software-factory-template/actions/runs/52343424808/job/161897960682)
+read an empty file before the writer published its PID. Reuse the report
+fixture's same-directory rename for both Git children. This applies
+docs/adr/0148-transactional-installed-ci-migration.md:376 to the sibling test.
+Keep the wait bounds, signals, exit status, child cleanup and no-publication
+checks unchanged. No runtime behavior changes.
+
+## Decision 232 (2026-12-29 UTC) — inspect project evidence in a private Console
+
+Serve `factory ui --assess` as a separate mode on the existing loopback
+server. Check the Git root before listening. Require the explicit standalone
+flag, reject history options, and keep completion requests out of the inner
+command. Reuse the capability URL, host and origin checks, no-store policy
+and single-reader limit. Never start the history recorder or read activity
+stores for this mode. See specs/006-project-readiness.md:55 and
+specs/004-factory-console.md:44.
+
+Each user-requested scan returns the same in-memory report as
+`factory assess --json`. Keep the report order and show its first action,
+the limits of that advice and expandable findings. Indicate an incomplete
+scan separately from a failed refresh. Only explicit refreshes rescan.
+Guide addresses are text for copying, so the page needs no external
+requests. Keep other actions for the separate inbox milestone.
+See specs/006-project-readiness.md:46 and specs/006-project-readiness.md:157.
+
+Decision 232 clarification. Test the new mode between two ordinary Console
+sessions with real history. On macOS, deny both outbound connections and
+reads of the activity files, with controls proving the guard fires. Preserve
+keyboard focus as well as expansion during delayed refreshes, and make
+startup errors interruptible when stderr is full.
+
+Decision 232 review. Accept the explicit true spelling of the overview
+flag and keep false, duplicate and mixed invocations from starting history.
+Reject hidden completion with the overview before Cobra can create a debug
+file. Recheck the Git root on every scan, so losing it never serves new
+evidence. Label any previous result and allow a retry after restoration.
+Use the report category as a fallback heading for future groups.
+
+Decision 232 source qualification. In the private compiler fixture, include
+regular HTML, JS, CSS and notice files directly under the Console web
+directory alongside the current Go sources. This keeps both views buildable
+without a second list of asset names. Keep the baseline and the runtime
+asset allowlist unchanged. See docs/adr/0126-go-source-launcher-and-direct-init-upgrade.md:56.
+
+## Decision 233 (2026-12-29 UTC) — connect each recommended action to its evidence
+
+Show the same one to three actions as the terminal in a numbered Console
+inbox. Open the first on arrival. Keep ranking in Go. Add the associated
+finding IDs to each action in the unreleased schema 1 report so the browser
+can show the evidence without inferring policy from copy or file names.
+Use the unknown findings for scan gaps, the Factory markers for setup, and
+the test or workflow observations for reuse. Show both observations when
+suggesting a first behavior. See specs/006-project-readiness.md:72.
+
+Let readers return to the same action and previous filter by keyboard.
+Keep guide copying local, distinguish inspection from the effects of a
+later command, and persist no selection or task. Refresh from the same
+private snapshot. Keep the last report labeled on a failed refresh.
+See specs/006-project-readiness.md:60 and specs/006-project-readiness.md:158.
+
+Decision 233 review. When a rescan removes the evidence view, return focus
+to the visible filter. If clipboard access fails, expose a labeled, selectable
+read-only address. Route delayed feedback only to the same surviving action.
+Distinguish a missing installation record from an unavailable runtime.
+
+Decision 233 review follow-up. Preserve a focused guide address and its
+selection across a delayed refresh only for the same action and URL. Require
+an explicit evidence slice at each Go call site. Keep the independent exact
+checks for the supported evidence IDs. The inbox uses a single expanded
+suggestion and a generic heading for an unfamiliar action.
+
+## Decision 234 (2026-12-30 UTC) — preview test edits without running checkout code
+
+Use a read-only evaluator for a single explicit role, tool, action and path.
+Predict against the shipped matchers and root settings. Never infer a live
+block from an adapter file or turn a prediction into an authorization.
+Keep the actual hook authoritative. Model a bounded subset of POSIX patterns
+without invoking a shell or expanding filenames. Return unknown when target
+delivery or settings are uncertain. Share the same result with the future
+Console. See specs/007-policy-explorer.md:39 and specs/007-policy-explorer.md:60.
+
+Decision 234 review. Treat empty alternatives, repeated quantifiers, nonportable
+character classes and collation syntax as uncertain. Go and the hook's system
+grep can disagree on them. The proposed path never selects a file to open,
+even when its spelling happens to equal the fixed configuration name.
+
+Decision 234 PR review. Support standard POSIX character classes in the
+portable subset. Evaluate action coverage first, then role, then settings
+only for implementer edits and writes. Configuration overrides cannot add
+an adapter matcher. Explain invalid requests without reflecting input.
+
+## Decision 235 (2026-12-30 UTC) — compare proposed test edits in a private Console
+
+Keep the activity board and metadata-only overview separate. A dedicated
+`factory ui --policy` session shares the CLI evaluator, root admission
+and loopback protections. Accept a bounded same-origin form body only at
+the private preview route. No path in a URL, no history, no model call.
+Keep one explicitly selected result in memory. Clear the current answer
+on any input change and discard late responses. Never describe predictions
+as live enforcement. See specs/007-policy-explorer.md:33 and
+specs/007-policy-explorer.md:68.
+
+Decision 235 browser check. WebKit and Firefox supplied a null Origin for
+the initial same-origin POST under the document's no-referrer policy.
+Send only the loopback origin as this request's referrer. Keep the full
+private path out of referrers and continue to reject missing or null origins.
+
+Decision 235 review. Expose boundary whitespace and invisible formatting
+in the displayed filename without changing the evaluated string. Announce
+comparison changes and preserve keyboard access to the next input.
+
+Decision 235 PR review. Run the explorer script against delayed responses
+in the existing Node CI job without installing packages. Keep DOM lookups
+local to each script. Treat malformed requests as form errors and discard
+any previous verdict while rereading settings, including on the same path.
+
+## Decision 236 (2026-12-30 UTC) — report historical loop evidence without replay
+
+Use a separate read-only command so inspection skips configured command
+preparation and ambient checkout overrides. Select one validated local
+record. Use the most recent check's own pre-execution snapshot and compare
+it with the baseline. Never infer freshness or requirement coverage. Keep
+the original loop checkpoint format, status output and Console behavior.
+Project a fixed set of fields and omit selectors, commands and free text.
+See specs/008-verification-evidence.md:25 and specs/008-verification-evidence.md:44.
+
+Decision 236 review. Reject contradictory roles, clients, baseline identities
+and completion codes for the selected check. Preserve the Console distinction
+between an active child and a retained process after a run stops.
+
+Decision 236 PR review. A launch failure cannot supply a child exit code.
+Preserve timeout and interruption outcomes independently of a racing child
+exit. Keep help standalone as in the policy preview so an invalid selector
+never turns into a successful request. Test malformed history at the CLI
+boundary and compare each labeled line with the structured result.
+
+## Decision 237 (2026-12-30 UTC) — publish complete metrics browser test markers
+
+The macOS fallback browser case read an empty PID in
+[the acceptance run](https://github.com/anoop2811/software-factory-template/actions/runs/52793806084/job/163421819769).
+Delaying the fixture between opening and printing reproduced the same parse
+error. Write the PID and arguments to an adjacent temporary file, then
+rename it into place. Preserve the three-second wait, literal argument
+checks and production behavior.
+
+## Decision 238 (2026-12-31 UTC) — link a task reference and change counts to each check
+
+For specs/008-verification-evidence.md:36, let the developer opt in when
+starting a manual or bounded loop. Retain the same requirement ID on resume.
+Record the ID and Git status counts on the check itself. Observe status
+between the loop's two fingerprint reads. An unavailable summary stays
+unknown and cannot turn a failed check into a pass. Keep raw paths, content
+and ticket lookups out of the report.
+
+Only an explicit comparison in a trusted checkout may probe Git at report
+time. Reuse the loop's stable pre-check HEAD and source identity. A match
+covers those two values alone. Never infer coverage, staging equivalence,
+current CI results or integrity of local history. The default reader still
+runs no commands. Old records cannot acquire a requirement retrospectively.
+
+Git's [porcelain v1 format](https://git-scm.com/docs/git-status#_porcelain_format_version_1)
+(accessed 2026-12-31 UTC) supplies the two status columns and NUL-delimited
+paths. Disable rename detection and count staged, unstaged and untracked
+entries separately, excluding Factory runtime state.
+
+Decision 238 review. Require the original reference on every prior check
+before resuming a bound record. A normal nonzero status result can leave
+counts unavailable. Supervisor errors must still stop execution under
+docs/adr/0093-runtime-transition-guard.md:119. Search only absolute PATH
+directories for the optional comparison. Keep the native default if unset.
+
+Decision 238 PR review. The optional status probe timing out caused a
+handoff even with confirmed cleanup. Permit unavailable counts only for
+that local timeout while the loop context is live. Keep cancellation,
+uncertain ownership and required fingerprint probes fail-closed. Omit
+attribution without a usable pre-check identity. An interrupted run before
+its first check remains subject to the existing manual resume rules.
+
+Decision 238 second review. Capture status in the loop's Git environment
+to agree with the source enumeration in docs/adr/0073-go-loop-fingerprint-foundation.md:64.
+Compare separately against the ordinary checkout. Preserve failure guidance
+on drift, and show the outcome before any optional details.

@@ -285,8 +285,9 @@ binary. Open the private URL on this machine.
 2. Choose **Keep for comparison**, then select **shipping / after**.
    Within one task, use **Recorded check** to pick another of the five
    most recent observations. Each task opens on its latest check when you
-   switch tasks. The kept side stays in place. Use Tab to reach a control, Enter for buttons
-   and the arrow keys in the check list.
+   switch tasks. The kept side stays in place. Use Tab to reach the
+   **Recorded check** dropdown, arrow keys to choose a check and Enter
+   to activate a focused button.
 3. Look at **Kept** and **Selected**. If you edited the script without
    committing, expect **Same commit · different source**. Review the diff
    to see whether the implementation changed or the test got easier.

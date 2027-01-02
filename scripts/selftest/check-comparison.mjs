@@ -1,7 +1,7 @@
 // Exercise the private board's actual comparison and refresh rules.
 // specs/008-verification-evidence.md:39
 import assert from 'node:assert/strict'
-import {observation, stillPresent, comparison, clue, checkGap, selectionChanged} from '../../internal/uicmd/web/checks.js'
+import {observation, stillPresent, comparison, clue, checkGap, refreshSelection} from '../../internal/uicmd/web/checks.js'
 
 const first = {head:'f'.repeat(40), source:'a'.repeat(64), outcome:'failed', diagnostic:'test_failure'}
 const next = {...first, source:'a'.repeat(63)+'b', outcome:'completed', diagnostic:undefined}
@@ -20,11 +20,15 @@ assert.equal(stillPresent(earlier, [{...task, loop:{...task.loop, checks:[next,n
 assert.equal(stillPresent(earlier, [{...task, loop:{...task.loop, started:'later'}}]), false)
 const other = {...task, id:'other/retry'}
 const shifted = {...other, loop:{...other.loop, checks:[first,next,first]}}
-assert.equal(selectionChanged(earlier, observation(other,0), [task,other]), false)
-for(const index of [0,1]) assert.equal(selectionChanged(earlier, observation(other,index), [task,shifted]), true)
+const selected = observation(other,0)
+const cleared = {kept:null, inspected:null, notify:true}
+assert.deepEqual(refreshSelection(earlier, selected, [task,other]), {kept:earlier, inspected:selected, notify:false})
+for(const index of [0,1]) assert.deepEqual(refreshSelection(earlier, observation(other,index), [task,shifted]), cleared)
+assert.deepEqual(refreshSelection(earlier, selected, [other]), cleared)
+assert.deepEqual(refreshSelection(null, selected, []), {...cleared, notify:false})
 const gaps = {id:task.id, loop:{checkPosition:5, checks:Array(5).fill({outcome:'unknown'})}}
 const advanced = {...gaps, loop:{...gaps.loop, checkPosition:6}}
-assert.equal(selectionChanged(observation(gaps,0), null, [advanced]), true)
+assert.deepEqual(refreshSelection(observation(gaps,0), null, [advanced]), cleared)
 assert.match(clue({outcome:'failed',diagnostic:'constructor'}), /No cause/)
 assert.equal(checkGap({outcome:'manual_failed'}), 'Check missing')
 assert.equal(checkGap(), '')

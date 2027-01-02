@@ -37,8 +37,11 @@ export function clue(check) {
 }
 
 // Either side can change independently during a background read.
-export function selectionChanged(kept, inspected, tasks) {
-  return [kept, inspected].some(choice => choice && !stillPresent(choice, tasks));
+export function refreshSelection(kept, inspected, tasks) {
+  if ([kept, inspected].some(choice => choice && !stillPresent(choice, tasks))) {
+    return {kept:null, inspected:null, notify:!!kept};
+  }
+  return {kept, inspected, notify:false};
 }
 
 export function checkGap(loop) {

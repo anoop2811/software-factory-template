@@ -1,6 +1,6 @@
 // A checkpoint and an agent invocation answer different questions.
 // specs/004-factory-console.md:51
-import {observation, selectionChanged, comparison, clue, checkGap} from './checks.js';
+import {observation, refreshSelection, comparison, clue, checkGap} from './checks.js';
 
 let kept, inspected;
 
@@ -573,11 +573,10 @@ async function refresh(){
     if(text!==lastResponse){
       snapshot=JSON.parse(text);
       tasks=classify(snapshot);
-      if(selectionChanged(kept,inspected,tasks)) {
-        if(kept) byId('comparisonNotice').textContent='Comparison cleared because the recorded checks changed or became unavailable.';
-        kept=null;
-        inspected=null;
-      }
+      const selection=refreshSelection(kept,inspected,tasks);
+      kept=selection.kept;
+      inspected=selection.inspected;
+      if(selection.notify) byId('comparisonNotice').textContent='Comparison cleared because the recorded checks changed or became unavailable.';
       render();
       lastResponse=text;
     }

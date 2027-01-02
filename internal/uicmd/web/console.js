@@ -223,11 +223,14 @@ function checkFacts(current, previous) {
   const choices=previous?[previous,current]:[current];
   const table=node('table','checkFacts');
   table.setAttribute('aria-label',previous?'Recorded check comparison':'Recorded check details');
+  const header=(scope,label)=>{
+    const th=node('th','',label);
+    th.scope=scope;
+    return th;
+  };
   const add=(name,read)=>{
     const values=choices.map(({check},i)=>read(check,choices[i]));
     const changed=previous && !['Task','Check'].includes(name) && values.every(v=>v!=null) && values[0]!==values[1];
-    const heading=node('th','',name);
-    heading.scope='row';
     const cells=values.map(value=>{
       if(value==null) return node('td','missing','Unknown');
       if(name==='Commit'||name==='Source'){
@@ -239,10 +242,10 @@ function checkFacts(current, previous) {
       }
       return node('td','',String(value));
     });
-    table.append(node('tr',changed?'changed':'',heading,...cells));
+    table.append(node('tr',changed?'changed':'',header('row',name),...cells));
   };
   if(previous){
-    table.append(node('tr','',node('td',''),node('th','','Kept'),node('th','','Selected')));
+    table.append(node('tr','',node('td',''),header('col','Kept'),header('col','Selected')));
     add('Task',(_,item)=>item.id);
     add('Check',(_,item)=>checkLabel(item.index));
     add('Result',c=>c.outcome==='unknown'?null:pretty(c.outcome));

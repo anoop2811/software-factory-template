@@ -6,6 +6,8 @@ import {observation, stillPresent, comparison, clue, checkGap, refreshSelection}
 const first = {head:'f'.repeat(40), source:'a'.repeat(64), outcome:'failed', diagnostic:'test_failure'}
 const next = {...first, source:'a'.repeat(63)+'b', outcome:'completed', diagnostic:undefined}
 const task = {id:'shipping/retry', loop:{started:'today', checks:[next, first]}}
+assert.equal(observation({id:task.id}, 0), null)
+assert.equal(observation(task, 2), null)
 const earlier = observation(task, 1)
 assert.match(clue(earlier.check), /assertion/)
 assert.match(comparison(first, next), /Same commit.*different source/)

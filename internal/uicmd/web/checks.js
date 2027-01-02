@@ -1,13 +1,14 @@
 // A selection belongs to the recorded window, never to a moving list index.
 // specs/008-verification-evidence.md:39
 export function observation(task, index) {
+  if (!task?.loop?.checks?.[index]) return null;
   const {started, harness, mode, checkPosition, checks} = task.loop;
   return {id: task.id, index, check: checks[index], window: JSON.stringify([started, harness, mode, checkPosition, checks])};
 }
 
 export function stillPresent(choice, tasks) {
   const task = tasks.find(t => t.id === choice.id);
-  return !!task?.loop?.checks?.[choice.index] && observation(task, choice.index).window === choice.window;
+  return observation(task, choice.index)?.window === choice.window;
 }
 
 export function comparison(a, b) {

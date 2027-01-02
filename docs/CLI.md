@@ -287,7 +287,9 @@ binary. Open the private URL on this machine.
    most recent observations. Each task opens on its latest check when you
    switch tasks. The kept side stays in place. Use Tab to reach the
    **Recorded check** dropdown, arrow keys to choose a check and Enter
-   to activate a focused button.
+   to activate a focused button. An unreadable entry still uses one of
+   the five slots, so an older result can fall out of view even when the
+   newest result is **Unknown**.
 3. Look at **Kept** and **Selected**. If you edited the script without
    committing, expect **Same commit · different source**. Review the diff
    to see whether the implementation changed or the test got easier.

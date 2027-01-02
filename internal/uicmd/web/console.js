@@ -225,7 +225,7 @@ function checkFacts(current, previous) {
   table.setAttribute('aria-label',previous?'Recorded check comparison':'Recorded check details');
   const add=(name,read)=>{
     const values=choices.map(({check},i)=>read(check,choices[i]));
-    const changed=previous && values.every(v=>v!=null) && values[0]!==values[1];
+    const changed=previous && !['Task','Check'].includes(name) && values.every(v=>v!=null) && values[0]!==values[1];
     const heading=node('th','',name);
     heading.scope='row';
     const cells=values.map(value=>{
@@ -245,7 +245,7 @@ function checkFacts(current, previous) {
     table.append(node('tr','',node('td',''),node('th','','Kept'),node('th','','Selected')));
     add('Task',(_,item)=>item.id);
     add('Check',(_,item)=>checkLabel(item.index));
-    add('Result',c=>pretty(c.outcome));
+    add('Result',c=>c.outcome==='unknown'?null:pretty(c.outcome));
     add('Exit',c=>c.exitCode==null?null:exitLabel(c));
     add('Duration',c=>c.seconds==null?null:duration(c.seconds));
     add('Clue',c=>c.diagnostic?pretty(c.diagnostic):c.outcome==='completed'?'None':null);
@@ -273,17 +273,19 @@ function checkEvidence(t) {
   const same=kept?.id===current.id && kept.index===current.index && kept.window===current.window;
   const comparing=kept && !same;
   const box=div('checks');
-  const picker=node('select','checkPicker');
-  picker.setAttribute('aria-label','Recorded check');
-  picker.dataset.key='check-picker';
-  checks.forEach((check,i)=>{
-    const option=node('option','',checkLabel(i)+' · '+pretty(check.outcome));
-    option.selected=i===current.index;
-    picker.append(option);
-  });
-  picker.onchange=()=>{inspected=observation(t,picker.selectedIndex);render()};
   const heading=div('between',node('strong','','Recorded check'));
-  if(checks.length>1) heading.append(picker);
+  if(checks.length>1){
+    const picker=node('select','checkPicker');
+    picker.setAttribute('aria-label','Recorded check');
+    picker.dataset.key='check-picker';
+    checks.forEach((check,i)=>{
+      const option=node('option','',checkLabel(i)+' · '+pretty(check.outcome));
+      option.selected=i===current.index;
+      picker.append(option);
+    });
+    picker.onchange=()=>{inspected=observation(t,picker.selectedIndex);render()};
+    heading.append(picker);
+  }
   const tone=c.outcome==='completed'?'green':c.outcome==='unknown'?'blue':'amber';
   const result=div('checkResult '+tone,
     div('row',node('strong','',pretty(c.outcome)),node('span','',c.exitCode==null?'Exit unknown':exitLabel(c)),node('span','',c.seconds==null?'Duration unknown':duration(c.seconds))),

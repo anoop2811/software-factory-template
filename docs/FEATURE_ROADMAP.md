@@ -1,6 +1,6 @@
 # Developer capability roadmap
 
-**Project assessment is complete in development builds.** The
+**All three v0.5.0 features are implemented in development builds.** The
 [assessment and action inbox](../specs/006-project-readiness.md) target v0.5.0.
 The [policy explorer](../specs/007-policy-explorer.md) is complete in development builds. The [guide](https://softwareaifactory.sh/docs/#roadmap)
 separates released features from upcoming work.
@@ -24,7 +24,7 @@ original scope and completion percentages.
 |---|---|---|---|---|
 | 1 | v0.5.0 | F16 Engineering readiness assessment | UX1 Project health overview · UX2 Prioritized action inbox | **[100% · 4 of 4 milestones](../specs/006-project-readiness.md#12-success-metrics) · unreleased.** [CLI preview](CLI.md#inspect-a-project-before-setup-unreleased) reports project, test, workflow, Factory and client files with ordered guidance in text or JSON. The [private Console overview](CLI.md#explore-project-evidence-in-the-console) shows up to three prioritized actions with impact, supporting evidence and keyboard navigation. |
 | 2 | v0.5.0 | F1 Policy inspection and simulation | UX3 Interactive policy explorer | **[100% · 2 of 2 milestones](../specs/007-policy-explorer.md#12-success-metrics) · unreleased.** [Preview a test edit](CLI.md#preview-a-test-edit-unreleased) by client, role, action and path. [Compare two predictions in the Console](CLI.md#compare-two-edits-in-the-console) without running a client or recording history. |
-| 3 | v0.5.0 | F7 Verification evidence bundle | UX4 Inline failure investigation · UX5 Visual change comparison | **[67% · 2 of 3 milestones](../specs/008-verification-evidence.md#12-success-metrics) · unreleased.** [Inspect the last check](CLI.md#inspect-the-last-recorded-check-unreleased), [link a requirement and check for later edits](CLI.md#link-a-requirement-and-check-for-later-edits). The Console investigation and comparison remain planned. |
+| 3 | v0.5.0 | F7 Verification evidence bundle | UX4 Inline failure investigation · UX5 Visual change comparison | **[100% · 3 of 3 milestones](../specs/008-verification-evidence.md#12-success-metrics) · unreleased.** [Inspect the last check](CLI.md#inspect-the-last-recorded-check-unreleased), [link a requirement and check for later edits](CLI.md#link-a-requirement-and-check-for-later-edits). [Investigate a failure and compare two recorded checks](CLI.md#compare-recorded-checks-in-the-console) in the private Console. |
 | 4 | v0.6.0 | F2 Human approval gates | UX6 Approval center · UX15 Local notification center | Pause before a consequential action. Show impact, request a decision and invalidate approval when the proposed change differs. |
 | 5 | v0.6.0 | F9 Reusable factory playbooks | UX7 Guided task creation | Choose a bug fix, feature or review. Preview required inputs, permissions and limits before starting. |
 | 6 | v0.6.0 | F11 Workflow outcome analytics | UX10 Budget and usage inspector | Compare retries, duration, reported usage and outcomes by workflow version. Show sample counts and missing data. |

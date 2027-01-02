@@ -160,7 +160,9 @@
 factory evidence --session shipping --task review --compare</code></pre>
       <p>The first command runs the check. The second compares the recorded commit and source with your trusted checkout using Git. Expect <code>match</code>. Edit <code>shipping.sh</code> again and repeat just the second command. Expect <code>drift</code>, even before you commit. The original exit code and change counts stay put.</p>
       <p>The reference tells a reviewer which rule you intended to test. They still need the diff and the assertions. <a href="https://github.com/anoop2811/software-factory-template/blob/main/docs/CLI.md#link-a-requirement-and-check-for-later-edits">Understand the evidence and its limits</a>.</p>
-      <p><strong>Planned</strong> · Investigate failures and compare results in the Console.</p>
+      <h3>Did the retry check different code?</h3>
+      <p>In a development build, run <code>factory ui --no-history</code> after the <a href="#lab">shipping exercise</a>. Open the private URL and select <strong>before</strong> in the shipping session. This test fails silently, so expect exit 1 and no recorded cause. Choose <strong>Keep for comparison</strong>, then select <strong>after</strong>.</p>
+      <p>Look for <strong>Same commit · different source</strong> if you fixed the script without committing. Inspect the diff to see what changed. Counts stay unknown for runs without a requirement. <a href="https://github.com/anoop2811/software-factory-template/blob/main/docs/CLI.md#compare-recorded-checks-in-the-console">Compare recorded checks in the Console</a>.</p>
       <h2>What comes after that?</h2>
       <dl class="choices">
         <dt>v0.6.0 target</dt><dd>Approve consequential actions, start a task from a playbook and compare cost and outcomes.</dd>
@@ -673,6 +675,7 @@ git diff HEAD -- src/search.ts</code></pre>
         <dt>Recorded active</dt><dd>Check the terminal that started the work before retrying. A record can outlive the process.</dd>
         <dt>Finished locally</dt><dd>Review the passing check. Did it cover the reported failure? Inspect the diff and wait for your team’s CI before merging.</dd>
       </dl>
+      <p><strong>Using a development build?</strong> <a href="#roadmap">Compare a failure with a retry</a> to see whether the checked source changed. This view is unavailable in v0.4.2.</p>
       <h2>Did the agent try twice?</h2>
       <p>Group by <strong>Harness</strong> to see the active or most recent client when one was recorded. Open <strong>Attempts</strong> to see earlier roles. An implementer followed by a reviewer counts as two runs, zero repeats. Two implementer runs on the same task in the same session count as one repeat.</p>
       <p>Check <strong>Usage → Daily history</strong> for recorded usage across days. For just the example session, run <code>./factory budget report --session work</code>. Manual checks add no agent usage. Missing cost estimates mean unknown.</p>

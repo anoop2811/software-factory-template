@@ -8,10 +8,14 @@ import (
 // CheckEvidence is the safe subset of an extensible checkpoint entry.
 // specs/004-factory-console.md:87
 type CheckEvidence struct {
-	Outcome    string      `json:"outcome"`
-	Seconds    json.Number `json:"seconds,omitempty"`
-	ExitCode   *int        `json:"exitCode,omitempty"`
-	Diagnostic string      `json:"diagnostic,omitempty"`
+	Head        string        `json:"head,omitempty"`
+	Source      string        `json:"source,omitempty"`
+	Requirement string        `json:"requirement,omitempty"`
+	Changes     *ChangeCounts `json:"changes,omitempty"`
+	Outcome     string        `json:"outcome"`
+	Seconds     json.Number   `json:"seconds,omitempty"`
+	ExitCode    *int          `json:"exitCode,omitempty"`
+	Diagnostic  string        `json:"diagnostic,omitempty"`
 }
 
 // Retain only a fixed signal, never a line of untrusted command output.
@@ -38,26 +42,34 @@ func checkSignal(output []byte) string {
 	return ""
 }
 
-func recentChecks(raw any) []CheckEvidence {
-	entries, _ := raw.([]any)
+// Keep an unknown slot for an unreadable observation. Never move an older
+// pass into its place. specs/008-verification-evidence.md:39
+func recentChecks(row map[string]any) []CheckEvidence {
+	entries, _ := row["evidence"].([]any)
 	var checks []CheckEvidence
 	for i := len(entries) - 1; i >= 0 && len(checks) < 5; i-- {
-		e, _ := entries[i].(map[string]any)
-		if e["kind"] != "check" {
+		entry, _ := entries[i].(map[string]any)
+		r := EvidenceReport{Harness: row["harness"].(string), Outcome: "unknown"}
+		switch entry["kind"] {
+		case "review", "invocation":
 			continue
+		case "check":
+			r.readCheck(entry, row)
 		}
-		if check, ok := recordedCheck(e); ok {
-			checks = append(checks, check)
+		check := CheckEvidence{
+			Outcome: r.Outcome, ExitCode: r.ExitCode, Diagnostic: r.Diagnostic,
+			Head: r.Head, Source: r.Source, Requirement: r.Requirement, Changes: r.Changes,
 		}
+		if seconds, ok := entry["duration_seconds"].(json.Number); ok && r.Outcome != "unknown" && nonnegative(seconds, false) {
+			check.Seconds = seconds
+		}
+		checks = append(checks, check)
 	}
 	return checks
 }
 
 func recordedCheck(e map[string]any) (CheckEvidence, bool) {
 	var check CheckEvidence
-	if seconds, ok := e["duration_seconds"].(json.Number); ok && nonnegative(seconds, false) {
-		check.Seconds = seconds
-	}
 	switch outcome, _ := e["outcome"].(string); outcome {
 	case "completed", "failed", "timeout", "interrupted", "launch_error", "output_limit":
 		check.Outcome = outcome

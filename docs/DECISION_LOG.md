@@ -10527,3 +10527,23 @@ Decision 238 second review. Capture status in the loop's Git environment
 to agree with the source enumeration in docs/adr/0073-go-loop-fingerprint-foundation.md:64.
 Compare separately against the ordinary checkout. Preserve failure guidance
 on drift, and show the outcome before any optional details.
+
+## Decision 239 (2027-01-02 UTC) — compare recorded checks on the task board
+
+For specs/008-verification-evidence.md:39, extend the private board's existing
+five-observation window. Reuse the CLI's attribution, outcome and binding
+validation. A questionable entry occupies an unknown slot so an older pass
+cannot take its place. Skip known invocation and review records. Never use
+the final loop snapshot as the identity of an earlier check.
+
+Let a developer keep one observation while selecting a retry or another
+task. Label both sides with the session and task. Compare complete recorded
+identities before shortening them for display. Keep the comparison in page
+memory and clear it when the kept record's window changes or disappears.
+Missing counts are unknown. No Git probe, file diff, raw output, new store,
+approval or agent request. Use the existing local snapshot and keyboard
+controls. Exercise the comparison logic in the existing Node selftest job.
+
+Decision 239 review. Invalidate a comparison if either side's window
+changes. Keep a terminal success with a missing or conflicting observation
+in Needs you. A task with only agent invocations has no recorded checks.

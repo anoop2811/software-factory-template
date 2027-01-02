@@ -69,7 +69,7 @@ var _ = Describe("Read-only Factory Console", func() {
 			Expect(resp.StatusCode).To(Equal(code))
 			Expect(resp.Header.Get("Access-Control-Allow-Origin")).To(BeEmpty())
 			if code == 200 {
-				types := map[string]string{"console.css": "text/css", "console.js": "text/javascript", "NOTICE.txt": "text/plain", "snapshot": "application/json", "": "text/html"}
+				types := map[string]string{"console.css": "text/css", "console.js": "text/javascript", "checks.js": "text/javascript", "NOTICE.txt": "text/plain", "snapshot": "application/json", "": "text/html"}
 				Expect(resp.Header.Get("Content-Type")).To(HavePrefix(types[strings.TrimPrefix(path, base.Path)]))
 				Expect(resp.Header.Get("Cache-Control")).To(ContainSubstring("no-store"))
 				Expect(resp.Header.Get("Content-Security-Policy")).To(ContainSubstring("frame-ancestors 'none'"))
@@ -77,7 +77,7 @@ var _ = Describe("Read-only Factory Console", func() {
 			return string(body)
 		}
 		Expect(get("GET", base.Path, "", "", 200)).To(ContainSubstring("Factory Console"))
-		for _, asset := range []string{"console.css", "console.js", "NOTICE.txt"} {
+		for _, asset := range []string{"console.css", "console.js", "checks.js", "NOTICE.txt"} {
 			want, err := os.ReadFile(filepath.Join("..", "internal", "uicmd", "web", asset))
 			Expect(err).NotTo(HaveOccurred())
 			Expect(get("GET", base.Path+asset, "", "", 200)).To(Equal(string(want)))
@@ -137,9 +137,9 @@ var _ = Describe("Read-only Factory Console", func() {
 		Expect(snapshot.Loops[0]["checks"]).To(Equal([]any{
 			map[string]any{"exitCode": float64(-9), "outcome": "timeout", "diagnostic": "deadline"},
 			map[string]any{"exitCode": float64(137), "outcome": "failed"},
+			map[string]any{"outcome": "unknown"},
 			map[string]any{"exitCode": float64(3), "outcome": "failed", "seconds": float64(1)},
 			map[string]any{"exitCode": float64(2), "outcome": "failed", "seconds": float64(5), "diagnostic": "test_failure"},
-			map[string]any{"exitCode": float64(1), "outcome": "failed", "seconds": 58.34},
 		}))
 
 		Expect(snapshot.Loops[0]).To(HaveKeyWithValue("uncertain", true))

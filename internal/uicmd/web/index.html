@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Factory Console</title>
   <link rel="stylesheet" href="console.css">
-  <script defer src="console.js"></script>
+  <script type="module" src="console.js"></script>
 </head>
 <body>
   <header><div class="wrap bar">
@@ -24,6 +24,7 @@
   <main class="wrap">
     <noscript>Enable JavaScript for automatic updates, or run factory budget report in the terminal.</noscript>
     <div id="warning" role="alert" hidden></div>
+    <div id="comparisonNotice" role="status"></div>
     <div id="app"><div class="loading">Reading local history…</div></div>
     <footer>Local · <span id="mode">Connecting</span> · Only Factory-managed work appears here. Active records can outlive a process. Check CI separately before merging. · <a href="NOTICE.txt">Third-party notices</a></footer>
   </main>

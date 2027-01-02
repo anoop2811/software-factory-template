@@ -35,7 +35,7 @@ func (h History) Activity() []Activity {
 	for _, entry := range runs {
 		r := entry.(map[string]any)
 		a := Activity{
-			Checks:  recentChecks(r["evidence"]),
+			Checks:  recentChecks(r),
 			Session: r["session"].(string), Task: r["task"].(string), Harness: r["harness"].(string),
 			Status: r["status"].(string), Mode: r["mode"].(string), Uncertain: uncertainOwnership(r),
 			Seconds: r["elapsed_seconds"].(json.Number), Attempts: r["attempts"].(json.Number).String(),

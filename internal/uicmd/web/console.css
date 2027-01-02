@@ -142,11 +142,26 @@ footer {padding:22px 0 26px}
 .dayLine {display:grid;grid-template-columns:1.1fr .55fr 1fr 1.55fr repeat(3,1.2fr);gap:2%;align-items:center;font-size:.9rem;font-variant-numeric:tabular-nums;padding:15px 0;border-bottom:1px solid var(--rule)}
 .dayLine.headerRow {margin-top:14px}
 .dayLine .metric {min-width:0;overflow-wrap:anywhere}
-.checks {padding:4px 12px;background:var(--soft);border-radius:10px}
-.checkLine {display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;padding:10px 0;font-size:.8rem;font-variant-numeric:tabular-nums}
-.checkLine strong {margin-right:auto}
-.checkLine+.checkLine {border-top:1px solid var(--rule)}
-.checkNote {padding-bottom:10px;color:var(--muted);font-size:.84rem;line-height:1.5}
+#comparisonNotice:not(:empty) {color:var(--amber);padding-top:14px}
+.checks {display:grid;grid-template-columns:minmax(0,1fr);gap:10px;font-size:.83rem}
+.checkPicker {max-width:100%;padding:7px;font-size:.81rem}
+.checkResult {padding:12px;background:var(--wash);border-left:3px solid var(--tone);border-radius:3px 9px 9px 3px}
+.checkResult .row {color:var(--tone);font-size:.81rem}
+.checkResult strong {margin-right:auto}
+.checkNote {margin-top:6px;line-height:1.5}
+.checkFacts {table-layout:fixed;border-collapse:collapse;width:100%;font-size:.79rem;text-align:right}
+.checkFacts th,.checkFacts td {padding:5px 3px;vertical-align:top;border-bottom:1px solid var(--rule)}
+.checkFacts th {font-weight:600}
+.checkFacts th[scope=row] {text-align:left;width:34%;font-weight:480;color:var(--muted)}
+.checkFacts code {font-size:.76rem}
+.checkFacts .missing,.checks .sub {color:var(--muted);font-size:.77rem}
+.checkFacts .changed td:last-child {font-weight:650;background:var(--selected);color:var(--brand)}
+.difference {color:var(--brand)}
+.checkAction {color:var(--brand);padding:9px 12px;text-align:center;background:var(--selected);border-color:transparent;font-weight:600}
+@media(max-width:760px) {
+  .checkPicker,.checkAction {min-height:44px}
+  .checkPicker {font-size:1rem}
+}
 .inspect summary {cursor:pointer;font-weight:600;font-size:.8rem;color:var(--brand);padding:12px 0 4px}
 .inspect[open] summary {padding-bottom:12px}
 

@@ -277,6 +277,10 @@ recognized failure signals. Switch between session and harness swimlanes to
 see who last worked on a task. **Usage → Daily history** shows agent time,
 unsuccessful runs, reported tokens and estimated costs across ledger rotation.
 
+In a development build, [compare a failure with a retry](docs/CLI.md#compare-recorded-checks-in-the-console)
+to see whether the checked source changed, even within one commit.
+This comparison is unreleased.
+
 The [Console guide](https://github.com/anoop2811/software-factory-template/blob/main/docs/CLI.md#factory-console)
 walks through a first manual check. Budget runs and bounded
 loops can record local history even when the UI is closed. SQLite is built in.

@@ -94,6 +94,23 @@ current checkout freshness unknown. Preserve existing loop status behavior.
   says nothing about index contents, ignored inputs or the check's validity.
   Omit the comparison when it was not requested.
 
+### Investigate and compare in the private Console
+
+- Select any of up to five recent observations per task, newest first.
+  Show the outcome, exit or signal, elapsed time, a diagnostic clue when
+  available and an inspection step. Skip review and invocation entries.
+  Preserve a gap for malformed or unrecognized observations. Withhold
+  attribution and counts without a usable pre-check identity.
+- Keep one observation in the tab and choose another, including a different
+  session or task. Make selection, comparison and clearing keyboard accessible.
+  Clear a kept choice if either window changes or disappears on refresh.
+- Show each side's session, task, reference and recorded counts. Compare
+  complete HEAD and source identities separately. A missing value cannot
+  establish equality. Distinguish a changed source under the same commit.
+  Never claim a file diff, current checkout match or requirement coverage.
+- Use only the existing private snapshot. No raw output, new persistent
+  history, URL parameters, Git probes or additional check executions.
+
 ## 9. Out of Scope
 
 Uploading artifacts, publishing PR comments, live CI lookups, signing,
@@ -102,10 +119,11 @@ business correctness.
 
 ## 10. Open Questions
 
-Which additional change details could a team safely show in the Console?
+None for this milestone. File-level disclosure would need a separate decision.
 
 ## 11. Decision Record
 
+Decision 239 defines private Console comparison and its disclosure limits.
 Decision 238 defines opt-in evidence capture and comparison.
 Decision 236 starts with a narrow historical view. See docs/FEATURE_ROADMAP.md:27
 and internal/loop/manual_run.go:347.

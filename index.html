@@ -463,11 +463,11 @@
   <section id="roadmap" class="band" aria-labelledby="roadmap-heading">
     <div id="graph" class="wrap">
       <h2 id="roadmap-heading">What’s <em>next?</em></h2>
-      <p class="lede">Before you change a repository, you should know what’s already in place and what needs attention. We’re planning three additions for v0.5.0. They aren’t in v0.4.2.</p>
+      <p class="lede">Before you change a repository, you should know what’s already in place and what needs attention. These three features are available in development builds and targeted for v0.5.0. They aren’t in v0.4.2.</p>
       <div class="grid3">
         <div class="cell"><h3>Where do I start?</h3><p>With a development build, run <code>factory ui --assess</code> at the Git root. The action inbox shows what to check first, from a missing installation record to tests you can reuse. See the evidence before changing any files.</p></div>
         <div class="cell"><h3>Would the agent be stopped?</h3><p>Run <code>factory ui --policy</code> in a development build. Compare a test file with a source file, then switch to a shell edit. See what the rule predicts and where you still need to review the diff.</p></div>
-        <div class="cell"><h3>What did I actually test?</h3><p>In a development build, link a check to a requirement. Use <code>factory evidence</code> with <code>--compare</code> to see whether your code still matches what you tested, even before you commit.</p></div>
+        <div class="cell"><h3>What did I actually test?</h3><p>In a development build, compare a failed check with a passing retry in the Console. See which requirement and source each check recorded. Use <code>factory evidence</code> with <code>--compare</code> to check your current code.</p></div>
       </div>
       <p class="table-note"><a href="docs/#roadmap">What you can do today and what’s planned</a> · <a href="https://github.com/anoop2811/software-factory-template/blob/main/docs/FEATURE_ROADMAP.md">Full roadmap and delivery order</a></p>
     </div>

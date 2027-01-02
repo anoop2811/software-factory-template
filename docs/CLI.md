@@ -272,6 +272,40 @@ pre-check identity, the report withholds the reference and counts.
 `comparison` appears only with `--compare`. Review the ID and hashes before
 sharing the report.
 
+### Compare recorded checks in the Console
+
+**Unreleased in v0.4.2.** Did a retry pass against different code?
+After the [shipping exercise](https://softwareaifactory.sh/docs/#lab),
+run `factory ui --no-history` in the same checkout with the development
+binary. Open the private URL on this machine.
+
+1. On **Board**, choose **shipping / before**. Read the selected check's
+   result, exit code or signal, timing and suggested next step. A diagnostic
+   is a clue from the output. For exact lines, consult your own logs.
+2. Choose **Keep for comparison**, then select **shipping / after**.
+   Within one task, use **Recorded check** to pick another of the five
+   most recent observations. Each task opens on its latest check when you
+   switch tasks. The kept side stays in place. Use Tab to reach the
+   **Recorded check** dropdown, arrow keys to choose a check and Enter
+   to activate a focused button. An unreadable entry still uses one of
+   the five slots, so an older result can fall out of view even when the
+   newest result is **Unknown**.
+3. Look at **Kept** and **Selected**. If you edited the script without
+   committing, expect **Same commit · different source**. Review the diff
+   to see whether the implementation changed or the test got easier.
+   Two matching fingerprints cannot tell you whether the checks were identical.
+
+For counts and a reference, use [`--requirement`](#link-a-requirement-and-check-for-later-edits)
+when starting each new task. **Unknown** means the data is missing or
+unusable. A zero is a recorded count. The board compares complete hashes
+from two local observations. It never runs Git or checks today's code.
+Use `factory evidence --compare` with both selectors for a live comparison.
+
+**Clear comparison** or reload the tab to forget the selection. Automatic
+refresh clears it if either check window changes or disappears.
+No comparison is written to SQLite. The private URL exposes session and
+task names, recorded references, counts and source identities to its holder.
+
 ## Which runtime am I using?
 
 A v0.4.2 installation runs a packaged Go binary. Read the `version` field in `.factory/installation.current` at the project root. A v0.1.6 installation still runs Bash until you preview and confirm a migration. Follow the [upgrade guide](UPGRADING.md) from that project. Contributors running the source checkout use the same `./factory` entrypoint with a local Go toolchain and module cache.

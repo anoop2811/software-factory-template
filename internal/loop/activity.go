@@ -8,18 +8,19 @@ import (
 // Activity omits free text, prompts, evidence commands and process identifiers.
 // specs/004-factory-console.md:44.
 type Activity struct {
-	Checks    []CheckEvidence `json:"checks,omitempty"`
-	Session   string          `json:"session"`
-	Task      string          `json:"task"`
-	Harness   string          `json:"harness"`
-	Mode      string          `json:"mode"`
-	Status    string          `json:"status"`
-	Phase     string          `json:"phase"`
-	Outcome   string          `json:"outcome"`
-	Started   string          `json:"started"`
-	Attempts  string          `json:"attempts"`
-	Seconds   json.Number     `json:"seconds"`
-	Uncertain bool            `json:"uncertain"`
+	CheckPosition int             `json:"checkPosition,omitempty"`
+	Checks        []CheckEvidence `json:"checks,omitempty"`
+	Session       string          `json:"session"`
+	Task          string          `json:"task"`
+	Harness       string          `json:"harness"`
+	Mode          string          `json:"mode"`
+	Status        string          `json:"status"`
+	Phase         string          `json:"phase"`
+	Outcome       string          `json:"outcome"`
+	Started       string          `json:"started"`
+	Attempts      string          `json:"attempts"`
+	Seconds       json.Number     `json:"seconds"`
+	Uncertain     bool            `json:"uncertain"`
 }
 
 // An active run normally has a child. A retained PID after it ends is uncertain.
@@ -35,12 +36,12 @@ func (h History) Activity() []Activity {
 	for _, entry := range runs {
 		r := entry.(map[string]any)
 		a := Activity{
-			Checks:  recentChecks(r["evidence"]),
 			Session: r["session"].(string), Task: r["task"].(string), Harness: r["harness"].(string),
 			Status: r["status"].(string), Mode: r["mode"].(string), Uncertain: uncertainOwnership(r),
 			Seconds: r["elapsed_seconds"].(json.Number), Attempts: r["attempts"].(json.Number).String(),
 			Phase: "unknown", Outcome: "unknown",
 		}
+		a.Checks, a.CheckPosition = recentChecks(r, a.Harness)
 		if start, err := time.Parse(time.RFC3339, r["started_at"].(string)); err == nil {
 			a.Started = start.UTC().Format(time.RFC3339)
 		}

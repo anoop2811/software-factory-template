@@ -34,6 +34,9 @@ var stylesheet []byte
 //go:embed web/console.js
 var script []byte
 
+//go:embed web/checks.js
+var checksScript []byte
+
 //go:embed web/NOTICE.txt
 var notices []byte
 
@@ -83,6 +86,7 @@ var assets = map[view]map[string]asset{
 		"":            {htmlType, index},
 		"console.css": {cssType, stylesheet},
 		"console.js":  {jsType, script},
+		"checks.js":   {jsType, checksScript},
 		"NOTICE.txt":  {"text/plain; charset=utf-8", notices},
 	},
 	assessmentView: {

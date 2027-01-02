@@ -60,8 +60,7 @@ func (s *Store) Evidence(ctx context.Context, session, task string) (EvidenceRep
 		case "review", "invocation":
 			continue
 		case "check":
-			r.readCheck(item, row["baseline"])
-			r.readBinding(item, row[requirementKey])
+			r.readCheck(item, row)
 		}
 		// Never promote an older success past a malformed or unfamiliar entry.
 		break
@@ -78,7 +77,7 @@ func evidenceSnapshot(value any) (Fingerprint, bool) {
 	return snap, ok && commitID.MatchString(snap.Head) && sourceID.MatchString(snap.Source) && sourceID.MatchString(snap.Safety)
 }
 
-func (r *EvidenceReport) readCheck(entry map[string]any, baseline any) {
+func (r *EvidenceReport) readCheck(entry, row map[string]any) {
 	// Older entries can omit labels, but explicit conflicts cannot be
 	// attributed to this run. internal/loop/manual_run.go:347
 	if h, present := entry["harness"]; present && h != r.Harness {
@@ -88,7 +87,7 @@ func (r *EvidenceReport) readCheck(entry map[string]any, baseline any) {
 		return
 	}
 	if snap, ok := evidenceSnapshot(entry["snapshot"]); ok {
-		if base, valid := evidenceSnapshot(baseline); valid {
+		if base, valid := evidenceSnapshot(row["baseline"]); valid {
 			// internal/loop/manual_run.go:212
 			if base.Head != snap.Head || base.Safety != snap.Safety {
 				return
@@ -99,6 +98,7 @@ func (r *EvidenceReport) readCheck(entry map[string]any, baseline any) {
 			}
 		}
 		r.Head, r.Source = snap.Head, snap.Source
+		r.readBinding(entry, row[requirementKey])
 	}
 	check, ok := recordedCheck(entry)
 	if !ok {

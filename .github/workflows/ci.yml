@@ -50,6 +50,9 @@ jobs:
       - name: Console policy comparisons and delayed responses
         run: node scripts/selftest/policy-explorer.mjs
 
+      - name: Console check investigation and comparison
+        run: node scripts/selftest/check-comparison.mjs
+
       - name: Adversarial review request fixtures (no API calls)
         run: ./scripts/selftest/adversarial-review.sh
 

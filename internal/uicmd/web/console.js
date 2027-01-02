@@ -1,6 +1,8 @@
 // A checkpoint and an agent invocation answer different questions.
 // specs/004-factory-console.md:51
-'use strict';
+import {observation, refreshSelection, comparison, clue, checkGap} from './checks.js';
+
+let kept, inspected;
 
 const byId = id => document.getElementById(id);
 const labels = {codex: 'Codex', claude: 'Claude Code', opencode: 'OpenCode'};
@@ -36,6 +38,7 @@ function button(id, label, action, cls, pressed) {
 function group(t) {
   if (t.loop?.uncertain || t.runs.some(r => active(r) && r.outcome !== 'running')) return 0;
   if (active(t.loop || {}) || t.runs.some(active)) return 1;
+  if (checkGap(t.loop)) return 0;
   if (t.loop && !['approved','manual_passed'].includes(t.loop.outcome)) return 0;
   return t.runs[0] && t.runs[0].outcome !== 'completed' ? 0 : 2;
 }
@@ -58,6 +61,7 @@ function classify(data) {
   return result.sort((a,b) => a.group-b.group || b.started.localeCompare(a.started));
 }
 function choose(t,section='Overview') {
+  if(selected!==t.id) inspected=null;
   selected=t.id;
   tab=section;
   view='work';
@@ -77,6 +81,8 @@ function primary(t) {
 function cardState(t) {
   if (t.loop?.uncertain || t.runs.some(r=>active(r) && r.outcome!=='running')) return 'Ownership uncertain';
   if (t.group===1) return 'Last seen active';
+  const gap=checkGap(t.loop);
+  if (gap) return gap;
   if (t.loop && !['approved','manual_passed'].includes(t.loop.outcome)) return pretty(t.loop.outcome);
   return pretty(t.runs[0]?.outcome || t.loop.outcome);
 }
@@ -180,12 +186,13 @@ function guidance(t){
   if(l?.uncertain || t.runs.some(a=>active(a)&&a.outcome!=='running'))
     return ['Confirm the previous process stopped','The factory could not confirm shutdown. Check the owning terminal and any child processes before recovery.'];
   if(t.group===1) return ['Let the current run finish','The last record was active. Check the owning terminal if progress has stopped. Starting a second run risks overlapping work.'];
+  if(checkGap(l)) return ['Inspect the latest record','The loop status lacks a consistent check result. Inspect local history before relying on it.'];
   if(t.group===0) {
     const cause=l && !['approved','manual_passed'].includes(l.outcome)?l.outcome:r.outcome;
     const steps={
       interrupted:['Check the interrupted run','The run stopped before finishing. Inspect the last recorded step and confirm the process has exited before deciding whether to retry.'],
       timeout:['Investigate the timeout','Check which attempt ran out of time. Confirm the process stopped before changing limits.'],
-      manual_failed:['Local check failed',l.checks?.length?'The project check exited unsuccessfully. No agent ran.':'No check details were recorded. Inspect the configured check before deciding whether to run it again.'],
+      manual_failed:['Local check failed','The project check exited unsuccessfully. No agent ran.'],
       attempt_limit:['Review the last failed attempt','The loop reached its attempt limit. Inspect the remaining failure before authorizing more work.'],
       no_progress:['Revisit the repair plan','The repair made no source progress. Review the check and the task scope before spending another attempt.'],
       repeated_failure:['Investigate the repeated failure','The same check failed against the same source. Inspect the failure before asking an agent to try again.'],
@@ -195,7 +202,7 @@ function guidance(t){
     };
     return steps[cause]||['Inspect the handoff','Read the checkpoint’s stop reason and next action before allowing another run.'];
   }
-  if(l?.outcome==='manual_passed') return ['Review what the check covered','The manual check passed. It did not implement or review the task. Inspect the evidence and confirm the intended behavior.'];
+  if(l?.outcome==='manual_passed') return ['Manual check passed','No agent ran. Review the recorded check separately from the current checkout.'];
   if(l?.outcome==='approved') return ['Review the change and independent CI','The loop recorded reviewer approval for its snapshot. Confirm the revision is still current and obtain any required human approvals.'];
   return ['Check the result against the task','The agent invocation finished. Inspect its changes and check the acceptance criteria before requesting review.'];
 }
@@ -208,26 +215,96 @@ function copyButton(command) {
     setTimeout(()=>{b.textContent='Copy command'},2600);
   },'copy');
 }
-function checkEvidence(checks) {
-  const signals={
-    test_failure:'The output reported a test failure. Check the failing assertions against the expected behavior.',
-    build_failure:'The output reported a build error. Check compiler and dependency compatibility.',
-    deadline:'A deadline expired. Check for blocked work before increasing a timeout.',
-    command_missing:'A command was missing. Check the tools available on PATH.',
-    permission_denied:'The output reported a permission error. Check access to the required files and tools.'
+function exitLabel(c) {
+  return c.exitCode == null ? 'Unknown' : c.exitCode < 0 ? 'Signal '+(-c.exitCode) : 'Exit '+c.exitCode;
+}
+
+function checkFacts(current, previous) {
+  const choices=previous?[previous,current]:[current];
+  const table=node('table','checkFacts');
+  table.setAttribute('aria-label',previous?'Recorded check comparison':'Recorded check details');
+  const header=(scope,label)=>{
+    const th=node('th','',label);
+    th.scope=scope;
+    return th;
   };
-  const list=div('checks');
-  for(const [i,c] of checks.entries()){
-    const label=c.exitCode==null?'Exit unavailable':c.exitCode<0?'Signal '+(-c.exitCode):'Exit '+c.exitCode;
-    const line=div('checkLine',node('strong','',i===0?'Last check':'Earlier check'),
-      node('span','',pretty(c.outcome)),node('span','',label),node('span','',c.seconds==null?'Duration unavailable':elapsed(c)));
-    list.append(line);
-    if(i===0 && (c.outcome==='failed'||c.outcome==='timeout')) {
-      const hint=signals[c.diagnostic]||'No specific cause was recorded. Review the project check and its prerequisites. Raw output is not stored.';
-      list.append(div('checkNote',hint));
-    }
+  const add=(name,read)=>{
+    const values=choices.map(({check},i)=>read(check,choices[i]));
+    const changed=previous && !['Task','Check'].includes(name) && values.every(v=>v!=null) && values[0]!==values[1];
+    const cells=values.map(value=>{
+      if(value==null) return node('td','missing','Unknown');
+      if(name==='Commit'||name==='Source'){
+        const short=code(value.slice(0,9));
+        short.title=value;
+        // Never print identical abbreviations for different fingerprints.
+        if(changed && values[0].slice(0,9)===values[1].slice(0,9)) short.textContent=value;
+        return node('td','',short);
+      }
+      return node('td','',String(value));
+    });
+    table.append(node('tr',changed?'changed':'',header('row',name),...cells));
+  };
+  if(previous){
+    table.append(node('tr','',node('td',''),header('col','Kept'),header('col','Selected')));
+    add('Task',(_,item)=>item.id);
+    add('Check',(_,item)=>checkLabel(item.index));
+    add('Result',c=>c.outcome==='unknown'?null:pretty(c.outcome));
+    add('Exit',c=>c.exitCode==null?null:exitLabel(c));
+    add('Duration',c=>c.seconds==null?null:duration(c.seconds));
+    add('Clue',c=>c.diagnostic?pretty(c.diagnostic):c.outcome==='completed'?'None':null);
   }
-  return list;
+  add('Requirement',c=>c.requirement);
+  add('Commit',c=>c.head);
+  add('Source',c=>c.source);
+  for(const field of ['staged','unstaged','untracked']) add(pretty(field),c=>c.changes?.[field]);
+  return table;
+}
+
+function checkLabel(i) {
+  return i===0?'Latest':i===1?'Previous':i+' checks back';
+}
+
+function clearComparison() {
+  return button('keep-check','Clear comparison',()=>{byId('comparisonNotice').textContent='';kept=null;render()},'checkAction');
+}
+
+function checkEvidence(t) {
+  const checks=t.loop.checks;
+  if(inspected?.id!==t.id) inspected=observation(t,0);
+  const current=inspected;
+  const c=current.check;
+  const same=kept?.id===current.id && kept.index===current.index && kept.window===current.window;
+  const comparing=kept && !same;
+  const box=div('checks');
+  const heading=div('between',node('strong','','Recorded check'));
+  if(checks.length>1){
+    const picker=node('select','checkPicker');
+    picker.setAttribute('aria-label','Recorded check');
+    picker.dataset.key='check-picker';
+    checks.forEach((check,i)=>{
+      const option=node('option','',checkLabel(i)+' · '+pretty(check.outcome));
+      option.selected=i===current.index;
+      picker.append(option);
+    });
+    picker.onchange=()=>{inspected=observation(t,picker.selectedIndex);render()};
+    heading.append(picker);
+  }
+  const tone=c.outcome==='completed'?'green':c.outcome==='unknown'?'blue':'amber';
+  const result=div('checkResult '+tone,
+    div('row',node('strong','',pretty(c.outcome)),node('span','',c.exitCode==null?'Exit unknown':exitLabel(c)),node('span','',c.seconds==null?'Duration unknown':duration(c.seconds))),
+    div('checkNote',clue(c)));
+  result.setAttribute('role','status');
+  box.append(heading,result);
+  if(comparing) box.append(node('strong','difference',comparison(kept.check,c)));
+  box.append(checkFacts(current,comparing?kept:null));
+  if(kept){
+    if(same) box.append(small('Check kept. Select another check or task to compare.'));
+    box.append(clearComparison());
+  } else {
+    box.append(button('keep-check','Keep for comparison',()=>{byId('comparisonNotice').textContent='';kept=current;render()},'checkAction'));
+  }
+  box.append(small('Recorded snapshots only. Counts can overlap. No live diff or raw output.'));
+  return box;
 }
 function decision(t) {
 
@@ -244,9 +321,10 @@ function decision(t) {
   const next=div('next',node('h3','',title),node('p','',why));
   const terminal=div('terminal',code(inspect),copyButton(inspect));
   if(t.loop?.checks?.length) {
-    next.append(checkEvidence(t.loop.checks),
+    next.append(checkEvidence(t),
       node('details','inspect',node('summary','','View status command'),terminal));
   } else {
+    if(kept) next.append(div('checks',small('No check here to compare with '+kept.id+'. Choose a task with recorded checks.'),clearComparison()));
     next.append(terminal);
   }
 
@@ -469,6 +547,7 @@ function render() {
   if(key){
     const target=Array.from(app.querySelectorAll('[data-key]')).find(n=>n.dataset.key===key);
     target?.focus({preventScroll:true});
+    if(key==='keep-check'||key==='check-picker') target?.scrollIntoView({block:'nearest'});
     if(key==='search' && target) target.setSelectionRange(focus.selectionStart,focus.selectionEnd);
   }
 }
@@ -499,6 +578,10 @@ async function refresh(){
     if(text!==lastResponse){
       snapshot=JSON.parse(text);
       tasks=classify(snapshot);
+      const selection=refreshSelection(kept,inspected,tasks);
+      kept=selection.kept;
+      inspected=selection.inspected;
+      if(selection.notify) byId('comparisonNotice').textContent='Comparison cleared because the recorded checks changed or became unavailable.';
       render();
       lastResponse=text;
     }

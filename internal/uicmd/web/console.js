@@ -192,7 +192,7 @@ function guidance(t){
     const steps={
       interrupted:['Check the interrupted run','The run stopped before finishing. Inspect the last recorded step and confirm the process has exited before deciding whether to retry.'],
       timeout:['Investigate the timeout','Check which attempt ran out of time. Confirm the process stopped before changing limits.'],
-      manual_failed:['Local check failed',l?.checks?.length?'The project check exited unsuccessfully. No agent ran.':'No check details were recorded. Inspect the configured check before deciding whether to run it again.'],
+      manual_failed:['Local check failed','The project check exited unsuccessfully. No agent ran.'],
       attempt_limit:['Review the last failed attempt','The loop reached its attempt limit. Inspect the remaining failure before authorizing more work.'],
       no_progress:['Revisit the repair plan','The repair made no source progress. Review the check and the task scope before spending another attempt.'],
       repeated_failure:['Investigate the repeated failure','The same check failed against the same source. Inspect the failure before asking an agent to try again.'],

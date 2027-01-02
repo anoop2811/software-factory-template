@@ -32,6 +32,7 @@ var _ = Describe("Console check investigation", func() {
 			"changes": map[string]int{"staged": 0, "unstaged": 1, "untracked": 1}}
 		last := map[string]any{"kind": "check", "outcome": "completed", "exit_code": 0, "snapshot": snap("2"),
 			ref: "SHIP-50", "changes": map[string]int{"staged": 1, "unstaged": 1, "untracked": 0}}
+		var position any
 		read := func(entries ...any) []any {
 			GinkgoHelper()
 			row["evidence"] = entries
@@ -49,10 +50,17 @@ var _ = Describe("Console check investigation", func() {
 			Expect(resp.StatusCode).To(Equal(200))
 			Expect(string(body)).NotTo(Or(ContainSubstring("PRIVATE"), ContainSubstring(repo), ContainSubstring(snap("f")["source"].(string))))
 			Expect(installationSnapshot(repo)).To(Equal(before))
-			return budgetDecode(body).(map[string]any)["loops"].([]any)[0].(map[string]any)["checks"].([]any)
+			loop := budgetDecode(body).(map[string]any)["loops"].([]any)[0].(map[string]any)
+			position = loop["checkPosition"]
+			return loop["checks"].([]any)
 		}
 		checks := read(first, map[string]any{"kind": "invocation"}, last, map[string]any{"kind": "review"})
 		Expect(checks).To(HaveLen(2))
+		Expect(position).To(Equal(json.Number("3"))) // A later review leaves the checked position alone.
+		gaps := read(nil, nil, nil, nil, nil)
+		Expect(position).To(Equal(json.Number("5")))
+		Expect(read(nil, nil, nil, nil, nil, nil)).To(Equal(gaps))
+		Expect(position).To(Equal(json.Number("6")))
 		for i, original := range []map[string]any{last, first} {
 			check := checks[i].(map[string]any)
 			Expect(check["head"]).To(Equal(head))

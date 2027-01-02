@@ -8,18 +8,19 @@ import (
 // Activity omits free text, prompts, evidence commands and process identifiers.
 // specs/004-factory-console.md:44.
 type Activity struct {
-	Checks    []CheckEvidence `json:"checks,omitempty"`
-	Session   string          `json:"session"`
-	Task      string          `json:"task"`
-	Harness   string          `json:"harness"`
-	Mode      string          `json:"mode"`
-	Status    string          `json:"status"`
-	Phase     string          `json:"phase"`
-	Outcome   string          `json:"outcome"`
-	Started   string          `json:"started"`
-	Attempts  string          `json:"attempts"`
-	Seconds   json.Number     `json:"seconds"`
-	Uncertain bool            `json:"uncertain"`
+	CheckPosition int             `json:"checkPosition,omitempty"`
+	Checks        []CheckEvidence `json:"checks,omitempty"`
+	Session       string          `json:"session"`
+	Task          string          `json:"task"`
+	Harness       string          `json:"harness"`
+	Mode          string          `json:"mode"`
+	Status        string          `json:"status"`
+	Phase         string          `json:"phase"`
+	Outcome       string          `json:"outcome"`
+	Started       string          `json:"started"`
+	Attempts      string          `json:"attempts"`
+	Seconds       json.Number     `json:"seconds"`
+	Uncertain     bool            `json:"uncertain"`
 }
 
 // An active run normally has a child. A retained PID after it ends is uncertain.
@@ -40,7 +41,7 @@ func (h History) Activity() []Activity {
 			Seconds: r["elapsed_seconds"].(json.Number), Attempts: r["attempts"].(json.Number).String(),
 			Phase: "unknown", Outcome: "unknown",
 		}
-		a.Checks = recentChecks(r, a.Harness)
+		a.Checks, a.CheckPosition = recentChecks(r, a.Harness)
 		if start, err := time.Parse(time.RFC3339, r["started_at"].(string)); err == nil {
 			a.Started = start.UTC().Format(time.RFC3339)
 		}

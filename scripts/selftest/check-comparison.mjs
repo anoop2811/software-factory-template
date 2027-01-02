@@ -22,6 +22,11 @@ const other = {...task, id:'other/retry'}
 const shifted = {...other, loop:{...other.loop, checks:[first,next,first]}}
 assert.equal(selectionChanged(earlier, observation(other,0), [task,other]), false)
 for(const index of [0,1]) assert.equal(selectionChanged(earlier, observation(other,index), [task,shifted]), true)
+const gaps = {id:task.id, loop:{checkPosition:5, checks:Array(5).fill({outcome:'unknown'})}}
+const advanced = {...gaps, loop:{...gaps.loop, checkPosition:6}}
+assert.equal(selectionChanged(observation(gaps,0), null, [advanced]), true)
+assert.match(clue({outcome:'failed',diagnostic:'constructor'}), /No cause/)
+assert.equal(checkGap({outcome:'manual_failed'}), 'Check missing')
 assert.equal(checkGap(), '')
 assert.equal(checkGap({outcome:'manual_passed'}), 'Check missing')
 assert.equal(checkGap({outcome:'approved',checks:[first]}), 'Conflicting results')

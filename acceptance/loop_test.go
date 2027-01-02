@@ -51,7 +51,11 @@ func loopFixture() (string, string, string) {
 	root, cwd := fixture()
 	checkout := filepath.Join(cwd, "checkout")
 	Expect(os.MkdirAll(checkout, 0755)).To(Succeed())
-	gitArgs := [][]string{{"init", "-q"}, {"config", "user.name", "Fixture"}, {"config", "user.email", "fixture@example.invalid"}, {"config", "commit.gpgsign", "false"}}
+	// A background maintenance lock can disappear during a read-only snapshot.
+	gitArgs := [][]string{
+		{"init", "-q"}, {"config", "user.name", "Fixture"}, {"config", "user.email", "fixture@example.invalid"},
+		{"config", "commit.gpgsign", "false"}, {"config", "maintenance.auto", "false"}, {"config", "gc.auto", "0"},
+	}
 	for _, args := range gitArgs {
 		out := loopProcess(checkout, "git", args, nil)
 		Expect(out.status).To(BeZero(), "%+v", out)

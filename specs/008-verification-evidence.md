@@ -98,7 +98,9 @@ current checkout freshness unknown. Preserve existing loop status behavior.
 
 - Select any of up to five recent observations per task, newest first.
   Show the outcome, exit or signal, elapsed time, a diagnostic clue when
-  available and an inspection step. Preserve gaps for untrusted entries.
+  available and an inspection step. Skip review and invocation entries.
+  Preserve a gap for malformed or unrecognized observations. Withhold
+  attribution and counts without a usable pre-check identity.
 - Keep one observation in the tab and choose another, including a different
   session or task. Make selection, comparison and clearing keyboard accessible.
   Clear a kept choice if either window changes or disappears on refresh.

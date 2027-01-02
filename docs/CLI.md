@@ -274,7 +274,7 @@ sharing the report.
 
 ### Compare recorded checks in the Console
 
-**Development builds only.** Did a retry pass against different code?
+**Unreleased in v0.4.2.** Did a retry pass against different code?
 After the [shipping exercise](https://softwareaifactory.sh/docs/#lab),
 run `factory ui --no-history` in the same checkout with the development
 binary. Open the private URL on this machine.
@@ -284,7 +284,8 @@ binary. Open the private URL on this machine.
    is a clue from the output. For exact lines, consult your own logs.
 2. Choose **Keep for comparison**, then select **shipping / after**.
    Within one task, use **Recorded check** to pick another of the five
-   most recent observations. Use Tab to reach a control, Enter for buttons
+   most recent observations. Each task opens on its latest check when you
+   switch tasks. The kept side stays in place. Use Tab to reach a control, Enter for buttons
    and the arrow keys in the check list.
 3. Look at **Kept** and **Selected**. If you edited the script without
    committing, expect **Same commit · different source**. Review the diff

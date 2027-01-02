@@ -1,8 +1,8 @@
 // A selection belongs to the recorded window, never to a moving list index.
 // specs/008-verification-evidence.md:39
 export function observation(task, index) {
-  const {started, harness, mode, checks} = task.loop;
-  return {id: task.id, index, check: checks[index], window: JSON.stringify([started, harness, mode, checks])};
+  const {started, harness, mode, checkPosition, checks} = task.loop;
+  return {id: task.id, index, check: checks[index], window: JSON.stringify([started, harness, mode, checkPosition, checks])};
 }
 
 export function stillPresent(choice, tasks) {
@@ -20,6 +20,7 @@ export function comparison(a, b) {
 }
 
 const clues = {
+  __proto__: null,
   test_failure:'Test failure reported. Compare the failing assertion with the requirement before editing code.',
   build_failure:'Build error reported. Check compiler output and dependency versions.',
   deadline:'Deadline reached. Check for blocked work before raising the timeout.',
@@ -45,7 +46,7 @@ export function checkGap(loop) {
   const latest = loop.checks?.[0]?.outcome;
   if (latest === 'unknown') return 'Check unknown';
   const passed = ['manual_passed','approved'].includes(loop.outcome);
-  if (passed && !latest) return 'Check missing';
+  if ((passed || loop.outcome === 'manual_failed') && !latest) return 'Check missing';
   if ((passed && latest !== 'completed') || (loop.outcome === 'manual_failed' && latest === 'completed')) {
     return 'Conflicting results';
   }

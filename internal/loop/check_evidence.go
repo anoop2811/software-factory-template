@@ -44,9 +44,10 @@ func checkSignal(output []byte) string {
 
 // Keep an unknown slot for an unreadable observation. Never move an older
 // pass into its place. specs/008-verification-evidence.md:39
-func recentChecks(row map[string]any, harness string) []CheckEvidence {
+func recentChecks(row map[string]any, harness string) ([]CheckEvidence, int) {
 	entries, _ := row["evidence"].([]any)
 	var checks []CheckEvidence
+	position := 0
 	for i := len(entries) - 1; i >= 0 && len(checks) < 5; i-- {
 		entry, _ := entries[i].(map[string]any)
 		r := EvidenceReport{Harness: harness, Outcome: "unknown"}
@@ -55,6 +56,10 @@ func recentChecks(row map[string]any, harness string) []CheckEvidence {
 			continue
 		case "check":
 			r.readCheck(entry, row)
+		}
+		// Identical observations can shift a full window without changing its values.
+		if position == 0 {
+			position = i + 1
 		}
 		check := CheckEvidence{
 			Outcome: r.Outcome, ExitCode: r.ExitCode, Diagnostic: r.Diagnostic,
@@ -65,7 +70,7 @@ func recentChecks(row map[string]any, harness string) []CheckEvidence {
 		}
 		checks = append(checks, check)
 	}
-	return checks
+	return checks, position
 }
 
 func recordedCheck(e map[string]any) (CheckEvidence, bool) {

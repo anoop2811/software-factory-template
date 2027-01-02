@@ -44,12 +44,12 @@ func checkSignal(output []byte) string {
 
 // Keep an unknown slot for an unreadable observation. Never move an older
 // pass into its place. specs/008-verification-evidence.md:39
-func recentChecks(row map[string]any) []CheckEvidence {
+func recentChecks(row map[string]any, harness string) []CheckEvidence {
 	entries, _ := row["evidence"].([]any)
 	var checks []CheckEvidence
 	for i := len(entries) - 1; i >= 0 && len(checks) < 5; i-- {
 		entry, _ := entries[i].(map[string]any)
-		r := EvidenceReport{Harness: row["harness"].(string), Outcome: "unknown"}
+		r := EvidenceReport{Harness: harness, Outcome: "unknown"}
 		switch entry["kind"] {
 		case "review", "invocation":
 			continue

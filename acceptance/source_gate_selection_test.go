@@ -1124,7 +1124,7 @@ exit 3
 		expectedCounts["base"] += 2 // Private policy explorer. specs/007-policy-explorer.md:68
 		expectedCounts["base"] += 5 // Historical evidence. specs/008-verification-evidence.md:25
 		expectedCounts["base"] += 5 // Check binding. specs/008-verification-evidence.md:36
-		expectedCounts["base"]++ // Console check investigation. specs/008-verification-evidence.md:39
+		expectedCounts["base"]++    // Console check investigation. specs/008-verification-evidence.md:39
 		// Pin the cross-platform cases independently of the Darwin-only network guard.
 		// per docs/DECISION_LOG.md:10280
 		// per docs/DECISION_LOG.md:10313

@@ -262,7 +262,7 @@ function checkLabel(i) {
 }
 
 function clearComparison() {
-  return button('keep-check','Clear comparison',()=>{kept=null;render()},'checkAction');
+  return button('keep-check','Clear comparison',()=>{byId('comparisonNotice').textContent='';kept=null;render()},'checkAction');
 }
 
 function checkEvidence(t) {
@@ -270,7 +270,7 @@ function checkEvidence(t) {
   if(inspected?.id!==t.id) inspected=observation(t,0);
   const current=inspected;
   const c=current.check;
-  const same=kept?.id===current.id && kept.index===current.index;
+  const same=kept?.id===current.id && kept.index===current.index && kept.window===current.window;
   const comparing=kept && !same;
   const box=div('checks');
   const picker=node('select','checkPicker');

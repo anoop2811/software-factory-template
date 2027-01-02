@@ -35,12 +35,12 @@ func (h History) Activity() []Activity {
 	for _, entry := range runs {
 		r := entry.(map[string]any)
 		a := Activity{
-			Checks:  recentChecks(r),
 			Session: r["session"].(string), Task: r["task"].(string), Harness: r["harness"].(string),
 			Status: r["status"].(string), Mode: r["mode"].(string), Uncertain: uncertainOwnership(r),
 			Seconds: r["elapsed_seconds"].(json.Number), Attempts: r["attempts"].(json.Number).String(),
 			Phase: "unknown", Outcome: "unknown",
 		}
+		a.Checks = recentChecks(r, a.Harness)
 		if start, err := time.Parse(time.RFC3339, r["started_at"].(string)); err == nil {
 			a.Started = start.UTC().Format(time.RFC3339)
 		}

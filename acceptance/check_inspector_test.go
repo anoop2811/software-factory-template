@@ -27,7 +27,7 @@ var _ = Describe("Console check investigation", func() {
 			return map[string]any{"head": head, "source": strings.Repeat("b", 63) + last, "safety": strings.Repeat("c", 64)}
 		}
 		row["baseline"], row["snapshot"] = snap("0"), snap("f")
-		first := map[string]any{"kind": "check", "outcome": "failed", "exit_code": 1, "diagnostic": "test_failure",
+		first := map[string]any{"kind": "check", "outcome": "failed", "exit_code": 1, "diagnostic": "test_failure", "duration_seconds": 58.34,
 			ref: "SHIP-50", "snapshot": snap("1"), "command": "PRIVATE", "output": "PRIVATE",
 			"changes": map[string]int{"staged": 0, "unstaged": 1, "untracked": 1}}
 		last := map[string]any{"kind": "check", "outcome": "completed", "exit_code": 0, "snapshot": snap("2"),
@@ -63,6 +63,10 @@ var _ = Describe("Console check investigation", func() {
 			Expect(check["changes"]).To(Equal(budgetDecode(counts)))
 		}
 		Expect(checks[1]).To(HaveKeyWithValue("diagnostic", "test_failure"))
+		Expect(checks[1]).To(HaveKeyWithValue("seconds", json.Number("58.34")))
+		delete(last, "snapshot")
+		Expect(read(last)[0]).NotTo(Or(HaveKey("requirement"), HaveKey("changes")))
+		last["snapshot"] = snap("2")
 		last["changes"] = map[string]int{"staged": -1, "unstaged": 0, "untracked": 0}
 		Expect(read(last)[0]).NotTo(HaveKey("changes"))
 		last[ref] = "PRIVATE"
